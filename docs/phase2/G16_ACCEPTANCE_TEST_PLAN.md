@@ -1,7 +1,8 @@
 # G-16 — DailyRoutine Counters: Acceptance and Regression Test Plan
 
 **Status:** PLAN ONLY — no test is written, run or passing. READY FOR ANOTHER INDEPENDENT SUPERVISOR REVIEW — **NOT APPROVED**
-**Revision:** 2 — adds the authority-race, predicate and lock-order groups required by Supervisor finding **H-01** (DRC-PRD, DRC-RAUTH, DRC-LCK), plus PLT-09..11, AUT-25..26 and ISO-13..15; ISO-11 changes from blocked to a fail-closed assertion.
+**Revision:** 3 — adds the ownership-generation and transfer-fencing group **DRC-OWN** (29 IDs) and two lock-order items (LCK-07, LCK-08) required by the remaining Supervisor findings. Revision 2 added the authority-race, predicate and lock-order groups for finding **H-01** (DRC-PRD, DRC-RAUTH, DRC-LCK), plus PLT-09..11, AUT-25..26 and ISO-13..15.
+**Base (revision 3):** branch `design/g16-daily-routine-counters-2026-11-24` @ `fb192b339ff9b53a85bc7df2202d8c923882d6f4`
 **Base (revision 1):** branch `design/g16-daily-routine-counters-2026-11-24` @ `49c5b48207c34d77ccd7d221eb270e7ccb6b997c`, parent `64fc9b19d97dd460b9a10a7ef964c5568bc8a226`
 **Companions:** `G16_TECHNICAL_DESIGN.md`, `G16_UNRESOLVED_DECISIONS.md`
 **Constraint:** D-014 synthetic data only. No production key. No real student data.
@@ -21,6 +22,7 @@ Tags: **[APPROVED]** rule IDs `A-xx`/`N-xx` from the PO decision record. **[PROP
 7. Fixtures are synthetic and marked. No plaintext contact numbers, credentials or real names. The synthetic principal key is test-only and derived from a public string.
 8. Absence of a run is not success. A planned ID with no executed assertion is **NOT RUN**, never "pass".
 9. Authority races (DRC-RAUTH) use the **existing command as the revoker wherever one exists** (governance suspend / end / role revoke, archive, freeze, activation, reactivation). Where none exists in the repository (ending or changing a single assignment, changing responsibility) a fixture performs the row `UPDATE`; such a test measures the **lock**, not a command, and its row says so.
+10. Known-gap characterization lines (DRC-OWN-GAP-01..03 and the characterization part of LCK-07) follow the repository's ISO-GAP convention: they assert the residual as an **OPEN** line, never a PASS line, and **fail the suite if the measurement changes**, so the record cannot go stale silently.
 
 ## 2. Environment
 
@@ -157,7 +159,7 @@ Columns: **ID · Scenario · Expected · Source/Decision**. "Control" means a me
 | NUM-01 | `delta = 0` | rejected | design §4.3 |
 | NUM-02 | `NaN`, `Infinity`, `-Infinity` | rejected | R-11 |
 | NUM-03 | more fractional digits than unit scale | rejected, not rounded | U-01 |
-| NUM-04 | `|delta|` equal to / above `max_abs_event_delta` | accepted / rejected | **[BLOCKED: U-01]** |
+| NUM-04 | `abs(delta)` equal to / above `max_abs_event_delta` | accepted / rejected | **[BLOCKED: U-01]** |
 | NUM-05 | bucket total would exceed `max_abs_bucket_value` | rejected atomically | **[BLOCKED: U-01]** |
 | NUM-06 | text forms `1e3`, `+5`, ` 5`, `5.`, `.5`, `0x10` | rejected | design §18 |
 | NUM-07 | Persian/Arabic-Indic digits in input | rejected (client converts) | design §18 |
@@ -295,7 +297,7 @@ Columns: **ID · Scenario · Expected · Source/Decision**. "Control" means a me
 | RACE-09 | same key, different payload / counter, two sessions | one wins, other rejected, deterministic | — |
 | RACE-10 | revision (target) vs append | serialized | remove lock → fails |
 | RACE-11 | assignment end vs append (smoke only; the full matrix is DRC-RAUTH-04/05) | event valid iff it serialized first | remove `FOR SHARE` → fails |
-| RACE-12 | transfer freeze vs append, **both** FK and non-FK-path modes | no event after the barrier watermark | remove barrier lock → `nofk` mode fails |
+| RACE-12 | transfer freeze vs append, **both** FK and non-FK-path modes (superseded in detail by DRC-OWN-14..17) | no event after the barrier watermark | remove barrier lock → `nofk` mode fails |
 | RACE-13 | two sessions racing one principal nonce | one succeeds | existing |
 | RACE-14 | randomized interleavings of RACE-01..11 pairs | no `deadlock_detected`; lock order holds | lock-order inversion fixture → deadlock observed |
 
@@ -413,16 +415,16 @@ Each row is evaluated with every **other** conjunct satisfied, so a failure isol
 | RAUTH-04 | a **single assignment ended** | **fixture** `UPDATE` — no command exists | K2 | remove K2 → fails |
 | RAUTH-05 | **responsibility** demoted and promoted to another counselor | **fixture** two `UPDATE`s — no command exists | K2 | remove K2 → fails |
 | RAUTH-06 | **student archived** (ends all assignments, archives the student) | existing `archive_student_enrollment` | K1 (and K2 through archive's ordering) | remove K1 → fails |
-| RAUTH-07 | **transfer freeze**, and separately the permanent fence | existing `freeze_student_for_transfer` / fence | K1 | remove K1 → `nofk` mode fails |
+| RAUTH-07 | **transfer freeze**, and separately the permanent fence (ownership-specific expectations: DRC-OWN) | existing `freeze_student_for_transfer` / fence | K1 | remove K1 → `nofk` mode fails |
 | RAUTH-08 | revocation commits **after** `establish_principal` but **before** the command, inside session A's one transaction | existing governance | all of K1–K4 plus the post-lock evaluation | evaluate **before** locking → fails |
 | RAUTH-09 | two counselors: responsibility moves A → B while both append | fixture `UPDATE`s | K2 | remove K2 → both or neither accepted |
-| RAUTH-10 | enrollment lifecycle command vs append (activation, archive, reactivation) | existing commands | K1 anchor (R-ORD-1) | **[BLOCKED: X-05]** expectation per chosen option |
+| RAUTH-10 | enrollment lifecycle command vs append (activation, archive, reactivation) | existing commands | K1 anchor (R-ORD-1a) | **[BLOCKED: X-05]** expectation per chosen option |
 | RAUTH-11 | the command invoked under `REPEATABLE READ` and `SERIALIZABLE` | n/a | isolation guard | `READ COMMITTED` accepted; others **refused** |
 | RAUTH-12 | **negative controls** for RAUTH-01..09: remove each of K1, K2, K3, K4 in turn, and swap "evaluate" before "lock" | n/a | all | the named test(s) above must fail; a control that still passes is invalid |
 | RAUTH-13 | a revoker holds a conflicting lock indefinitely | any | `lock_timeout` | A fails **retryably** after the configured timeout and leaves no row, `event_seq` or key — **value: T-09, not chosen here** |
 | RAUTH-14 | randomized interleavings of the RAUTH-01..09 operations with appends, including freeze, archive, the activation wrapper and governance | existing commands | whole order K0–K7 | **no `deadlock_detected` involving a G-16 transaction**; pre-existing interleavings between existing commands (OBS-1) are run separately as **measurements**, reported, and not asserted |
 
-### 3.23 DRC-LCK — lock-order conformance (6)
+### 3.23 DRC-LCK — lock-order conformance (8)
 
 | ID | Scenario | Expected | Source |
 |---|---|---|---|
@@ -431,9 +433,51 @@ Each row is evaluated with every **other** conjunct satisfied, so a failure isol
 | LCK-03 | R-ORD-4: no G-16 function requests K1–K5 after K6 or K7 | pass | design §10.4 |
 | LCK-04 | the isolation-level guard is the first statement of every command; in event commands the K0 advisory lock precedes every row lock, and the authority-evaluation statement follows the last authority lock (K4) | pass | design §8.3, §10.2 |
 | LCK-05 | the ledger and definition guard triggers take **no** lock and refuse any insert lacking the transaction-scoped command marker (§10.7) | pass | design §10.7 |
-| LCK-06 | **drift tripwire:** a pinned fingerprint of the observed lock sequences of `freeze_student_for_transfer`, `archive_student_enrollment`, `activate_student_enrollment` (wrapper and inner), `reactivate_student_enrollment` and `append_workspace_governance_event`; a change in any of them fails the test and requires a recorded re-review of design §10.3 | pass | design §10.3 |
+| LCK-06 | **drift tripwire:** a pinned fingerprint of the observed lock sequences of `freeze_student_for_transfer`, `archive_student_enrollment`, `activate_student_enrollment` (wrapper) and `activate_student_enrollment_synthetic`, `reactivate_student_enrollment`, `apply_inbox_event_synthetic` and `append_workspace_governance_event`; a change in any of them fails the test and requires a recorded re-review of design §10.3 and §10.4 | pass | design §10.3 |
+| LCK-07 | **activation-wrapper characterization:** `activate_student_enrollment()` takes `enrollments … FOR UPDATE` before any `students` lock, and `resolve_student_entitlement_period()` raises. The test also catalogs the EXECUTE grants on the wrapper. It **fails** if the resolver stops raising while the wrapper still violates R-ORD-1b, or if any role other than the synthetic executor can execute the wrapper | **OPEN** line (characterization) plus a pass on the grant catalog | design §10.4.4 (LE-3) |
+| LCK-08 | **OBS-1 measurement — reported, not asserted:** paired interleavings freeze × archive, freeze × `activate_student_enrollment_synthetic`, and archive × G-16 append; the number of `deadlock_detected` outcomes per pairing is recorded and reported to the Supervisor | measurement (no pass or fail) | design §10.4.3 (LE-1, LE-2), §10.5 |
 
-**Planned IDs:** SCH 14 · UNT 8 · PLT 11 · AUT 26 · LED 12 · IDM 14 · NUM 12 · TIM 14 · CFG 8 · TZ 12 · NEG 10 · COR 14 · ARC 10 · AGG 10 · RACE 14 · ISO 15 · FRZ 6 · PRV 10 · RET 4 · REG 10 · PRD 14 · RAUTH 14 · LCK 6 = **268** (revision 1: 226; revision 2 adds 42: PRD 14, RAUTH 14, LCK 6, PLT 3, AUT 2, ISO 3). RAUTH-01..09 each run 8 executions (2 commands × 4 commit orders), so the executed assertion count will exceed the ID count. These are planning IDs; the executed suite will report its own counts and any difference is recorded.
+### 3.24 DRC-OWN — ownership generation and transfer fencing (29)
+
+Scenario labels S1..S5 are those of design §26.4. **Whenever current ownership cannot be proven the expected result is refuse, with no event row, no `event_seq` and no idempotency key.** Source and destination are two databases where the row says so. "Existing" means the behavior comes from the existing freeze or inbox drafts and is exercised here *through* a G-16 command.
+
+| ID | Scenario | Expected | Source |
+|---|---|---|---|
+| OWN-01 | **S1** source student `frozen` at N: append progress by an otherwise authorized actor | refused | OG-A.4 |
+| OWN-02 | **S1** source frozen: append correction | refused | OG-A.4 |
+| OWN-03 | **S1** source **fenced** (the synthetic inbox applied N+1; the enrollment is `ended`): append progress and correction | refused | OG-A.3, OG-A.4 |
+| OWN-04 | **S1** source fenced: counter create, revise, archive | refused | OG-A.4 |
+| OWN-05 | **S1** production-like state: the freeze stays `frozen` after the Control Plane switch (simulated by the test) because the inbox gate refuses to apply events: append | refused, and the test records that the state is still `frozen`, **not** `fenced` | GAP-OG-3 |
+| OWN-06 | **S2** delayed command: principal established and parameters prepared **before** the freeze commits; the freeze commits; the command then executes | refused — judged at execution time | OG-A |
+| OWN-07 | **S2** delayed command arrives after cutover at a source that was **never frozen** and has not applied the switch event | expectation: refuse. The Workspace **cannot** produce that refusal today | **[BLOCKED: X-06]**; GAP-OG-1/2; no pass line |
+| OWN-08 | **S3** destination: the student is not projected in this Workspace | refused (no counter can exist; creation is refused) | OG-A.2 |
+| OWN-09 | **S3** destination: student projected, enrollment `requested` or `awaiting_consent` | refused under the X-05 fallback. **Must not be cited as the ownership proof** | **[BLOCKED: X-05]**; GAP-OG-5 |
+| OWN-10 | **S3** destination: the inbox applied N+1 (projection advanced) but the enrollment is not yet `active` | refused under the fallback | **[BLOCKED: X-05]**; GAP-OG-5 |
+| OWN-11 | **S3** destination: an inbox event at a generation above local + 1 | quarantined; G-16 writes remain refused; no projection advance | existing |
+| OWN-12 | **S3** destination: an inbox event addressed to another Workspace | `rejected_not_addressed`; G-16 state unchanged | existing |
+| OWN-13 | **S3** no enrollment in a non-terminal state (all `ended` or `archived`) | refused | OG-A.3 |
+| OWN-14 | **S4** freeze vs append, `nofk` mode (the sensitive one), both orders | append-first: retained, and every event of the student has `recorded_at ≤ barrier_completed_at`; freeze-first: the writer is refused. Control: remove the barrier lock → fails | OG-A.4; existing race harness |
+| OWN-15 | **S4** the same in `fk` mode (not evidence on its own: the foreign-key lock also blocks) | as OWN-14 | existing race harness |
+| OWN-16 | **S4** freeze vs append **correction**, both orders | as OWN-14 | OG-A.4 |
+| OWN-17 | **S4** freeze vs counter create / revise / archive, both orders | as OWN-14 | OG-A.4 |
+| OWN-18 | **S4** a pre-switch **unfreeze**: G-16 writes are accepted again and a replay is returned | accepted | existing |
+| OWN-19 | **S5** replay (same key, same payload) under `frozen` | refused; returns nothing | design §9.4 |
+| OWN-20 | **S5** replay under `fenced` | refused; returns nothing | design §9.4 |
+| OWN-21 | **S5** replay after a pre-switch unfreeze | returns the original event | design §9.4 |
+| OWN-22 | **S5** a consumed principal-assertion nonce replayed through a G-16 command | refused | existing |
+| OWN-23 | **S5** an assertion issued for Workspace A presented to Workspace B's database (two databases) | refused; no row written in B | existing |
+| OWN-24 | **S5** the same idempotency key presented at the destination after an import | **no cross-Workspace replay detection is claimed**; no pass line | **[BLOCKED: X-07]**; GAP-OG-6 |
+| OWN-25 | **S5** an inbox event replayed from an earlier generation | `ignored_stale`; G-16 state unchanged | existing |
+| OWN-26 | **S5** `unfreeze_student_after_abort` **after** the switch has been observed locally (a fence recorded, or an applied higher-generation inbox event) | refused; G-16 writes remain refused | existing |
+| OWN-GAP-01 | **OPEN line:** `unfreeze_student_after_abort` **succeeds** when the switch has not been observed locally (the production-like configuration) — asserted as the **current** behavior | OPEN, not PASS; the suite fails if this changes | GAP-OG-3(a) |
+| OWN-GAP-02 | **OPEN line:** no function, view or policy consults `student_transfer_freezes` for **reads** (row-level security ignores freeze and fence state) | OPEN | GAP-OG-3(b) |
+| OWN-GAP-03 | **OPEN line:** no write command in any draft compares a caller-supplied generation in the barrier; the bodies of `assert_student_not_frozen` and `student_write_barrier` contain no reference to `ownership_generation`; no G-16 command has a generation parameter | OPEN | GAP-OG-1 |
+
+**Planned IDs:** SCH 14 · UNT 8 · PLT 11 · AUT 26 · LED 12 · IDM 14 · NUM 12 · TIM 14 · CFG 8 · TZ 12 · NEG 10 · COR 14 · ARC 10 · AGG 10 · RACE 14 · ISO 15 · FRZ 6 · PRV 10 · RET 4 · REG 10 · PRD 14 · RAUTH 14 · LCK 8 · OWN 29 = **299** (revision 1: 226; revision 2: 268; revision 3 adds 31: OWN 29, LCK 2). RAUTH-01..09 each run 8 executions (2 commands × 4 commit orders), so the executed assertion count will exceed the ID count. These are planning IDs; the executed suite will report its own counts and any difference is recorded.
+
+## 3.25 Tests deliberately not counted here
+
+The regression-test requirements for the separate finding **WS-AUTHZ-RACE-01** (unlocked authorization evaluation in `guard_plan_item_status_event`, observation OBS-2) are tracked in that register item, in `docs/phase2/UNRESOLVED_ITEM_REGISTER.md` and `unresolved_items.json`. They are **not** counted in the 299 IDs above, because G-16 does not change or fix the plan-item guards.
 
 ## 4. API-phase contract tests (not Phase 2)
 
@@ -456,12 +500,16 @@ When an API exists (G-27): schema validation; decimals only as strings; RFC 3339
 | A-17, A-18, N-12 | TZ |
 | N-01 | SCH, ISO |
 | N-15 | AGG, REG |
+| Saga contract invariants 3, 5, 9, 10 (not PO rules) | OWN |
+| R-ORD-1a/1b, LE-1..LE-3 | LCK |
 
 ## 6. Decision-dependent tests
 
 Every **[BLOCKED]** row must be resolved before implementation review. For each, the expected result under every candidate option is given in `G16_UNRESOLVED_DECISIONS.md`; the test is written against the **PO-chosen** option only, and REG-09 verifies none remains a placeholder. No test is allowed to encode a guessed option.
 
 Revision 2 adds two blocked groups of expectations that depend on **X-05**: PRD-11, PRD-12 and RAUTH-10. Their fallback expectation (E-B: deny) is stated, but a test is not to be written against it as if approved.
+
+Revision 3 adds blocked expectations for **X-06** (OWN-07), **X-05** (OWN-09, OWN-10) and **X-07** (OWN-24). OWN-07 and OWN-24 can carry **no pass line** until those decisions exist.
 
 ## 7. Acceptance criteria for G-16 (all required)
 
@@ -475,4 +523,4 @@ Revision 2 adds two blocked groups of expectations that depend on **X-05**: PRD-
 
 No test exists or has run. This plan does not approve G-16, Phase 2, Phase 3, a production write path, a production key or real-data use. D-014 remains in force.
 
-**Final status: READY FOR ANOTHER INDEPENDENT SUPERVISOR REVIEW — NOT APPROVED.** No test has been written or run, and no CI run is claimed.
+**Final status: READY FOR ANOTHER INDEPENDENT SUPERVISOR REVIEW — NOT APPROVED.** No test has been written or run, and no CI run is claimed. Revision 3 is documentation only.

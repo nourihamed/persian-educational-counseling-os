@@ -1,7 +1,8 @@
 # G-16 — Unresolved Decisions: Options, Consequences, Recommendations
 
 **Status:** DESIGN INPUT — recommendations are **not** decisions. READY FOR ANOTHER INDEPENDENT SUPERVISOR REVIEW — **NOT APPROVED**
-**Revision:** 2 — changed only to clarify the authorization dependency raised by Supervisor finding **H-01** (new open item **X-05**, parameter **T-09**, and fail-closed notes on X-02/X-03). No other decision item was changed.
+**Revision:** 3 — adds two open items raised by the remaining Supervisor findings, **X-06** (ownership-generation currency proof) and **X-07** (G-16 data in a transfer), and updates the references to the lock-order requirements and interpretation I-2. Revision 2 added **X-05** and **T-09**. No other decision item was changed in either revision.
+**Base (revision 3):** branch `design/g16-daily-routine-counters-2026-11-24` @ `fb192b339ff9b53a85bc7df2202d8c923882d6f4`
 **Base (revision 1):** branch `design/g16-daily-routine-counters-2026-11-24` @ `49c5b48207c34d77ccd7d221eb270e7ccb6b997c`, parent `64fc9b19d97dd460b9a10a7ef964c5568bc8a226` on `supervisor/phase2-final-reconciliation-2026-11-22`
 **Companions:** `G16_TECHNICAL_DESIGN.md`, `G16_ACCEPTANCE_TEST_PLAN.md`
 **Rule applied:** no numeric value, unit of measure, default, or product semantic is invented here. Where a safe fallback is needed it is the **strictest fail-closed behavior**, and it is labelled a fallback, not an approved default.
@@ -12,7 +13,7 @@ Tags: **[APPROVED]** = PO decision record `PO_DECISION_G16_DAILY_ROUTINE_COUNTER
 
 ## 1. Index
 
-The eleven requested items are **U-01 … U-11**. While analysing them, five further gaps surfaced that the eleven cannot be answered without; they are **X-01 … X-05** (X-05 was added in revision 2 for Supervisor finding H-01). They are listed first where they gate other items.
+The eleven requested items are **U-01 … U-11**. While analysing them, seven further gaps surfaced that the eleven cannot be answered without; they are **X-01 … X-07** (X-05 was added in revision 2 for Supervisor finding H-01; X-06 and X-07 in revision 3). They are listed first where they gate other items.
 
 | ID | Topic | PO approval needed? | Recommendation (short) | Blocks |
 |---|---|---|---|---|
@@ -32,6 +33,8 @@ The eleven requested items are **U-01 … U-11**. While analysing them, five fur
 | **X-03** | Distribution of Platform reference data into Workspace databases | No (Platform Security / architecture); PO informed | Dedicated verified, versioned, one-way projection channel | everything (fail-closed until present) |
 | **X-04** | Workspace timezone storage/authority; `daily_routines.timezone_name`; routine lifecycle vs counters | **Yes** (authority, default) | Append-only Workspace tz versions; leave routine column untouched; refuse events on inactive routine | TZ, AUT tests |
 | **X-05** | Enrollment-state / student-lifecycle conjuncts of **write** authority (responsible counselor and student) | **Yes** (shared with WS-ISO-01) | Provisional fail-closed fallback: writes require `students.lifecycle_state='active'` and an `active` enrollment; adopt whatever WS-ISO-01 decides | PRD, AUT tests |
+| **X-06** | Currency proof of the ownership generation a command relies on (saga §5.4 / recovery §3.1 are not implemented in the Workspace drafts) | No PO decision — Platform Security and Supervisor; the PO should acknowledge the availability trade-off of P-A | Gate G-16 **runtime** on an approved proof (P-D); never accept a caller-supplied generation | OWN tests |
+| **X-07** | Whether G-16 counters, versions and events enter a transfer manifest, and how actors and idempotency keys map across Workspaces | **Yes** (with Platform Security) | Fail-closed: exclude G-16 data from every manifest until decided | OWN-24 |
 
 ### 1.1 Recommended decision order
 
@@ -174,12 +177,62 @@ Recommendation **T1**: keeps "prohibited ⇒ no negative bucket" a universal inv
 
 **Consequences.** E-A is the simplest and matches the canonical read rule, but lets data be written for a student whose enrollment is suspended. E-B is the strictest: a student with a suspended enrollment cannot record progress, and a counselor cannot prepare counters before activation. E-C is asymmetrical and needs a stated reason. E-D is the only option that can express nuance, at the price of a PO-authored matrix.
 
-**Security / integrity.** Every option that reads `enrollments.state` depends on the ordering obligation **R-ORD-1** (design §10.4): G-16 deliberately takes **no** enrollment-row lock, and the `students` row is the anchor that serializes the enrollment lifecycle commands that exist today (activation, archive, reactivation, freeze all lock it exclusively). E-A removes that dependency. None of the options changes the transfer fence, which already stops writes after a freeze.
+**Security / integrity.** Every option that reads `enrollments.state` depends on the anchor obligation **R-ORD-1a** (design §10.4.1): G-16 deliberately takes **no** enrollment-row lock, and the `students` row is the anchor that serializes the enrollment lifecycle commands that exist today (activation, archive, reactivation, freeze all lock it exclusively). E-A removes that dependency. None of the options changes the transfer fence, which already stops writes after a freeze.
 
 **Recommendation.** Keep **E-B as a provisional, fail-closed fallback** until the PO decides, and adopt whatever WS-ISO-01 ultimately decides for counselor access rather than letting G-16 diverge from it. This is a recommendation and a fallback, **not** an approved rule; it removes no authority that A-04 grants, because A-04 does not mention enrollment state.
 **PO approval required: Yes** (shared with the WS-ISO-01 enrollment-narrowing question).
 **Fail-closed until decided:** E-B.
 **Tests affected:** PRD-11, PRD-12, AUT-24..26 (expected values are conditional on the chosen option).
+
+---
+
+### X-06 — Currency proof of the ownership generation a command relies on (added in revision 3; Supervisor finding on ownership-generation guarantees)
+
+**What is unresolved.** The Saga contract §5.4 and the recovery contract §3.1 require a Workspace to verify the current owner and generation from "a trusted CP decision (or bounded-freshness proof; fail closed when stale)". **No draft implements that.** The Workspace database holds only a local projection (`enrollments.ownership_generation`) and a freeze record; the write barrier reads the freeze record, never the generation; the inbox compares an event only with the local projection and its production entry point refuses (OQ-SAGA-1; PS-1..PS-4, PS-6); the freeze compares a **caller-supplied** generation with the local one. A G-16 command can therefore establish only that its Workspace has not been told it lost the student and has not frozen the student (design §26.2 OG-A, OG-B). It cannot establish that the Control Plane still names this Workspace owner (GAP-OG-1, GAP-OG-2, GAP-OG-3).
+
+**Options** (the first two are the forms the contracts name; none is chosen here)
+
+| | Description |
+|---|---|
+| P-A | A **synchronous Control Plane consult** at command time; unavailable or ambiguous means deny. |
+| P-B | A **cryptographically verifiable ownership assertion with bounded freshness**; stale or unverifiable means deny. |
+| P-C | **No command-level proof**: rely on the source freeze being in place before the Control Plane switch, plus the database barrier (the status quo), with the residual window documented and accepted by the Supervisor. |
+| P-D | Gate G-16 **runtime enablement** on P-A or P-B; until then P-C applies and G-16 runs only in the synthetic harness. |
+
+**Consequences.** P-A gives the strongest freshness, but couples every write to Control Plane availability: during an outage writes are denied (the contracts' invariant 10 already says so), and each write pays a round trip. P-B avoids a per-command round trip, but freshness is bounded by the assertion's lifetime — a number nobody has decided — and it depends on key custody, skew and revocation decisions (PS-1..PS-4, PS-5, PS-8). P-C is simplest, but leaves a window: a source that never recorded the freeze, or has not observed the switch, keeps accepting writes after cutover, and the Workspace cannot detect it. P-D is fail-closed.
+
+**Security / integrity.** A write accepted by a stale source after cutover diverges the student's record between two Workspaces, which cannot be reconciled without choosing a winner. A caller-supplied generation is **not** an option (saga invariant 6): compared with the local projection it proves only that the caller knows the projection. Whatever is chosen must itself be replay-resistant and must fail closed when it cannot be evaluated.
+
+**Sub-questions, also open:** (1) whether the G-16 ledger should record the **locally projected** generation as *evidence* (it would help reconciliation but would not prove currency — design §26.2 OG-F); (2) the Workspace-side protection of `unfreeze_student_after_abort` after a switch the Workspace cannot observe (GAP-OG-3a), which belongs to the transfer owner.
+
+**Recommendation to the decision owner (not a decision).** **P-D.** Choosing between P-A and P-B is a Platform Security decision and depends on the PS items, so this document does not pre-empt it.
+**PO approval required: No for the mechanism** (security architecture: Platform Security with the Supervisor). **The Product Owner should acknowledge** that under P-A writes are denied while the Control Plane is unreachable.
+**Fail-closed until decided:** G-16 runtime enablement is blocked (design §10.4.5 item 1); the synthetic harness only; DRC-OWN-07 is **blocked** and no pass is claimed for it.
+**Tests affected:** OWN-06, OWN-07, OWN-GAP-01..03.
+
+---
+
+### X-07 — G-16 data in a transfer, and how actors and idempotency keys map across Workspaces (added in revision 3)
+
+**What is unresolved.** A transfer manifest is allowlist-based and records its included and excluded entity types (recovery contract §4). G-16's counters, counter versions and events are new entity types and are in no manifest. Also undefined: how `actor_membership_id` and `actor_student_id` — local identifiers that do not exist in the destination Workspace — and idempotency keys map into the destination; whether idempotency continuity across Workspaces is required at all; and what becomes of the append-only history of a student who leaves (GAP-OG-6, GAP-OG-7).
+
+**Options**
+
+| | Description |
+|---|---|
+| T-A | Include counters, versions **and events**, with a defined, reviewed mapping of actors and keys. |
+| T-B | Include only a **derived** state (current values), not the ledger. |
+| T-C | **Exclude** G-16 data from transfer; the source keeps its history under retention rules (Q-020) and the destination starts empty. |
+| T-D | Include the **definitions** (counters and versions) but not the events. |
+
+**Consequences / integrity.** T-A preserves attribution only if foreign actor identifiers can be mapped or replaced by a recorded placeholder; getting that wrong mis-attributes history. T-B discards the ledger and so breaks the approved append-only, attributable history (A-08) at the destination. T-C is the simplest and loses continuity for the student. T-D keeps targets and structure but loses the record of what was done.
+
+**Security / integrity.** Imported events must keep their original attribution and must be insertable only through the staging path, never through the live command path (staging isolation is itself unimplemented). Idempotency keys must not be treated as a cross-Workspace replay guard unless a mapping is defined.
+
+**Recommendation to the decision owner (not a decision).** Decide before any transfer-import implementation. No option is recommended here: the choice is a product and privacy decision, and revision 3 does not make it.
+**PO approval required: Yes** (with Platform Security for the identity mapping).
+**Fail-closed until decided:** **T-C by absence** — the manifest is allowlist-based, so G-16 data is excluded from every transfer, and no document claims that the history survives a transfer.
+**Tests affected:** OWN-24 (blocked).
 
 ---
 
@@ -266,7 +319,7 @@ Recommendation **T1**: keeps "prohibited ⇒ no negative bucket" a universal inv
 | | Description |
 |---|---|
 | C-A | One **full reversal** per original (`delta = −original`); no partial, no multiple. |
-| C-B | **Partial and multiple** corrections, each of opposite sign, with cumulative `Σ|corrections| ≤ |original|`; reference a **progress** event only. |
+| C-B | **Partial and multiple** corrections, each of opposite sign, with cumulative `sum of abs(corrections) <= abs(original)`; reference a **progress** event only. |
 | C-C | C-B plus corrections of corrections, with recomputed remaining capacity. |
 | C-D | Replacement semantics: any signed delta, bounded only by the negative policy. |
 
@@ -470,7 +523,7 @@ These are not new decisions; they are places where the design had to read approv
 | ID | Approved text | Reading used | Why it matters |
 |---|---|---|---|
 | I-1 | A-06 "original event author or responsible counselor"; N-03 "live authority" | The author clause also requires the author to **currently** hold append authority | prevents a former counselor from editing a student's data |
-| I-2 | A-09 "a retry returns the original outcome" | for an actor who still holds read authority | avoids leaking event data after revocation |
+| I-2 | A-09 "a retry returns the original outcome" | for an actor who still holds read authority **and** while the student is neither frozen nor fenced (design §26.2, OG-A; extended in revision 3) | avoids leaking event data to a revoked actor, and avoids returning source-held data the Workspace can no longer prove it owns |
 | I-3 | A-07 "preserve the full correction chain" | linked set under each original; correction-of-correction not supported | avoids recursive remaining-capacity logic |
 | I-4 | A-10 "negative values" | both the sign of a progress delta and the bucket floor | gives the enable switch real meaning |
 | I-5 | A-11 "archived counter accepts no new events" | also accepts no new versions/revisions | archive must freeze the definition |
@@ -499,11 +552,11 @@ Not product decisions, but values that need setting in implementation review. **
 
 ## 6. Summary for the Product Owner
 
-**Yes — decision requested (13):** X-01, U-01 (shape), U-02, U-03, U-04, U-06, U-07, U-08, U-09, U-10, X-02, X-04, X-05, plus confirmation of interpretation notes I-1 … I-7.
+**Yes — decision requested (14):** X-01, U-01 (shape), U-02, U-03, U-04, U-06, U-07, U-08, U-09, U-10, X-02, X-04, X-05, X-07, plus confirmation of interpretation notes I-1 … I-7.
 **Clarification only (1):** U-05 (I-2).
-**No PO decision (2):** U-11 (unless eventual consistency becomes user-visible as authoritative), X-03 (Platform Security / architecture).
+**No PO decision (3):** U-11 (unless eventual consistency becomes user-visible as authoritative), X-03 (Platform Security / architecture), X-06 (Platform Security and Supervisor; the PO should acknowledge the availability trade-off of P-A).
 
-If the PO wants the smallest first slice, the minimum set that unblocks a coherent v1 is **X-01, U-03, U-04, U-07, U-08, U-09, X-04** (what a value is, how it is corrected, when an entry is valid); the rest can follow with the fallbacks above. X-05 does not block that slice because it has a fail-closed fallback (E-B).
+If the PO wants the smallest first slice, the minimum set that unblocks a coherent v1 is **X-01, U-03, U-04, U-07, U-08, U-09, X-04** (what a value is, how it is corrected, when an entry is valid); the rest can follow with the fallbacks above. X-05 does not block that slice because it has a fail-closed fallback (E-B). X-06 and X-07 do not block it either: they gate G-16 **runtime** enablement and transfer eligibility, both of which stay fail-closed.
 
 ### 6.1 Authorization dependencies that are **not** G-16 decisions
 
@@ -511,7 +564,8 @@ If the PO wants the smallest first slice, the minimum set that unblocks a cohere
 |---|---|---|
 | WS-ISO-01 **student read scope** | WS-ISO-01 / Product Owner | **fail-closed:** student principals read nothing; G-16 adds no student policy (design §8.6) |
 | PS-1..PS-8 production principal verifier, keys, channel | Platform Security | commands runnable only in the synthetic harness |
-| Alignment of existing commands with lock-order obligations R-ORD-1..4 and the student/enrollment ordering question (OBS-1) | Supervisor | G-16's lock-order argument (design §10.3) holds only if those obligations hold; not changed here |
+| Legacy exceptions LE-1..LE-3 to the student-before-enrollment lock order (R-ORD-1b), and the other R-ORD obligations (design §10.4) | Supervisor | G-16's lock-order argument (design §10.3.1) holds only if R-ORD-1a, R-ORD-2, R-ORD-3 and R-ORD-4 hold; LE-3 must be remediated before OQ-CRD-3 closes; nothing is changed here |
+| `WS-AUTHZ-RACE-01` — unlocked authorization evaluation in the plan-item guards (OBS-2) | Supervisor, in the existing unresolved-item register | **separate** from G-16; G-16 does not fix it and must not be presented as fixing it |
 | X-03 distribution channel | Platform Security / Supervisor | Platform projections **unusable for writes**; every event command fails closed |
 
 ---
@@ -521,5 +575,5 @@ If the PO wants the smallest first slice, the minimum set that unblocks a cohere
 * No decision is made here; no numeric default, unit of measure or product semantic is invented.
 * Where a fallback is stated, it is the strictest fail-closed behavior, not an approved default.
 * No file other than the three G-16 design documents is produced; the unresolved-item register and `PHASE2_OPEN_DECISIONS.md` are **not** modified by this document.
-* Revision 2 adds **X-05** and **T-09** as open items and decides nothing; U-03, U-04, U-07, U-08, U-09, U-10, X-01, X-02 and X-04 are unchanged.
+* Revision 2 adds **X-05** and **T-09**, and revision 3 adds **X-06** and **X-07**, as open items. Nothing is decided; U-03, U-04, U-07, U-08, U-09, U-10, X-01, X-02 and X-04 are unchanged.
 * Final status: **READY FOR ANOTHER INDEPENDENT SUPERVISOR REVIEW — NOT APPROVED.**

@@ -1,9 +1,10 @@
 # G-16 — DailyRoutine Counters: Technical Design
 
 **Status:** DESIGN ONLY — READY FOR ANOTHER INDEPENDENT SUPERVISOR REVIEW — **NOT APPROVED**
-**Revision:** 2 — addresses Supervisor finding **H-01** (responsible-counselor authorization and concurrency) raised on review of commit `49c5b48207c34d77ccd7d221eb270e7ccb6b997c`; change summary in §25
+**Revision:** 3 — closes the three remaining Supervisor findings on revision 2 (R-ORD-1 reconciliation, ownership-generation and transfer fencing, OBS-2 registration); change summary in §27. Revision 2 (finding H-01) is summarized in §25.
 **Author role:** primary implementation agent (not a Supervisor review, not a Product Owner decision)
 **Base (revision 1):** branch `design/g16-daily-routine-counters-2026-11-24` @ `49c5b48207c34d77ccd7d221eb270e7ccb6b997c`, whose parent is `64fc9b19d97dd460b9a10a7ef964c5568bc8a226` on Supervisor branch `supervisor/phase2-final-reconciliation-2026-11-22`
+**Base (revision 3):** branch `design/g16-daily-routine-counters-2026-11-24` @ `fb192b339ff9b53a85bc7df2202d8c923882d6f4`
 **Companions:** `G16_UNRESOLVED_DECISIONS.md`, `G16_ACCEPTANCE_TEST_PLAN.md`
 **Gate context:** Phase 2 NOT READY. Phase 3 NOT AUTHORIZED. D-014: synthetic data only. PR #14 is a separate branch and is not merged or rebased with this work.
 
@@ -296,7 +297,7 @@ No other role key, permission, branch or manager status contributes. This matche
 **P-OWN(s) — student / enrollment / Workspace ownership.**
 
 * (a) *Workspace:* the principal was verified for **this** database (the assertion's Workspace equals `workspace_profile.workspace_id`, enforced by `establish_principal`), and the student row `s` exists locally. [canonical]
-* (b) *Transfer fence:* `assert_student_not_frozen(s)` passes, i.e. there is no `frozen` or `fenced` row in `student_transfer_freezes`. [canonical; enforced again by the write barrier trigger at insert]
+* (b) *Transfer fence:* `assert_student_not_frozen(s)` passes, i.e. there is no `frozen` or `fenced` row in `student_transfer_freezes`. [canonical; enforced again by the write barrier trigger at insert]. The full ownership invariant, and what this local proof cannot establish, is §26.
 * (c) *Provisional fail-closed fallback — **[OPEN: X-05]**:* `students.lifecycle_state = 'active'` **and** the enrollment `e` of P-RC(3) has `e.state = 'active'`.
 
 (c) is stricter than the canonical read predicate. It applies to **writes only**; reads keep the WS-ISO-01 predicate. It is a fallback pending X-05, not an approved rule, and it removes no authority that A-04 grants (A-04 does not mention enrollment state).
@@ -399,6 +400,8 @@ drc1;<command_kind>;<counter_id>;<delta normalized to unit scale, ASCII, no expo
 
 Recommended: a replay requires the actor to **still** hold read authority on the counter; otherwise the answer is the uniform not-found. This avoids leaking event data to a revoked actor but is a reading of "returns the original outcome" that the PO should confirm. A replay after the counter was archived still returns the original event (it creates nothing).
 
+**Revision 3.** A replay is also a **read of source-held data**, so it additionally requires the ownership conditions of §26.2 (OG-A): under a live `frozen` or `fenced` student it is **refused**, because the Workspace cannot prove it still owns the data it would return (GAP-OG-3). This extends interpretation **I-2**.
+
 ---
 
 ## 10. Concurrency and transaction boundaries [APPROVED A-12, N-08; mechanism PROPOSED]
@@ -414,7 +417,7 @@ Every G-16 command acquires locks in ascending K-number and never requests a low
 | Order | Lock | Mode | Taken by | Serializes against |
 |---|---|---|---|---|
 | **K0** | advisory xact lock on `hashtextextended('drc1:'‖actor_kind‖':'‖actor_ref‖':'‖key, 0)` | exclusive | event commands | same-key requests (a hash collision only adds waiting, never wrongly merges) |
-| **K1** | `students` row `s` | `FOR SHARE` | every G-16 command | student archive, reactivation, transfer freeze/fence, and — through the anchor rule R-ORD-1 — enrollment lifecycle changes |
+| **K1** | `students` row `s` | `FOR SHARE` | every G-16 command | student archive, reactivation, transfer freeze/fence, and — through the anchor rule R-ORD-1a — enrollment lifecycle changes |
 | **K2** | `counselor_assignments` rows of `(m, s)` | `FOR SHARE` | counselor-actor commands | assignment end, responsibility change |
 | **K3** | `workspace_memberships` row `m` | `FOR SHARE` | counselor-actor commands | membership suspension, termination |
 | **K4** | `membership_roles` row `(m,'counselor')` | `FOR SHARE` | counselor-actor commands | counselor role revocation |
@@ -426,41 +429,93 @@ Rules: a student-actor command skips K2–K4; counter creation has no K6 (no row
 
 Because every command on a counter takes the same exclusive K6, **both concurrent valid events are retained** (the second waits, then validates against the first's committed result) and **no increment or correction is lost**. Contention is bounded to one counter of one student.
 
-### 10.3 Reconciliation with the existing protocols (read-only analysis of the drafts)
+### 10.3 Observed lock sequences of the existing commands (read at `fb192b3`; read-only analysis)
 
-| Existing command | Observed lock sequence | Relation to K0–K7 |
+Locks are listed in acquisition order. A "join statement" is one SQL statement locking several tables with `FOR UPDATE OF …`.
+
+| Command (file) | Observed sequence | Student before enrollment? |
 |---|---|---|
-| `freeze_student_for_transfer` | `students FOR UPDATE` → every enrollment row of the student `FOR UPDATE` → freeze row by token `FOR UPDATE` → inserts | holds K1 exclusively; never requests K2–K7 |
-| write barrier trigger (every student-scoped table) | `students FOR SHARE` at each row write | is K1 |
-| `archive_student_enrollment` | archive-log row by key → **one** statement `enrollments e JOIN students s … FOR UPDATE OF e, s` → entitlement row → capacity counter/events → `UPDATE` enrollment → `UPDATE counselor_assignments` (ends all active) → `UPDATE` student | holds K1 exclusively; reaches K2 rows only after K1 |
-| `activate_student_enrollment` (wrapper, then inner) | `enrollments … FOR UPDATE` alone → log insert → `FOR UPDATE OF e, s` → wallet, capacity; reads assignments **without** a lock | holds K1 exclusively; never locks K2–K7 |
-| `reactivate_student_enrollment` | `students FOR UPDATE` → log row → entitlement row → inserts enrollment and assignment → capacity | K1 first; inserts into K2's table after K1 |
-| `append_workspace_governance_event` | advisory lock on `aggregate_type:aggregate_id` → `workspace_memberships … FOR UPDATE` → ledger insert → `UPDATE`/`DELETE` of membership, role and permission rows | holds K3/K4 exclusively; **never requests K1, K2 or K5–K7** |
-| plan-item guards (`guard_plan_item`, `guard_plan_item_status_event`) | plan-version row `FOR SHARE` / `FOR NO KEY UPDATE`; authority predicate evaluated **with no lock** (OBS-2) | no overlap with K0–K7 |
+| `freeze_student_for_transfer` (`workspace_transfer_freeze.sql`) | `students … FOR UPDATE` → `enrollments WHERE student_id … FOR UPDATE` (every enrollment row of the student; **no `ORDER BY`**) → `student_transfer_freezes WHERE freeze_token … FOR UPDATE` → insert freeze row, audit row | **Yes — two separate statements** |
+| write barrier (`student_write_barrier` → `assert_student_not_frozen`) | `students … FOR SHARE` at each guarded row write | n/a (student only) |
+| `apply_inbox_event_synthetic` (`workspace_inbox_projection.sql`; the production entry `apply_inbox_event` raises before reaching it) | `workspace_inbox_events WHERE event_id … FOR UPDATE` (only if the event exists) → `students WHERE platform_student_id … FOR UPDATE` → `enrollments WHERE student_id … ORDER BY created_at DESC LIMIT 1 … FOR UPDATE` (the latest enrollment only) → bypass-row insert; `UPDATE` enrollment; `UPDATE` assignments; `UPDATE` freeze | **Yes — separate statements** |
+| `reactivate_student_enrollment` (`workspace_archive_transactions.sql`) | `students … FOR UPDATE` → `reactivation_command_log … FOR UPDATE` (if the key exists) → membership and role reads **without locks** → `student_entitlements … FOR UPDATE` → `INSERT` new enrollment and assignment → capacity → `UPDATE` enrollment, student, entitlement | **Yes** — the student is locked first; it locks no existing enrollment row |
+| `archive_student_enrollment` (same file) | `archive_command_log … FOR UPDATE` (if the key exists) → **one join statement** `enrollments e JOIN students s … FOR UPDATE OF e, s` → `student_entitlements … FOR UPDATE` → ledger insert (wallet row lock) → capacity → `UPDATE` enrollment → `UPDATE counselor_assignments` (ends all active) → `UPDATE` student | **Not demonstrated** — the order inside the join statement is not specified by SQL and was not measured |
+| `activate_student_enrollment_synthetic` (`workspace_activation_transactions.sql`; granted only to the synthetic executor) | `INSERT` activation log `ON CONFLICT DO NOTHING` (on conflict: log row `FOR UPDATE`) → **one join statement** `enrollments e JOIN students s … FOR UPDATE OF e, s` → assignments read **without a lock** → ledger insert, entitlement insert, capacity, `UPDATE` enrollment | **Not demonstrated** — same join statement |
+| `activate_student_enrollment` (production-intended wrapper, same file) | `enrollments WHERE enrollment_id … FOR UPDATE` **alone** → `clock_timestamp()` → `resolve_student_entitlement_period()`, which **always raises** `feature_not_supported` today (OQ-CRD-3); were it ever to return, the inner function above would run and take its join statement | **No — enrollment before student.** Dormant today: the resolver raises before any student lock is requested |
+| `append_workspace_governance_event` (`workspace_governance_events_draft.sql`) | advisory lock on `aggregate_type:aggregate_id` → idempotency read → actor membership read **without a lock** → target `workspace_memberships … FOR UPDATE` → ledger insert → `UPDATE`/`DELETE` of membership, role and permission rows | n/a — never touches `students`, `enrollments` or `counselor_assignments` |
+| plan-item guards (`workspace_plan_items_draft.sql`) | item guard: plan-version row `FOR SHARE`, then the authority read **without locks**; status-event guard: no version lock, authority read **without locks**; then the barrier's `students FOR SHARE` (its trigger name sorts last) | n/a — OBS-2, registered separately as `WS-AUTHZ-RACE-01` |
 
-**Why no wait-for cycle is introduced.** A deadlock needs a cycle of waits. A G-16 transaction `T` that holds `K0…Kj` waits only for `K(j+1)`. For `T` to be in a cycle, some other transaction `U` must hold `K(j+1)` while waiting for a resource `T` holds (`Ki`, `i ≤ j`).
+**What SQL does and does not guarantee.** `SELECT … FROM a JOIN b … FOR UPDATE OF a, b` is **one statement**. Neither the language nor PostgreSQL's documentation specifies the order in which the two rows are locked, and an implementation may lock in `FROM`-clause order, which would put the enrollment **before** the student, the opposite of the freeze. This revision **does not assume** either order, did **not measure** it, and does **not** treat a combined statement as satisfying R-ORD-1b.
 
-* Governance holds K3/K4 but never waits for K1, K2 or anything else `T` holds: if governance holds K3 exclusively, `T` waits at K3 (holding only K0–K2 at most) and governance does not wait for K0–K2.
-* Freeze, archive, activation and reactivation hold K1 exclusively and request only enrollment, entitlement, wallet and capacity rows; `T` requests none of those. If one of them holds K1, `T` waits at K1 holding nothing else.
-* Archive and reactivation reach K2 rows only **after** K1, so no `U` holds K2 while waiting for K1 (obligation **R-ORD-1**).
-* Other G-16 commands obey the same order by construction; the test-only projectors never request K1–K5.
+#### 10.3.1 Why G-16 adds no wait-for edge to the student/enrollment ordering question
 
-Hence no cycle can include a G-16 transaction **provided obligations R-ORD-1..4 hold**.
+A deadlock needs a cycle of waits. A G-16 transaction `T` holding `K0…Kj` waits only for `K(j+1)`. G-16 requests **no enrollment row lock**, so it cannot take part in a cycle formed by student/enrollment orderings among other commands (OBS-1). Its own edges run K1 → K2 → K3 → K4 → K5 → K6 → K7:
 
-### 10.4 Obligations on every other command that touches these rows
+* an existing command `U` can hold a K2–K7 resource only after holding K1 exclusively (archive, reactivation and the inbox reach assignment rows only after the student; freeze and activation never request assignment rows), so no `U` holds K2 while waiting for K1 — this relies on **R-ORD-1a** and **R-ORD-2**;
+* governance holds K3/K4 but never waits for K1, K2 or K5–K7 — this relies on **R-ORD-3**;
+* the test-only projectors never request K1–K5 (**R-ORD-4**);
+* other G-16 commands obey the same order by construction.
 
-* **R-ORD-1.** Any command that changes `students.lifecycle_state`, `enrollments.state`, or `counselor_assignments.state / accepted_at / is_responsible` must take the `students` row `FOR UPDATE` **before** touching enrollment or assignment rows. Enrollment rows are deliberately **not** locked by G-16 (locking them would join the pre-existing student/enrollment ordering question, OBS-1); the `students` row is the anchor that serializes every enrollment lifecycle command that exists today. A new command that changes `enrollments.state` without locking the student breaks the guarantee for the P-OWN(c) read.
-* **R-ORD-2.** A future "end assignment / change or transfer responsibility / accept assignment" command must take K1 first, then its assignment rows in primary-key order, update them in place, and demote or end before promoting (the partial unique index already forces this).
-* **R-ORD-3.** No command may request **K1 or K2** while holding K3 or K4. A G-16 command acquires K5–K7 *after* K3/K4 by design (the order is simply ascending), so K5–K7 are not restricted for G-16; but a non-G-16 command that holds K3 or K4 (governance today) must not request K1, K2 or K5–K7, which is what keeps the cycle argument of §10.3 valid. Governance complies today.
+Hence no cycle can include a G-16 transaction **provided R-ORD-1a, R-ORD-2, R-ORD-3 and R-ORD-4 hold**. The argument does **not** depend on R-ORD-1b (student before enrollment): G-16 never takes an enrollment lock, and R-ORD-1b protects *other* commands from each other (OBS-1).
+
+### 10.4 Requirements, conformance and legacy exceptions
+
+#### 10.4.1 Normative requirements — new and future commands, and any command a G-16 guarantee relies on
+
+* **R-ORD-1a (anchor).** Any command that changes `students.lifecycle_state` or `enrollments.state` must take the `students` row `FOR UPDATE` before it changes either. This is what lets G-16 read `enrollments.state` (P-OWN(c)) under a `students … FOR SHARE` anchor without locking enrollment rows.
+* **R-ORD-1b (order).** Such a command must take the `students` row **before** any enrollment row, **in its own statement**. A single `FOR UPDATE OF e, s` statement does not satisfy this. A student's enrollment rows must be locked in ascending `enrollment_id`.
+* **R-ORD-2.** A command that ends an assignment, changes or transfers responsibility, or accepts an assignment must take K1 first, then its assignment rows in primary-key order, update them in place, and demote or end before promoting (the partial unique index already forces this).
+* **R-ORD-3.** No command may request K1 or K2 while holding K3 or K4. A G-16 command acquires K5–K7 after K3/K4 by design (the order is simply ascending); a non-G-16 command that holds K3 or K4 (governance today) must not request K1, K2 or K5–K7.
 * **R-ORD-4.** No command may request K1–K5 while holding K6 or K7.
 
-A lock-annotation convention makes these checkable: every locking statement in a G-16 function carries a marker comment `-- LOCK Kn`, and a test asserts the markers are non-decreasing within each function body (DRC-LCK).
+These bind **new and future** commands. They are **not** a statement that existing commands satisfy them.
 
-### 10.5 Observations about the existing drafts (reported, **not** changed, **not** measured)
+#### 10.4.2 Conformance of the existing commands (as read at `fb192b3`)
 
-* **OBS-1 — student/enrollment order is not uniform across existing commands.** The freeze takes the student row and then the enrollment rows. The activation wrapper takes an enrollment row first and then, in the inner function, the enrollment and student rows together. Archive locks enrollment and student in one `FOR UPDATE OF e, s` statement, whose acquisition order is plan-dependent. If those orders can interleave for the same student, PostgreSQL's deadlock detector aborts one transaction (SQLSTATE `40P01`); there is no silent corruption, but retry behavior is undefined. G-16 does not take enrollment locks and so does not join this ordering; it is reported to the Supervisor for reconciliation outside G-16.
-* **OBS-2 — unlocked authority evaluation in existing consumers.** `guard_plan_item_status_event` evaluates `counselor_is_responsible_for` inside a `BEFORE INSERT` trigger with no lock on the assignment, membership or role rows. A suspension or revocation that commits after that read but before the writer commits is not observed. The archive, activation, reactivation and governance commands likewise read the actor's membership status without a lock. G-16 does not inherit this; the plan-item behavior is outside G-16 scope.
-* **OBS-3 — no authority-lock precedent exists.** Revision 1's reference to the F-05 pattern covers *who may write*, not *race-free authority*; there is no existing protocol to reuse, which is why §8.3 defines one.
+| Command | R-ORD-1a (anchor) | R-ORD-1b (order) | Classification |
+|---|---|---|---|
+| `freeze_student_for_transfer` | takes `students` exclusively (it changes no state) | **demonstrated** (two statements) | conforming on order; **NOTE-1:** the freeze locks all of a student's enrollment rows with no `ORDER BY` |
+| `apply_inbox_event_synthetic` | takes `students` exclusively before changing the enrollment | **demonstrated** (separate statements; latest enrollment only) | conforming |
+| `reactivate_student_enrollment` | takes `students` exclusively first | **demonstrated**; locks no existing enrollment row | conforming |
+| `archive_student_enrollment` | takes `students` exclusively, inside the join statement | **not demonstrated** | **LE-1** legacy exception |
+| `activate_student_enrollment_synthetic` | takes `students` exclusively, inside the join statement | **not demonstrated** | **LE-2** legacy exception |
+| `activate_student_enrollment` (wrapper) | takes `students` only in the inner function, **after** an enrollment-only lock | **violates** (enrollment before student); dormant while the resolver raises | **LE-3** legacy exception — the only one that is a violation |
+
+The anchor property (R-ORD-1a) holds for every command read, so G-16's read of `enrollments.state` under `students FOR SHARE` is serialized against all of them. The order property (R-ORD-1b) is demonstrated for three of the six and **not established for the other three**. **It is not claimed that all existing commands satisfy R-ORD-1.**
+
+#### 10.4.3 Documented legacy exceptions — temporary; owner: Supervisor; not remediated here
+
+| ID | Command | Why it is an exception | Exit condition |
+|---|---|---|---|
+| LE-1 | `archive_student_enrollment` | combined `FOR UPDATE OF e, s`; order unspecified and unmeasured | rewritten with the student locked first in its own statement, **or** accepted by the Supervisor with deadlock-retry semantics (SQLSTATE `40P01`) defined, **and** the OBS-1 measurement (DRC-LCK-08) reported |
+| LE-2 | `activate_student_enrollment_synthetic` | same; synthetic-only (D-014) | same |
+| LE-3 | `activate_student_enrollment` (wrapper) | locks the enrollment row alone before any student lock | **must be remediated before** `resolve_student_entitlement_period()` can return — §10.4.4 |
+
+#### 10.4.4 Precise requirement for the activation wrapper (LE-3)
+
+*Remediation requirement — not performed; this document changes no SQL.* The pre-lock `SELECT student_id … FROM enrollments … FOR UPDATE` in `activate_student_enrollment()` exists only to read `student_id` for the resolver. Either **(a)** read `student_id` with an **unlocked** read and let the inner function take every lock — `enrollments.student_id` is immutable, because the write barrier refuses to re-point a guarded ownership key — or **(b)** if a lock must precede the resolver, take `students … FOR UPDATE` first **in its own statement** and the enrollment row second. The change must be made **before** `resolve_student_entitlement_period()` is replaced by an implementation that returns, that is, before OQ-CRD-3 closes.
+
+*Containment until then.* Today the wrapper always aborts at the resolver, after taking an enrollment lock and before requesting any student lock, so it cannot form a student/enrollment cycle. The activation draft revokes EXECUTE from PUBLIC; **whether `workspace_roles_setup_draft.sql` grants EXECUTE to any role was not analysed** (§27.2), so containment rests on that being verified. DRC-LCK-07 catalogs the EXECUTE grants and turns the characterization into a **failing** assertion if the resolver stops raising while the wrapper still violates R-ORD-1b.
+
+#### 10.4.5 Conditions before any G-16 runtime implementation
+
+1. A currency-proof mechanism for ownership generation is approved by Platform Security, or the Supervisor records an explicit, bounded acceptance of freeze-only discipline (**X-06**, §26). Neither exists today.
+2. Production principal verification is approved and verified (PS-1..PS-4).
+3. LE-3 is remediated per §10.4.4, or the wrapper is removed.
+4. LE-1 and LE-2 are remediated, or accepted by the Supervisor as legacy exceptions with deadlock-retry semantics defined, and the OBS-1 measurement (DRC-LCK-08) is reported.
+5. R-ORD-1a is verified for **every** command that changes enrollment or student lifecycle state, including any in files not read for this revision (§27.2), using the DRC-LCK-06 tripwire.
+6. X-05 is decided or its fail-closed fallback is accepted; the blocked tests DRC-OWN-07, -09, -10 and -24 are resolved against decisions.
+7. Student read scope (WS-ISO-01) is closed, or stays fail-closed (§8.6).
+
+`WS-AUTHZ-RACE-01` (OBS-2) is **not** a condition of G-16, and G-16 does not fix it.
+
+### 10.5 Observations (reported; **not** changed; **not** measured)
+
+* **OBS-1.** The student/enrollment lock order is not uniform (§10.4.2 to §10.4.4). If those orders can interleave for one student, PostgreSQL's deadlock detector aborts one transaction (SQLSTATE `40P01`); there is no silent corruption, but retry behavior is undefined. G-16 takes no enrollment lock and does not join the ordering.
+* **OBS-2.** Unlocked authority evaluation in existing consumers. **Registered as a separate security finding** in the existing unresolved-item register as `WS-AUTHZ-RACE-01` (`docs/phase2/UNRESOLVED_ITEM_REGISTER.md` and `unresolved_items.json`), with a bounded remediation proposal and regression-test requirements. It is **not** a G-16 defect, G-16 does **not** fix it, and G-16 documentation must not be presented as fixing it.
+* **OBS-3.** No authority-lock precedent existed; that is why §8.3 defines one.
+* **OBS-4 (NOTE-1).** `freeze_student_for_transfer` locks all of a student's enrollment rows with no `ORDER BY`. It matters only if two transactions lock several enrollment rows of one student in different orders.
+* **OBS-5.** `reactivate_student_enrollment` reads the actor's and the proposed counselor's membership status and counselor role without locks; archive and activation read the actor's membership status without a lock. This is the same class as OBS-2 and is listed in the register item as a sibling occurrence; the Supervisor decides whether it joins that remediation.
 
 ### 10.6 Transaction boundary
 
@@ -687,8 +742,9 @@ Definition commands use **natural idempotency**, not keys: create is keyed by `(
 | R-20 | SECURITY DEFINER hygiene | pinned path, NOLOGIN owner, REVOKE PUBLIC | — |
 | R-21 | Student read scope not yet defined in WS-ISO-01 | fail-closed: student principals read nothing; no student policy added; student responses minimized (§8.6) | WS-ISO-01 closure |
 | R-22 | Authority revoked between the check and the commit (H-01) | lock-then-evaluate under K1–K4 (§8.3); predicate re-evaluated after locks, never trusting establishment time | liveness only: bounded `lock_timeout` (T-09); READ COMMITTED required |
-| R-23 | Existing consumers evaluate authority without locks (OBS-2) | G-16 does not inherit it | Supervisor — outside G-16 |
-| R-24 | Possible student/enrollment lock-order inversion among existing commands (OBS-1) | G-16 takes no enrollment locks and obeys R-ORD-1..4 | Supervisor — outside G-16; not measured |
+| R-23 | Existing consumers evaluate authority without locks (OBS-2, OBS-5) | G-16 does not inherit it; registered as `WS-AUTHZ-RACE-01` | Supervisor — outside G-16 |
+| R-24 | Possible student/enrollment lock-order inversion among existing commands (OBS-1); legacy exceptions LE-1..LE-3 | G-16 takes no enrollment locks and obeys R-ORD-1a, R-ORD-2..4; its cycle argument does not depend on R-ORD-1b (§10.3.1) | Supervisor — remediate or accept LE-1..LE-3 (§10.4.3); not measured |
+| R-25 | A Workspace cannot prove current ownership generation (GAP-OG-1..7) | OG-A local proof set; refuse on any ambiguity; the freeze-before-switch premise is stated, not claimed as proven (§26) | X-06 / X-07 — Platform Security, Supervisor, Product Owner |
 
 ---
 
@@ -706,7 +762,7 @@ Definition commands use **natural idempotency**, not keys: create is keyed by `(
 10. `drc_command_context` — the transaction-scoped command marker table of §10.7 (owner-only).
 11. `platform_projection_config` and the projection write guards of §12.6.
 12. Lock-only grants to the command owner on `students`, `counselor_assignments`, `workspace_memberships`, `membership_roles`, `daily_routines` (§17.2).
-13. Alignment of the existing commands with R-ORD-1 and the student/enrollment ordering question (OBS-1) — a Supervisor decision about existing drafts, **not** performed or proposed as an edit here.
+13. Reconciliation of the existing commands with R-ORD-1a/1b: legacy exceptions LE-1..LE-3 (§10.4.3) and the activation-wrapper requirement (§10.4.4) — a Supervisor decision about existing drafts, **documented** here and **not** performed. No SQL is changed by this document.
 
 ---
 
@@ -717,7 +773,9 @@ Definition commands use **natural idempotency**, not keys: create is keyed by `(
 | PS-1..PS-8 (production verifier, keys, channel) | event commands runnable only in synthetic harness |
 | WS-ISO-01 student read scope, background-job identity | student reads stay **fail-closed**; any worker use unresolved |
 | X-05 enrollment-state narrowing of write authority | P-OWN(c) is a provisional fail-closed fallback (§8.2) |
-| OBS-1 / R-ORD-1 alignment of existing commands | G-16 lock-order argument (§10.3) holds only if R-ORD-1..4 hold |
+| LE-1..LE-3 and OBS-1 (R-ORD-1b) | G-16's cycle argument (§10.3.1) holds only if R-ORD-1a, R-ORD-2, R-ORD-3, R-ORD-4 hold; LE-3 must be remediated before OQ-CRD-3 closes (§10.4.4) |
+| X-06 ownership-generation currency proof | G-16 runtime is blocked until a proof is approved or freeze-only discipline is accepted (§10.4.5, §26) |
+| X-07 transfer-manifest eligibility of G-16 data; cross-Workspace key and actor mapping | GAP-OG-6, GAP-OG-7 |
 | X-03 reference-data distribution | projections empty ⇒ all event commands fail closed |
 | X-01 aggregation bucket | read models and floor scope |
 | U-01..U-11, X-02, X-04 | see `G16_UNRESOLVED_DECISIONS.md` |
@@ -743,14 +801,17 @@ Definition commands use **natural idempotency**, not keys: create is keyed by `(
 | A-17, A-18, N-12 | 11.2 | DRC-TZ |
 | N-01 | 4.1, 4.3, 16 | DRC-SCH, DRC-ISO |
 | N-15 | 15 | DRC-REG |
+| Saga contract invariants 3, 5, 9, 10 (not PO rules) | 26 | DRC-OWN |
+| R-ORD-1a/1b, LE-1..LE-3 | 10.3–10.4 | DRC-LCK |
 
 ---
 
 ## 24. Document control
 
 * This document does **not** assert that any schema, function, role, test or CI run exists for G-16.
-* It does not decide any item in `G16_UNRESOLVED_DECISIONS.md`; recommendations are not decisions. Revision 2 adds one open item, **X-05**, and decides nothing.
+* It does not decide any item in `G16_UNRESOLVED_DECISIONS.md`; recommendations are not decisions. Revision 2 adds one open item, **X-05**; revision 3 adds two more, **X-06** and **X-07**. None is decided here.
 * It does not modify `SUPERVISOR_REVIEW.md`, any SQL draft, `main`, PR #12 or PR #14, and it was not merged, rebased or force-pushed.
+* Revision 3 is documentation only: no SQL, migration, runtime code, API, UI, privilege or key was added or changed.
 * Final status: **READY FOR ANOTHER INDEPENDENT SUPERVISOR REVIEW — NOT APPROVED.** Neither G-16 nor Phase 2 is approved.
 
 ---
@@ -781,3 +842,84 @@ Definition commands use **natural idempotency**, not keys: create is keyed by `(
 **Not read:** `workspace_operations_draft.sql`, `workspace_roles_setup_draft.sql`, `workspace_inbox_projection.sql`, `workspace_assessment_exam_draft.sql`, the `*_CONTRACT.md` documents, and everything under `docs/phase2/workspace/tests/`. Statements such as "the only consumer found", "no command was found" and the per-command lock sequences in §10.3 are therefore **limited to the files above**. The operations draft is known to call `counselor_may_access_student` (its notification recipient rule), and the roles-setup draft fills `iso_principal_required_roles` and grants EXECUTE on the principal functions; neither was analysed for lock behavior. The Supervisor should treat §10.3 as complete only for the nine files listed.
 
 Code search through the available GitHub connector returned no results and flagged itself incomplete, so no repository-wide search was relied on.
+
+---
+
+## 26. Ownership generation and transfer fencing (revision 3)
+
+**Status:** a specification of what G-16 requires and of what the existing drafts can and cannot prove. **No mechanism is invented here.** Where the drafts provide no proof, the gap is stated.
+
+### 26.1 What the contracts and drafts say
+
+* The Control Plane is the sole authority for owner and ownership generation; a Workspace holds a projection (`CROSS_WORKSPACE_TRANSFER_SAGA_CONTRACT.md` §1–§2; `TRANSFER_SAGA_OUTBOX_INBOX_RECOVERY_CONTRACT.md` §1).
+* Saga invariants that matter here: every command is scoped to an immutable case, student, Workspace pair **and expected generation** (inv. 5); no user-supplied tenant, generation or routing hint is trusted (inv. 6); every handler rejects stale or impossible generations (inv. 9); unavailable or ambiguous ownership means deny (inv. 10); after the switch the source's generation N is permanently stale and every source mutation and access path fails closed (inv. 3).
+* The Workspace database stores the generation only as `enrollments.ownership_generation`, plus a freeze record in `student_transfer_freezes` (`frozen`, `unfrozen`, `fenced`).
+* The write barrier (`assert_student_not_frozen`) consults **only** `student_transfer_freezes`. It does not read `ownership_generation`.
+* The generation comparisons that exist: the freeze compares a **caller-supplied** `p_source_generation` with `max(ownership_generation)` over all of the student's enrollments; the inbox compares the event's generation with that of the **latest-created** enrollment (accepts exactly N+1, ignores `≤` local as stale, quarantines `> local + 1`); archive and activation compare a caller-supplied `p_expected_generation` with the enrollment's.
+* The inbox's production entry point `apply_inbox_event` always raises (OQ-SAGA-1; PS-1..PS-4, PS-6). The working projection exists only as `apply_inbox_event_synthetic`.
+* The contracts require a Workspace to "verify current CP owner and generation from a trusted CP decision (or bounded-freshness proof; fail closed when stale)" (recovery §3.1; saga §5.4). **No draft implements that.**
+
+### 26.2 The invariant G-16 requires
+
+**OG-A — local proof set.** A G-16 command may write, and a replay may return stored data, only if — with `students … FOR SHARE` held (K1) — **all** of the following hold. Any element that is false, missing or ambiguous means **refuse**.
+
+1. *Workspace identity.* The verified principal's Workspace equals `workspace_profile.workspace_id` (`establish_principal`).
+2. *Student identity.* The counter's student exists as exactly one local `students` row.
+3. *Current local enrollment.* The student has **exactly one** enrollment in a non-terminal state (the partial unique index allows at most one), whose `ownership_generation` is non-NULL and ≥ 1 and which, under the provisional X-05 fallback, is `active`. Zero non-terminal enrollments, or only terminal ones such as `ended` or `archived`, means refuse.
+4. *No freeze or fence.* `student_transfer_freezes` has no row for the student in state `frozen` or `fenced`.
+5. *(future)* a currency proof **P** (OG-D), when one exists.
+
+**OG-B — what OG-A establishes, and what it does not.** OG-A establishes that **this Workspace has not been told that it lost the student and has not frozen the student**. It does **not** establish that the Control Plane still names this Workspace as owner at the locally projected generation. The two diverge when the Control Plane has switched to N+1 while this Workspace has recorded neither a freeze nor a fence: through delivery delay or partition, or, in the production-intended configuration, indefinitely, because the inbox refuses to apply events.
+
+**OG-C — how the contracts close that window.** By ordering, not by a command-level check: the contracts require a durable source freeze **before** the switch, and revalidation of the freeze receipt at cutover (saga §8; recovery §5). With the freeze present, OG-A.4 refuses every G-16 write whether or not any inbox event was delivered, and `frozen` and `fenced` refuse identically. This premise is enforced on the **Control Plane** side and is **not provable from a Workspace database**.
+
+**OG-D — currency proof (gap).** No draft lets a command prove that the generation it relies on is current. G-16 commands carry **no** generation, tenant or owner input (saga inv. 6), and this design does **not** add a caller-supplied generation: such a value, compared with the local projection, would prove only that the caller knows the projection. Whether a proof **P** is a synchronous Control Plane consult or a cryptographically verifiable bounded-freshness assertion — the two forms the contracts name — is **undecided** (**X-06**).
+
+**OG-E — refusal.** Whenever OG-A cannot be established, the command returns the uniform not-found (internal reason `ownership_unavailable`) and writes nothing: no event row, no `event_seq`, no idempotency key. A replay under a live freeze or fence is refused too, because it would return source-held data the Workspace cannot prove it still owns.
+
+**OG-F — scope.** No generation column is added to the G-16 ledger in this revision. Whether the ledger should record the **locally projected** generation as evidence (not proof) is recorded under X-06.
+
+### 26.3 Gaps — stated; none is closed by G-16
+
+| ID | Gap |
+|---|---|
+| GAP-OG-1 | No command-level currency proof exists in any draft: writes carry no generation, and the barrier is keyed on freeze state only. |
+| GAP-OG-2 | The contracts' requirement to verify owner and generation against the Control Plane or a bounded-freshness assertion is not implemented in the Workspace drafts. The inbox compares only with the local projection; the freeze compares a caller-supplied value. |
+| GAP-OG-3 | In the production-intended configuration the Workspace cannot observe the switch, so a freeze stays `frozen` rather than becoming `fenced`. Writes are still refused. But (a) `unfreeze_student_after_abort` checks only the fence flag and applied inbox events, neither of which can occur, so protection after the switch rests on the controller never issuing it; the contract's "only after the Control Plane confirms pre-switch" is not implemented in the Workspace draft; and (b) read fencing after the switch (saga §8) is not implemented: row-level security does not consult freeze or fence state. |
+| GAP-OG-4 | "Current local enrollment" has no single definition: the freeze uses `max(ownership_generation)` over all enrollments, the inbox uses the latest-created enrollment, and the unique index covers only non-terminal states. |
+| GAP-OG-5 | Nothing marks a destination enrollment as staged and not yet authoritative: lifecycle `state` is not an ownership state, and destination staging isolation is recorded as not implemented. A destination write before activation is blocked by no ownership mechanism; under the X-05 fallback it is blocked only incidentally, because the enrollment is not `active`. |
+| GAP-OG-6 | Cross-Workspace continuity of idempotency keys and actor identity is undefined; G-16 claims no replay detection across Workspaces. |
+| GAP-OG-7 | G-16 data is not part of any transfer manifest (allowlist-based, recovery §4); whether counters and events transfer is undecided (**X-07**). |
+
+### 26.4 Fail-closed expectations for the five required scenarios
+
+| Scenario | Expected (fail-closed) | Mechanism today | Tests |
+|---|---|---|---|
+| **S1** a stale source generation writes after the freeze | refuse; no event, `event_seq` or key | OG-A.4 (the barrier), whether the freeze is `frozen` or `fenced` | DRC-OWN-01..05 |
+| **S2** a delayed source command arrives after cutover | refuse | judged by the state **at execution**, not at creation: OG-A.3 and OG-A.4. If the source was **never frozen** and has not observed the switch, the Workspace **cannot** refuse (GAP-OG-1/2): the expected result is refuse, the test is **blocked** on X-06, and no pass is claimed | DRC-OWN-06, -07 |
+| **S3** a destination command before ownership activation | refuse | no local student, or an enrollment that is not `active` (X-05 fallback — **incidental**, not an ownership proof, GAP-OG-5) | DRC-OWN-08..13 |
+| **S4** a command races the transfer freeze | exactly one of: committed before the barrier (retained, `recorded_at ≤ barrier_completed_at`) or refused after it; nothing after the watermark | K1 `FOR SHARE` against the freeze's `FOR UPDATE`; both FK and non-FK modes | DRC-OWN-14..18 |
+| **S5** a replay from an earlier ownership generation | refuse; return nothing | frozen/fenced refusal (a replay is a protected read); consumed nonce; wrong-Workspace assertion; stale inbox event ignored. A cross-Workspace key replay is **not claimed** (GAP-OG-6) | DRC-OWN-19..26 |
+
+### 26.5 Not decided here
+
+Who may supply **P** and how (X-06); whether G-16 data is in the transfer manifest and how keys and actors map across Workspaces (X-07); and the X-05 enrollment-state question. Nothing in this section chooses an algorithm, key, channel or threshold.
+---
+
+## 27. Revision 3 — change summary (remaining Supervisor findings)
+
+| # | Finding | Where addressed | Result |
+|---|---|---|---|
+| 1 | R-ORD-1 must be reconciled with existing command behavior | §10.2 (K1 note), §10.3 to §10.5, §20 (R-24), §21.13, §22 | R-ORD-1 is split into **1a (anchor)** and **1b (order)**. The exact lock sequences of the four named commands, and of governance, the inbox and the plan guards, were read at `fb192b3`. A conformance matrix, legacy exceptions **LE-1..LE-3**, a precise remediation and containment for the activation wrapper (§10.4.4) and conditions before G-16 runtime implementation (§10.4.5) are recorded. It is **not** claimed that all existing commands satisfy R-ORD-1, and a combined `FOR UPDATE OF e, s` statement is **not** assumed to fix the order. |
+| 2 | Ownership-generation and transfer-fencing guarantees must be explicit and testable | §26, §9.4, §8.2, `G16_UNRESOLVED_DECISIONS.md` (X-06, X-07), test plan DRC-OWN | invariant OG-A..OG-F; gaps GAP-OG-1..7 stated; five scenarios with fail-closed expectations; planned IDs DRC-OWN-01..26 and DRC-OWN-GAP-01..03; no mechanism invented |
+| 3 | OBS-2 must be registered as a separate security finding with a remediation path | §10.5; `docs/phase2/UNRESOLVED_ITEM_REGISTER.md` and `docs/phase2/unresolved_items.json`, item `WS-AUTHZ-RACE-01` | registered in the **existing** register (no new register); a bounded remediation proposal and regression-test requirements are recorded there; G-16 scope is unchanged |
+
+### 27.1 Scope statement
+
+Documentation only. No SQL, migration, runtime code, API, UI, privilege or key was added or changed. No Product Owner decision was made; X-06 and X-07 are **open**.
+
+### 27.2 What was read for revision 3
+
+In addition to the files in §25.1, read in full at `fb192b3`: `workspace_inbox_projection.sql`, `workspace_transfer_freeze.sql` (again), `workspace_activation_transactions.sql`, `workspace_archive_transactions.sql`, `workspace_plan_items_draft.sql`, `CROSS_WORKSPACE_TRANSFER_SAGA_CONTRACT.md`, `TRANSFER_SAGA_OUTBOX_INBOX_RECOVERY_CONTRACT.md`, `UNRESOLVED_ITEM_REGISTER.md`, `unresolved_items.json`, `check_unresolved_register.py` and `.github/workflows/phase2-schema-tests.yml`.
+
+**Still not read:** `workspace_operations_draft.sql`, `workspace_roles_setup_draft.sql`, `workspace_assessment_exam_draft.sql`, `TRANSFER_WORKFLOW_CONTRACT.md`, the Control Plane drafts and `docs/phase2/tests/check_no_secret_material.py`. Every statement of the form "all commands read" is limited to the files listed here and in §25.1.

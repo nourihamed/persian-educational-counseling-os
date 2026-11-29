@@ -965,6 +965,31 @@
       "code_resolution_note": "Developer work; the Supervisor decides the phase.",
       "recommended_gate_impact": "UNKNOWN_UNTIL_DEFINED",
       "closure_evidence": "Migrations reproduce the draft catalog exactly (catalog diff empty) on PostgreSQL 16 in CI; one rollback tested; or a recorded deferral naming the gate."
+    },
+    {
+      "id": "WS-AUTHZ-RACE-01",
+      "title": "Unlocked authorization evaluation in the plan-item guards (G-16 observation OBS-2)",
+      "status": "OPEN",
+      "why_unresolved": "guard_plan_item_status_event (BEFORE INSERT on plan_item_status_events) evaluates, for a counselor actor, counselor_is_responsible_for(NEW.actor_membership_id, NEW.student_id): an active membership, the counselor role, and an active, accepted, is_responsible assignment of the student's enrollment. It does so as a plain read, after the writer-identity, principal-binding, published-version, sequence and vocabulary checks. For a student actor it checks only current_principal_student() = NEW.student_id. guard_plan_item (item insert) evaluates counselor_may_access_student(NEW.created_by_membership_id, NEW.student_id) after taking the plan-version row FOR SHARE. None of these reads locks the students, enrollments, counselor_assignments, workspace_memberships or membership_roles rows it depends on, and the transfer write barrier's students FOR SHARE (a trigger whose name sorts last) is taken only after the predicate has been read. A suspension, termination, role revocation, assignment end, responsibility change or student archive that commits after the predicate read but before the writer commits is therefore not observed, and an event can be committed as authorized by an actor who no longer held authority at commit time. A transfer freeze is not affected: the barrier lock, held until commit, makes the freeze wait. This is separate from G-16: the G-16 K0-K7 protocol applies only to G-16 commands and changes no plan object, so G-16 does not fix this finding and must not be presented as fixing it. Sibling occurrences of the same class, outside this item unless the Supervisor expands it: reactivate_student_enrollment reads the actor's and the proposed counselor's membership status and counselor role without locks; archive_student_enrollment and activate_student_enrollment read the actor's membership status without a lock; append_workspace_governance_event reads the actor's membership status without a lock. Read at commit fb192b339ff9b53a85bc7df2202d8c923882d6f4; nothing was executed.",
+      "security_impact": "A plan-item transition can be attributed to an actor whose authority had already been revoked. Not reachable by any application identity today: plan writes require the NOLOGIN synthetic writer identity, and principal verification is disabled in production (PS-1..PS-4), so exposure is limited to the synthetic harness. It becomes reachable when a production write path or caller binding exists.",
+      "implementation_may_continue": true,
+      "continue_conditions": "Only while plan-item and status-event writes stay restricted to the NOLOGIN synthetic writer identity, no production role is granted a plan write path, and no document presents the G-16 protocol as a fix for this finding. Closure (option A or B) is required before any production write path to plan items is enabled; whether it becomes a closure criterion of WS-PLAN-01's runtime acceptance is a Supervisor decision and is not made here.",
+      "decision_owner": "Supervisor (classification, gate impact, and whether sibling occurrences join); the implementation agent performs the remediation once it is approved",
+      "options": [
+        "A. Apply lock-then-evaluate (G-16 design section 8.3) inside both guards through one shared, reviewed authority-lock helper: lock the students row FOR SHARE, the counselor's assignment rows for the student FOR SHARE in primary-key order, the membership row FOR SHARE and the counselor role row FOR SHARE, then evaluate the predicate in a later statement; for a student actor lock the student row and re-read its lifecycle. Lock order: the plan-version row the item guard already locks, then students, assignments, membership, role - which matches plan-version publication's order of plan-version row then student. No change to vocabularies, transitions, the identity boundary or decisions A2, B1, C1, D1 and E1; no new privilege.",
+        "B. The same locks written inline in each guard, without a shared helper (duplicated logic; risk of divergence).",
+        "C. Containment only: keep the writer closed, which is the current state, and forbid enabling any production plan-item write path until A or B is accepted."
+      ],
+      "recommended_option": "C now, because it is the current state, with A as the remediation",
+      "rationale": "One shared helper keeps G-16 and the plan guards on a single reviewed protocol and a single lock order. B duplicates it. C alone leaves the defect in place and is acceptable only while no production write path exists.",
+      "item_class": [
+        "IMPLEMENTATION_DEFECT",
+        "SUPERVISOR_FINDING"
+      ],
+      "code_can_resolve": "yes",
+      "code_resolution_note": "Code can close it once approved: add the lock-then-evaluate step to guard_plan_item_status_event and guard_plan_item (options A or B). Nothing is implemented by the registration.",
+      "recommended_gate_impact": "NON_BLOCKING_FAIL_CLOSED",
+      "closure_evidence": "Both guards acquire the authority locks in the stated order before evaluating the predicate. A characterization test first demonstrates the current defect (an event committed after a concurrent suspension, role revocation, assignment end or student archive) and then flips to a refusal after the fix. For each revoker and each of the four commit orders (append commits, append rolls back, revoker commits, revoker rolls back) the event is retained only when the append serialized first. Negative controls (remove each lock; evaluate before locking) make the named race tests fail. Lock-order conformance, with randomized interleavings against publication, freeze, archive and governance, shows no deadlock involving the plan guards. The existing plan-item test suites pass unchanged and no currently refused-as-undecided behavior becomes an accept."
     }
   ]
 }
