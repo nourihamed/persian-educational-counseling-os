@@ -1,91 +1,72 @@
 # G-15 — Review domain completeness and duplicate-generation policy
 
-**Status:** Supervisor proposal — NOT APPROVED.  
-**Date:** 2026-11-22  
-**Authority:** Product Owner decisions required for product semantics not fixed by the repository's master requirements.
+**Status:** Product Owner decisions recorded; implementation OPEN and Phase 2 BLOCKING.  
+**Last reconciled:** 2026-12-03  
+**Authority:** The approved semantics are recorded in [PO_DECISION_G15_REVIEW_SERIES_2026-12-03.md](PO_DECISION_G15_REVIEW_SERIES_2026-12-03.md). This document is the domain/implementation contract, not gate approval.
 
 ## 1. Verified requirement and current gap
 
-The Phase 2 gap matrix identifies master requirement §28 as requiring each Review record to retain:
+Master requirement §28 requires each Review record to retain:
 - the original activity being reviewed;
 - review method;
 - mastery before and after;
 - review result; and
 - prevention of duplicate review generation.
 
-The current `reviews` table in `workspace_schema_draft.sql` contains only:
-`review_id`, `student_id`, optional `topic_id`, `scheduled_at`, optional `cadence_days`,
-`state`, and `completed_at`. It has no original-activity link, method, mastery-before/after,
-result, or duplicate-generation constraint.
+The current reviews table in workspace_schema_draft.sql contains only review_id, student_id, optional topic_id, scheduled_at, optional cadence_days, state and completed_at. It has no original-activity link, Review Series identity, method, mastery-before/after, result or semantic duplicate-generation constraint.
 
-The product requirements also identify spaced repetition as 1-3-7 and configurable. This document
-does not invent method/result vocabularies, mastery scales, or generation lifecycle rules.
+The product requirements identify spaced repetition as 1-3-7 and configurable. The Product Owner has approved the Review Series and result semantics below. The default offset configuration and remaining lifecycle details are still open.
 
-## 2. Required design invariants (not optional)
+## 2. Approved Product Owner semantics
 
-1. A Review must be attributable to exactly one student and one original activity.
-2. Review method, mastery before/after, and result must be persisted as structured, queryable facts.
-3. Duplicate generation must be prevented transactionally, not only by application-side pre-checks.
-4. Tenant/Workspace and student ownership must be enforced through relational constraints and authorization.
-5. Review history must remain auditable; a completed review must not be silently overwritten by regeneration.
-6. Cadence and scheduled time must preserve the configured spaced-repetition policy and the relevant timezone/date semantics.
-7. Unknown method/result vocabularies and mastery scale semantics remain open; do not invent enum values or numeric ranges.
+### 2.1 Multiple Review Series
+Option B is accepted. One original Activity may have multiple explicitly started Review Series. Each series has a stable, independent identity and its own cadence offsets. A new series never rewrites or replaces the history of a previous series.
 
-## 3. Duplicate-generation policy — Product Owner decision required
+### 2.2 Cadence anchor and offsets
+The anchor is the explicit start of the Review Series. Offsets are calendar days from the Workspace-local start date, not elapsed hours and not offsets from the previous review completion.
 
-The critical unresolved question is whether one original activity may intentionally start more than one
-independent review sequence over time.
+Example: series start on local date 1; offsets 1, 3 and 7 target local dates 2, 4 and 8.
 
-### Option A — One sequence per original activity (simplest)
+Timezone changes must not rewrite prior Review records or recalculate their historical local-date basis. Exact midnight, DST and timezone-boundary rules remain open.
 
-- Each original activity may have at most one review sequence.
-- Each cadence offset (for example, day 1, day 3, day 7) may have at most one Review in that sequence.
-- A retry/replay or regeneration request returns the existing Review records; it never creates duplicates.
-- A new sequence for the same original activity is prohibited. If a new learning event occurs, it must be represented as a new original activity.
+### 2.3 Execution status and learning result
+Execution status and learning result are separate dimensions. The exact execution-status vocabulary and the actor allowed to set each value remain open.
 
-**Database direction:** unique key on `(student_id, original_activity_id, cadence_offset)`, with a typed FK
-to the original Activity and an idempotent generation command.
+The approved result vocabulary is:
+- mastered
+- needs_review
+- not_mastered
 
-### Option B — Multiple explicit sequences per original activity (more flexible)
+Missing/unrecorded result is distinct from not_mastered. Absence must never be coerced into a negative learning result.
 
-- One original activity may have multiple review sequences only when a counselor/system command explicitly
-  starts a new sequence with a distinct `review_series_id`.
-- Within one sequence, each cadence offset may exist only once.
-- Replay/regeneration of the same sequence is idempotent and returns the existing records.
-- A new sequence must retain its own creation actor, timestamp, reason and generation-policy version.
+### 2.4 Mastery before and after
+Store mastery_before and mastery_after separately. Either may be null when not assessed. Never infer mastery_before from mastery_after. A review that was not executed does not need a learning result. The mastery scale, valid range and scale-versioning remain open.
 
-**Database direction:** a ReviewSeries entity linked to the original Activity; unique key on
-`(student_id, review_series_id, cadence_offset)`. This avoids ambiguous duplicate detection while allowing
-an explicitly authorized new learning/review cycle.
+## 3. Required Phase 2 domain-model invariants
 
-### Option C — Command-level idempotency only (not recommended)
+1. A Review Series belongs to exactly one original Activity, one student and one Workspace.
+2. Multiple Review Series may reference the same original Activity, but each has a distinct stable identity and explicit start.
+3. Each Review belongs to exactly one Review Series and retains the original Activity relationship through that series.
+4. A cadence point may be generated at most once within one series. The semantic uniqueness boundary must include series identity and the cadence point/offset; uniqueness across all series for the same Activity would incorrectly prohibit an approved new series.
+5. Generation is idempotent: retry/replay returns the original Review record and does not create duplicates or mutate prior history.
+6. Execution status and learning result remain separate fields/dimensions.
+7. mastery_before and mastery_after remain separate and independently nullable.
+8. Result absence is distinct from not_mastered.
+9. Historical series/review records are auditable; timezone changes do not rewrite previously generated local-date history.
+10. No mastery, completion, risk or prioritization formula may be introduced without a separate Product Owner decision.
 
-- Each generation request has a unique idempotency key.
-- Replaying the same request is blocked, but two different requests can still create semantically duplicate
-  Reviews for the same activity/cadence.
+## 4. Still open — fail closed and do not invent
 
-**Supervisor assessment:** Option C does not fully satisfy the requirement "no duplicate generation" because
-it prevents request replay but not duplicate semantic schedules. It should not be accepted as the only guard.
+1. Who may start a new Review Series and whether a reason/evidence is mandatory.
+2. Exact execution-status vocabulary and actor authority for each transition.
+3. Default cadence-offset list and how future changes are versioned.
+4. Workspace-local midnight, DST and timezone-boundary behavior.
+5. Correction, cancellation, rescheduling and result-history semantics.
+6. Mastery scale vocabulary, numeric range, scale versioning and validation.
+7. Whether a series start can be edited after generation; generated history must not be rewritten.
 
-## 4. Additional Product Owner inputs still required
+## 5. Supervisor scope and gate
 
-These are independent from the duplicate-generation choice and must not be inferred from conventional practice:
+The approved Review Series/Review data model and duplicate-generation invariant are Phase 2 domain-model requirements. The Review Engine and automated scheduling behavior remain outside this schema-closure decision. The schema must not expose writable Review records until the approved fields, uniqueness constraints, idempotency behavior and tests exist.
 
-1. **Review method vocabulary:** controlled list, free text, or hybrid; exact allowed values.
-2. **Review result vocabulary:** exact outcomes and whether partial/failed outcomes are distinct.
-3. **Mastery measurement:** scale/type, valid range, and whether before/after values are required for every method/result.
-4. **New sequence trigger:** if Option B is chosen, which actor may start it and what reason/evidence is mandatory.
-5. **Cadence semantics:** whether configured 1-3-7 values are offsets from original activity completion or from the prior review completion; timezone/date-boundary behavior.
-
-## 5. Supervisor recommendation
-
-Prefer **Option B** if the product must support deliberate re-learning or a new review cycle for the same
-original activity without falsifying history. Prefer **Option A** only if Product Owner confirms that a
-single original activity can never legitimately have a second review sequence. Do not implement the
-uniqueness key until this choice is explicit.
-
-## 6. Scope and gate
-
-This is a proposal, not a product decision or implementation approval. G-15 remains blocking until the
-original-activity relationship, required fields, duplicate-generation semantics, constraints, and tests are
-complete. No Phase 3 authorization or production data authorization is implied. D-014 remains synthetic-only.
+G-15 remains **OPEN/BLOCKING** until the schema and tests are independently reviewed. This record does not approve Phase 2 exit, Phase 3, production deployment or real student data. D-014 synthetic-only remains mandatory.
