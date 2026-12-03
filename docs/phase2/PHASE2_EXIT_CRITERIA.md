@@ -269,3 +269,17 @@ The following remain mandatory before Phase 2 approval:
 5. G-17 full typed Progress inventory/provenance, mastery scale and manual Risk Assessment policy.
 
 D-014 synthetic-only remains mandatory. Phase 2 NOT READY; Phase 3 NOT AUTHORIZED. This implementation branch and Draft PR #15 are not approval to merge or deploy.
+
+## Final CI reconciliation — 2026-12-04
+
+Full PostgreSQL 16 workflow run **#797** succeeded on implementation commit `787ce67f40154b6a0637705118dab94c57bcce93`. It covered the Control Plane and transfer suites, Workspace RLS/tenant isolation, write-barrier races, WS-PLAN-01, G-15/G-17 domain tests, PlanItem authorization revocation races, LE-1/LE-2/LE-3 lifecycle lock ordering, Student Credit entitlement lifecycle and the credit lock-boundary race.
+
+The only change after that tested commit is test-script cleanup (removing an unused role variable and clarifying that the credit lock probe must use the NOLOGIN synthetic executor). Exact-current-head run **#798** is pending; do not label the current head green until it completes.
+
+**Gate remains Phase 2 NOT READY / Phase 3 NOT AUTHORIZED.** CI success verifies the synthetic test suite, not production readiness.
+
+### Current verification
+PostgreSQL 16 full workflow run #797 succeeded on commit 787ce67f40154b6a0637705118dab94c57bcce93, including G-15/G-17, WS-PLAN-01/WS-AUTHZ-RACE-01, lifecycle lock-order, credit lifecycle and credit lock-boundary tests. Current head run #798 is pending.
+
+### Gate blockers
+Full lifecycle principal/object authorization, G-16 ownership-generation proof and Read Fencing, production WS-ISO-01 verifier/key approval, and open G-15/G-17 PO policies remain unresolved. Keep runtime writes disabled and D-014 synthetic-only.

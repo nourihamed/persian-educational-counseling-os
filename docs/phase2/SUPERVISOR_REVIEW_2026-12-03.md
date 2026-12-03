@@ -125,3 +125,18 @@ Actions run **#788** is running on implementation commit `8a177253391b418affd48e
 - **D-014:** synthetic-only. No real student data or production write paths.
 
 **Gate remains Phase 2 NOT READY / Phase 3 NOT AUTHORIZED.** These code changes do not constitute Phase 2 approval or production authorization.
+
+## Final CI reconciliation — 2026-12-04
+
+Full PostgreSQL 16 workflow run **#797** succeeded on implementation commit `787ce67f40154b6a0637705118dab94c57bcce93`. It covered the Control Plane and transfer suites, Workspace RLS/tenant isolation, write-barrier races, WS-PLAN-01, G-15/G-17 domain tests, PlanItem authorization revocation races, LE-1/LE-2/LE-3 lifecycle lock ordering, Student Credit entitlement lifecycle and the credit lock-boundary race.
+
+The only change after that tested commit is test-script cleanup (removing an unused role variable and clarifying that the credit lock probe must use the NOLOGIN synthetic executor). Exact-current-head run **#798** is pending; do not label the current head green until it completes.
+
+**Gate remains Phase 2 NOT READY / Phase 3 NOT AUTHORIZED.** CI success verifies the synthetic test suite, not production readiness.
+
+### Remaining blockers
+- CRITICAL WS-LIFECYCLE-ACTOR-01: principal equality and object-level authorization remain unimplemented; runtime EXECUTE stays revoked.
+- HIGH G-16: ownership-generation proof, independent Read Fencing and transfer lifecycle/read semantics remain open; Revision 3 is not approved.
+- WS-ISO-01 production verifier/key lifecycle remains unapproved and fail-closed.
+- G-15 starter authority, execution vocabulary and correction/history; G-17 complete typed fact inventory, actor provenance, mastery scale and manual-risk policy remain open.
+- D-014 synthetic-only. No real student data or production write paths.

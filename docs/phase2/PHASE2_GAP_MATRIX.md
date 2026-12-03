@@ -166,3 +166,14 @@ The current progress_snapshots.metrics opaque JSONB remains a gap against the ap
 - LE-1/LE-2/LE-3: student-first archive/activation locks and wrapper pre-lock removal.
 - Exact-head CI run #788 passed the G-15/G-17, PlanItem authorization race and lifecycle lock-order steps at the latest observation; full workflow still in progress.
 - No production write path, real student data, Phase 2 approval or Phase 3 authorization.
+
+## Final CI reconciliation — 2026-12-04
+
+Full PostgreSQL 16 workflow run **#797** succeeded on implementation commit `787ce67f40154b6a0637705118dab94c57bcce93`. It covered the Control Plane and transfer suites, Workspace RLS/tenant isolation, write-barrier races, WS-PLAN-01, G-15/G-17 domain tests, PlanItem authorization revocation races, LE-1/LE-2/LE-3 lifecycle lock ordering, Student Credit entitlement lifecycle and the credit lock-boundary race.
+
+The only change after that tested commit is test-script cleanup (removing an unused role variable and clarifying that the credit lock probe must use the NOLOGIN synthetic executor). Exact-current-head run **#798** is pending; do not label the current head green until it completes.
+
+**Gate remains Phase 2 NOT READY / Phase 3 NOT AUTHORIZED.** CI success verifies the synthetic test suite, not production readiness.
+
+### Implementation evidence
+G-15 synthetic Review Series, G-17 read-only typed Progress projection, PlanItem K1-K4 authorization locking, LE-1/LE-2/LE-3 student-first lifecycle locking, archive/re-activation synthetic-only execution and the credit lock-boundary race all passed the full PostgreSQL 16 workflow run #797. Exact-current-head run #798 is pending. Production authority remains disabled.
