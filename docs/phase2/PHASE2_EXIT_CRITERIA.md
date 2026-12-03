@@ -255,3 +255,17 @@ This section supersedes earlier status snapshots where they conflict with the cu
 
 ### Required disposition
 No Phase 2 approval, no Phase 3 start, no production lifecycle/plan/G-16/Risk writes and no real student data until the blocking items are implemented, exact-head tested and independently accepted.
+
+
+## Supervisor follow-up — 2026-12-04
+
+The implementation branch now contains synthetic-only G-15/G-17 slices, PlanItem K1-K4 authorization locking, and LE-1/LE-2/LE-3 lifecycle lock-order remediation. Actions run #788 has passed the G-15/G-17, PlanItem race and lifecycle lock-order steps at the latest observation; full workflow is still in progress.
+
+The following remain mandatory before Phase 2 approval:
+1. Full lifecycle authenticated-principal equality and object-level authorization; runtime EXECUTE stays revoked.
+2. G-16 ownership-generation proof, independent Read Fencing and transfer lifecycle matrix.
+3. Production WS-ISO-01 verifier/key lifecycle approval and implementation.
+4. G-15 starter authority, execution vocabulary and correction-history decisions.
+5. G-17 full typed Progress inventory/provenance, mastery scale and manual Risk Assessment policy.
+
+D-014 synthetic-only remains mandatory. Phase 2 NOT READY; Phase 3 NOT AUTHORIZED. This implementation branch and Draft PR #15 are not approval to merge or deploy.

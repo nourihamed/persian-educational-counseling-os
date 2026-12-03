@@ -156,3 +156,13 @@ The immediate containment patch is present on supervisor/phase2-independent-revi
 Product Owner Option A was explicitly approved: Phase 2 persists structured, validatable, reportable and auditable Progress base facts; Phase 16 owns composite indicators, formulas, weighting, thresholds and the Risk Engine. Raw and computed values must remain separate. The approval is recorded in PO_DECISION_G17_PROGRESS_RISK_BOUNDARY_2026-12-03.md.
 
 The current progress_snapshots.metrics opaque JSONB remains a gap against the approved boundary. Mastery scales/ranges/versioning and manual counselor Risk Assessment permission remain open. No Risk Assessment write path is allowed until the Product Owner decides. G-17 remains OPEN/BLOCKING.
+
+
+### 2026-12-04 — Phase 2 implementation follow-up
+
+- G-15: synthetic-only Review Series, immutable generated Review history and idempotent calendar-day generation.
+- G-17: typed read-only Progress projection; legacy Progress and Risk writes fail closed.
+- WS-AUTHZ-RACE-01: K1-K4 shared-lock helper and concurrency regression tests.
+- LE-1/LE-2/LE-3: student-first archive/activation locks and wrapper pre-lock removal.
+- Exact-head CI run #788 passed the G-15/G-17, PlanItem authorization race and lifecycle lock-order steps at the latest observation; full workflow still in progress.
+- No production write path, real student data, Phase 2 approval or Phase 3 authorization.
