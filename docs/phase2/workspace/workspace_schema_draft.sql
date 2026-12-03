@@ -7,6 +7,8 @@ CREATE TABLE workspace_profile (
   singleton boolean PRIMARY KEY DEFAULT true CHECK (singleton),
   workspace_id uuid NOT NULL UNIQUE,
   workspace_type text NOT NULL CHECK (workspace_type IN ('organization','independent_counselor')),
+  -- NULL means the Workspace timezone has not yet been configured; timezone-dependent commands fail closed.
+  timezone_name text,
   created_at timestamptz NOT NULL DEFAULT now()
 );
 
@@ -20,6 +22,22 @@ CREATE TABLE workspace_memberships (
   CHECK ((status='ended') = (ended_at IS NOT NULL))
 );
 
+-- Lock-only column grants used by authorization predicates must not permit identity mutation.
+CREATE FUNCTION guard_identity_columns_immutable() RETURNS trigger LANGUAGE plpgsql AS $body$
+DECLARE i integer; col text;
+BEGIN
+  FOR i IN 0..TG_NARGS-1 LOOP
+    col := TG_ARGV[i];
+    IF (to_jsonb(NEW)->>col) IS DISTINCT FROM (to_jsonb(OLD)->>col) THEN
+      RAISE EXCEPTION '% identity column % is immutable', TG_TABLE_NAME, col USING ERRCODE='check_violation';
+    END IF;
+  END LOOP;
+  RETURN NEW;
+END; $body$;
+CREATE TRIGGER workspace_membership_id_immutable
+  BEFORE UPDATE ON workspace_memberships FOR EACH ROW
+  EXECUTE FUNCTION guard_identity_columns_immutable('membership_id');
+
 -- Canonical source of Workspace role assignments. Do not duplicate a role on workspace_memberships.
 CREATE TABLE membership_roles (
   membership_id uuid NOT NULL REFERENCES workspace_memberships(membership_id),
@@ -27,6 +45,9 @@ CREATE TABLE membership_roles (
   granted_at timestamptz NOT NULL DEFAULT now(),
   PRIMARY KEY (membership_id, role_key)
 );
+CREATE TRIGGER membership_role_identity_immutable
+  BEFORE UPDATE ON membership_roles FOR EACH ROW
+  EXECUTE FUNCTION guard_identity_columns_immutable('membership_id','role_key');
 
 CREATE TABLE membership_permissions (
   membership_id uuid NOT NULL REFERENCES workspace_memberships(membership_id),
@@ -120,6 +141,9 @@ CREATE TABLE counselor_assignments (
   CHECK ((state='ended') = (ended_at IS NOT NULL)),
   CHECK (NOT is_primary_branch OR branch_id IS NOT NULL)
 );
+CREATE TRIGGER counselor_assignment_id_immutable
+  BEFORE UPDATE ON counselor_assignments FOR EACH ROW
+  EXECUTE FUNCTION guard_identity_columns_immutable('assignment_id');
 CREATE UNIQUE INDEX one_responsible_counselor_per_enrollment
   ON counselor_assignments(enrollment_id) WHERE state='active' AND is_responsible;
 CREATE UNIQUE INDEX one_primary_branch_per_enrollment
@@ -443,7 +467,8 @@ CREATE TABLE study_sessions (
   actual_minutes integer CHECK (actual_minutes IS NULL OR actual_minutes>=0),
   outcome text CHECK (outcome IN ('completed','partial','interrupted')),
   created_at timestamptz NOT NULL DEFAULT now(),
-  CHECK (ended_at IS NULL OR ended_at>=started_at)
+  CHECK (ended_at IS NULL OR ended_at>=started_at),
+  UNIQUE (study_session_id, student_id)
 );
 
 CREATE TABLE test_definitions (
@@ -733,7 +758,9 @@ CREATE TABLE exam_results (
   blank_count integer NOT NULL CHECK (blank_count>=0),
   score numeric(7,3),
   scoring_policy_snapshot jsonb NOT NULL,
+  recorded_at timestamptz NOT NULL DEFAULT clock_timestamp(),
   UNIQUE(exam_id,student_id),
+  UNIQUE(exam_result_id,student_id),
   FOREIGN KEY(exam_id,student_id) REFERENCES exams(exam_id,student_id)
 );
 
@@ -794,11 +821,31 @@ CREATE TABLE reviews (
   review_id uuid PRIMARY KEY,
   student_id uuid NOT NULL REFERENCES students(student_id),
   topic_id uuid REFERENCES topics(topic_id),
-  scheduled_at timestamptz NOT NULL,
+  -- Legacy reviews use scheduled_at. Series-generated reviews use the approved local-calendar date and
+  -- retain the Workspace timezone; no midnight/DST instant is invented while that policy remains open.
+  scheduled_at timestamptz,
   cadence_days integer CHECK (cadence_days IS NULL OR cadence_days>0),
   state text NOT NULL CHECK (state IN ('scheduled','completed','missed','cancelled')),
   completed_at timestamptz,
-  UNIQUE (review_id, student_id)
+  review_series_id uuid,
+  cadence_offset_days integer CHECK (cadence_offset_days IS NULL OR cadence_offset_days>0),
+  scheduled_local_date date,
+  timezone_name text,
+  review_method text CHECK (review_method IS NULL OR length(btrim(review_method))>0),
+  mastery_before numeric,
+  mastery_after numeric,
+  result text CHECK (result IS NULL OR result IN ('mastered','needs_review','not_mastered')),
+  created_at timestamptz NOT NULL DEFAULT clock_timestamp(),
+  UNIQUE (review_id, student_id),
+  CHECK (
+    (review_series_id IS NULL AND cadence_offset_days IS NULL AND scheduled_local_date IS NULL
+      AND timezone_name IS NULL AND scheduled_at IS NOT NULL)
+    OR
+    (review_series_id IS NOT NULL AND cadence_offset_days IS NOT NULL AND scheduled_local_date IS NOT NULL
+      AND timezone_name IS NOT NULL AND scheduled_at IS NULL)
+  ),
+  -- No numeric mastery scale or version has been approved. Values remain NULL until a separate PO decision.
+  CHECK (mastery_before IS NULL AND mastery_after IS NULL)
 );
 CREATE TABLE daily_routines (
   routine_id uuid PRIMARY KEY,
@@ -809,6 +856,8 @@ CREATE TABLE daily_routines (
   active boolean NOT NULL DEFAULT true,
   created_at timestamptz NOT NULL DEFAULT now()
 );
+-- Legacy opaque JSON snapshot placeholder. Writes are disabled below; do not use metrics as an authoritative
+-- Progress contract. Phase 2 exposes a typed, read-only projection over the authoritative source entities.
 CREATE TABLE progress_snapshots (
   progress_snapshot_id uuid PRIMARY KEY,
   student_id uuid NOT NULL REFERENCES students(student_id),
@@ -1224,12 +1273,59 @@ ALTER TABLE activities
    AND (activity_kind = 'class_followup') = (class_session_id IS NOT NULL)
    AND (activity_kind = 'homework')       = (assignment_id    IS NOT NULL)
    AND (activity_kind = 'review')         = (review_id        IS NOT NULL));
+-- Composite identity used by Review Series and normalized PlanItem source references.
+ALTER TABLE activities ADD CONSTRAINT activities_id_student_key UNIQUE (activity_id, student_id);
+
 -- One Activity per source record: the shared layer never forks a domain record into two schedules.
 CREATE UNIQUE INDEX activities_one_per_test_attempt  ON activities(test_attempt_id)  WHERE test_attempt_id  IS NOT NULL;
 CREATE UNIQUE INDEX activities_one_per_exam          ON activities(exam_id)          WHERE exam_id          IS NOT NULL;
 CREATE UNIQUE INDEX activities_one_per_class_session ON activities(class_session_id,student_id) WHERE class_session_id IS NOT NULL;
 CREATE UNIQUE INDEX activities_one_per_assignment    ON activities(assignment_id)    WHERE assignment_id    IS NOT NULL;
 CREATE UNIQUE INDEX activities_one_per_review        ON activities(review_id)        WHERE review_id        IS NOT NULL;
+
+-- A Review Series is an explicitly started, independent cadence attached to one original Activity.
+-- Its offsets are captured per series; no default offset list is inferred here.
+CREATE TABLE review_series (
+  review_series_id uuid PRIMARY KEY,
+  student_id uuid NOT NULL REFERENCES students(student_id),
+  original_activity_id uuid NOT NULL,
+  started_at timestamptz NOT NULL DEFAULT clock_timestamp(),
+  start_local_date date NOT NULL,
+  timezone_name text NOT NULL,
+  cadence_offsets integer[] NOT NULL CHECK (cardinality(cadence_offsets)>0),
+  idempotency_key text NOT NULL CHECK (length(btrim(idempotency_key)) BETWEEN 1 AND 128),
+  payload_fingerprint bytea NOT NULL CHECK (octet_length(payload_fingerprint)=32),
+  created_by_db_role name NOT NULL,
+  UNIQUE (review_series_id, student_id),
+  UNIQUE (idempotency_key),
+  FOREIGN KEY (original_activity_id, student_id) REFERENCES activities(activity_id, student_id)
+);
+
+ALTER TABLE reviews
+  ADD CONSTRAINT reviews_series_student_fk
+    FOREIGN KEY (review_series_id, student_id) REFERENCES review_series(review_series_id, student_id);
+
+CREATE UNIQUE INDEX reviews_one_offset_per_series
+  ON reviews(review_series_id, cadence_offset_days)
+  WHERE review_series_id IS NOT NULL;
+
+CREATE TABLE review_generation_commands (
+  review_generation_command_id uuid PRIMARY KEY,
+  review_series_id uuid NOT NULL,
+  student_id uuid NOT NULL,
+  cadence_offset_days integer NOT NULL CHECK (cadence_offset_days>0),
+  review_id uuid NOT NULL,
+  idempotency_key text NOT NULL CHECK (length(btrim(idempotency_key)) BETWEEN 1 AND 128),
+  payload_fingerprint bytea NOT NULL CHECK (octet_length(payload_fingerprint)=32),
+  created_at timestamptz NOT NULL DEFAULT clock_timestamp(),
+  created_by_db_role name NOT NULL,
+  UNIQUE (review_series_id, idempotency_key),
+  UNIQUE (review_series_id, cadence_offset_days),
+  FOREIGN KEY (review_series_id, student_id) REFERENCES review_series(review_series_id, student_id),
+  FOREIGN KEY (review_id, student_id) REFERENCES reviews(review_id, student_id),
+  FOREIGN KEY (review_series_id, cadence_offset_days)
+    REFERENCES reviews(review_series_id, cadence_offset_days)
+);
 
 -- The student of an Activity is immutable: moving an Activity to another student would silently detach it
 -- from the source record the foreign key validated.
@@ -1242,6 +1338,25 @@ BEGIN
 END; $body$;
 CREATE TRIGGER activities_student_kind_immutable BEFORE UPDATE ON activities
   FOR EACH ROW EXECUTE FUNCTION activity_student_immutable();
+
+-- Legacy Progress snapshots and Risk Assessments are intentionally non-writable in Phase 2.
+CREATE FUNCTION reject_deferred_progress_risk_write() RETURNS trigger LANGUAGE plpgsql AS $body$
+BEGIN
+  RAISE EXCEPTION '% writes are disabled: Progress is sourced from typed domain records and Risk policy is deferred',
+    TG_TABLE_NAME USING ERRCODE='insufficient_privilege';
+END; $body$;
+CREATE TRIGGER progress_snapshots_write_disabled
+  BEFORE INSERT OR UPDATE OR DELETE ON progress_snapshots
+  FOR EACH ROW EXECUTE FUNCTION reject_deferred_progress_risk_write();
+CREATE TRIGGER risk_assessments_write_disabled
+  BEFORE INSERT OR UPDATE OR DELETE ON risk_assessments
+  FOR EACH ROW EXECUTE FUNCTION reject_deferred_progress_risk_write();
+CREATE TRIGGER progress_snapshots_truncate_disabled
+  BEFORE TRUNCATE ON progress_snapshots FOR EACH STATEMENT
+  EXECUTE FUNCTION reject_deferred_progress_risk_write();
+CREATE TRIGGER risk_assessments_truncate_disabled
+  BEFORE TRUNCATE ON risk_assessments FOR EACH STATEMENT
+  EXECUTE FUNCTION reject_deferred_progress_risk_write();
 
 COMMIT;
 
