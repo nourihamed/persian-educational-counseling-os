@@ -1196,3 +1196,6 @@ The Workspace runtime role can execute SECURITY DEFINER archive/reactivation fun
 
 
 **Lifecycle containment follow-up (2026-12-03):** Supervisor branch changes revoke runtime/application EXECUTE on archive/reactivation SECURITY DEFINER functions and grant only the dedicated NOLOGIN synthetic identity. Runtime-denial and catalog assertions plus synthetic test-call changes are present. Actions #709 failed at INB-16 before follow-up test fixes; no exact-head CI run has been observed after those fixes. Status: implemented, not CI-verified. Do not merge/deploy. Full principal and object-level authorization remains open.
+
+
+**G-17 decision record (2026-12-03):** Product Owner Option A approval from 2026-11-22 is now formalized in docs/phase2/PO_DECISION_G17_PROGRESS_RISK_BOUNDARY_2026-12-03.md. Phase 2 must persist typed, validatable, reportable and auditable Progress base facts; Phase 16 owns formulas/indicators/thresholds/Risk Engine. Current opaque progress_snapshots.metrics JSONB remains a blocker. Mastery scales and manual Risk Assessment permission remain open; risk writes fail-closed.
