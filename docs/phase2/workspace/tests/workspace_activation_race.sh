@@ -19,6 +19,15 @@ INSERT INTO enrollments(enrollment_id,student_id,ownership_generation,state)
 VALUES('a9200000-0000-0000-0000-000000000001','e9100000-0000-0000-0000-000000000001',1,'requested');
 INSERT INTO counselor_assignments(assignment_id,enrollment_id,counselor_membership_id,is_responsible,state,accepted_at)
 VALUES('b9200000-0000-0000-0000-000000000001','a9200000-0000-0000-0000-000000000001','b9100000-0000-0000-0000-000000000001',true,'active',now());
+-- Second student/enrollment is reserved for explicit LE-1/LE-2/LE-3 lock-order probes.
+INSERT INTO students(student_id,platform_student_id,display_name,grade_key,lifecycle_state)
+VALUES('e9100000-0000-0000-0000-000000000002','f9100000-0000-0000-0000-000000000002','Lock Order Student','grade_10','active');
+INSERT INTO enrollments(enrollment_id,student_id,ownership_generation,state)
+VALUES('a9200000-0000-0000-0000-000000000002','e9100000-0000-0000-0000-000000000002',1,'requested');
+INSERT INTO counselor_assignments(assignment_id,enrollment_id,counselor_membership_id,is_responsible,state,accepted_at)
+VALUES('b9200000-0000-0000-0000-000000000002','a9200000-0000-0000-0000-000000000002','b9100000-0000-0000-0000-000000000001',true,'active',now());
+CREATE TABLE lock_order_signal(name text PRIMARY KEY);
+GRANT SELECT,INSERT ON lock_order_signal TO PUBLIC;
 INSERT INTO credit_wallets(wallet_id,unit_code)
 VALUES('c9200000-0000-0000-0000-000000000001','CRD');
 INSERT INTO credit_transactions(transaction_id,wallet_id,transaction_kind,amount,idempotency_key,reason)
@@ -67,10 +76,112 @@ if [ "$ea" -eq 0 ] && [ "$eb" -eq 3 ] && [ "$state" = "active" ] \
    && [ "$capacity" = "1" ] && [ "$commands" = "1" ] && [ "$audits" = "1" ] \
    && grep -q 'cannot be activated' "$W/b.log"; then
   echo "PASS WS-ACT-RACE-01 exactly one activation/debit/capacity reservation"
-  exit 0
+else
+  echo "FAIL WS-ACT-RACE-01"
+  echo "--- session A ---"; cat "$W/a.log"
+  echo "--- session B ---"; cat "$W/b.log"
+  exit 1
 fi
 
-echo "FAIL WS-ACT-RACE-01"
-echo "--- session A ---"; cat "$W/a.log"
-echo "--- session B ---"; cat "$W/b.log"
-exit 1
+wait_for_query() {
+  local sql="$1" label="$2"
+  for _ in $(seq 1 400); do
+    n="$(psql -X -tA -q -d "$DB" -c "$sql")"
+    if [ -n "$n" ] && [ "$n" -ge 1 ]; then return 0; fi
+    sleep 0.05
+  done
+  echo "FAIL WS-LIFECYCLE-LOCK timed out waiting for $label"
+  return 1
+}
+hold_student() {
+  local app="$1" student="$2" signal="$3"
+  cat <<SQL
+SET application_name='$app';
+BEGIN;
+SELECT student_id FROM students WHERE student_id='$student' FOR UPDATE;
+DO \$\$ BEGIN
+  FOR i IN 1..1200 LOOP
+    EXIT WHEN EXISTS (SELECT 1 FROM lock_order_signal WHERE name='$signal');
+    PERFORM pg_sleep(0.05);
+  END LOOP;
+END \$\$;
+COMMIT;
+SQL
+}
+
+# LE-2: activation must wait on Student before it can acquire Enrollment.
+hold_student "le2-student-holder" "e9100000-0000-0000-0000-000000000002" "le2-go" >"$W/le2-a.sql"
+psql -X -q -d "$DB" -f "$W/le2-a.sql" >"$W/le2-a.log" 2>&1 & pa=$!
+wait_for_query "SELECT count(*) FROM pg_stat_activity WHERE application_name='le2-student-holder' AND query LIKE '%le2-go%'" "LE-2 student lock" || exit 2
+cat >"$W/le2-b.sql" <<'SQL'
+SET application_name='le2-activation';
+BEGIN;
+SELECT activate_student_enrollment_synthetic('le2-lock-order','a9200000-0000-0000-0000-000000000002',
+  'c9200000-0000-0000-0000-000000000001',1,1,'b9100000-0000-0000-0000-000000000001',
+  '2099-01-01 00:00:00+00'::timestamptz);
+COMMIT;
+SQL
+psql -X -q -d "$DB" -f "$W/le2-b.sql" >"$W/le2-b.log" 2>&1 & pb=$!
+wait_for_query "SELECT count(*) FROM pg_stat_activity WHERE application_name='le2-activation' AND wait_event_type='Lock' AND query ILIKE '%activate_student_enrollment_synthetic%'" "LE-2 activation blocked on Student" || exit 2
+probe="$(psql -X -v ON_ERROR_STOP=1 -q -d "$DB" -c "BEGIN; SELECT enrollment_id FROM enrollments WHERE enrollment_id='a9200000-0000-0000-0000-000000000002' FOR UPDATE NOWAIT; COMMIT;" >"$W/le2-probe.log" 2>&1)"
+probe_exit=$?
+psql -X -q -d "$DB" -c "INSERT INTO lock_order_signal(name) VALUES('le2-go')" >/dev/null
+wait "$pa"; ea=$?; wait "$pb"; eb=$?
+if [ "$probe_exit" -eq 0 ] && [ "$ea" -eq 0 ] && [ "$eb" -eq 0 ]    && [ "$(psql -X -tA -q -d "$DB" -c "SELECT state FROM enrollments WHERE enrollment_id='a9200000-0000-0000-0000-000000000002'")" = "active" ]; then
+  echo "PASS LE-2 activation acquires Student before Enrollment"
+else
+  echo "FAIL LE-2 lock order (probe=$probe_exit A=$ea B=$eb)"
+  cat "$W/le2-a.log" "$W/le2-b.log" "$W/le2-probe.log"; exit 1
+fi
+
+# LE-1: archive must also wait on Student before acquiring Enrollment.
+hold_student "le1-student-holder" "e9100000-0000-0000-0000-000000000002" "le1-go" >"$W/le1-a.sql"
+psql -X -q -d "$DB" -f "$W/le1-a.sql" >"$W/le1-a.log" 2>&1 & pa=$!
+wait_for_query "SELECT count(*) FROM pg_stat_activity WHERE application_name='le1-student-holder' AND query LIKE '%le1-go%'" "LE-1 student lock" || exit 2
+cat >"$W/le1-b.sql" <<'SQL'
+SET application_name='le1-archive';
+SELECT archive_student_enrollment('le1-lock-order','a9200000-0000-0000-0000-000000000002',1,
+  'b9100000-0000-0000-0000-000000000001','lock-order-test');
+SQL
+psql -X -q -d "$DB" -f "$W/le1-b.sql" >"$W/le1-b.log" 2>&1 & pb=$!
+wait_for_query "SELECT count(*) FROM pg_stat_activity WHERE application_name='le1-archive' AND wait_event_type='Lock' AND query ILIKE '%archive_student_enrollment%'" "LE-1 archive blocked on Student" || exit 2
+probe_exit=0
+psql -X -v ON_ERROR_STOP=1 -q -d "$DB" -c "BEGIN; SELECT enrollment_id FROM enrollments WHERE enrollment_id='a9200000-0000-0000-0000-000000000002' FOR UPDATE NOWAIT; COMMIT;" >"$W/le1-probe.log" 2>&1 || probe_exit=$?
+psql -X -q -d "$DB" -c "INSERT INTO lock_order_signal(name) VALUES('le1-go')" >/dev/null
+wait "$pa"; ea=$?; wait "$pb"; eb=$?
+if [ "$probe_exit" -eq 0 ] && [ "$ea" -eq 0 ] && [ "$eb" -eq 0 ]    && [ "$(psql -X -tA -q -d "$DB" -c "SELECT state FROM enrollments WHERE enrollment_id='a9200000-0000-0000-0000-000000000002'")" = "archived" ]; then
+  echo "PASS LE-1 archive acquires Student before Enrollment"
+else
+  echo "FAIL LE-1 lock order (probe=$probe_exit A=$ea B=$eb)"
+  cat "$W/le1-a.log" "$W/le1-b.log" "$W/le1-probe.log"; exit 1
+fi
+
+# LE-3: the production wrapper must not lock Enrollment before the unresolved entitlement resolver.
+cat >"$W/le3-a.sql" <<'SQL'
+SET application_name='le3-enrollment-holder';
+BEGIN;
+SELECT enrollment_id FROM enrollments WHERE enrollment_id='a9200000-0000-0000-0000-000000000002' FOR UPDATE;
+DO $ BEGIN
+  FOR i IN 1..1200 LOOP
+    EXIT WHEN EXISTS (SELECT 1 FROM lock_order_signal WHERE name='le3-go');
+    PERFORM pg_sleep(0.05);
+  END LOOP;
+END $;
+COMMIT;
+SQL
+psql -X -q -d "$DB" -f "$W/le3-a.sql" >"$W/le3-a.log" 2>&1 & pa=$!
+wait_for_query "SELECT count(*) FROM pg_stat_activity WHERE application_name='le3-enrollment-holder' AND query LIKE '%le3-go%'" "LE-3 enrollment lock" || exit 2
+set +e
+timeout 5s psql -X -v ON_ERROR_STOP=1 -q -d "$DB" -c "SELECT activate_student_enrollment('le3-wrapper','a9200000-0000-0000-0000-000000000002','c9200000-0000-0000-0000-000000000001',1,1,'b9100000-0000-0000-0000-000000000001')" >"$W/le3-b.log" 2>&1
+wrapper_exit=$?
+set -u
+psql -X -q -d "$DB" -c "INSERT INTO lock_order_signal(name) VALUES('le3-go')" >/dev/null
+wait "$pa"; ea=$?
+if [ "$wrapper_exit" -eq 3 ] && [ "$ea" -eq 0 ] && grep -q 'no approved entitlement period source exists' "$W/le3-b.log"; then
+  echo "PASS LE-3 wrapper reaches fail-closed resolver without pre-locking Enrollment"
+else
+  echo "FAIL LE-3 wrapper pre-lock (wrapper=$wrapper_exit A=$ea)"
+  cat "$W/le3-a.log" "$W/le3-b.log"; exit 1
+fi
+echo "WORKSPACE LIFECYCLE LOCK-ORDER TESTS COMPLETED"
+exit 0
