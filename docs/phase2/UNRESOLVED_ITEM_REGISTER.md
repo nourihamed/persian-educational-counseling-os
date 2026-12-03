@@ -1,7 +1,7 @@
 # Unresolved-item register — Phase 2
 
 **Date:** 2026-11-18
-**Updated:** 2026-12-03 — Supervisor added WS-LIFECYCLE-ACTOR-01, recorded the G-15 Review scope classification and the Phase 3 migration gate, and confirmed the WS-AUTHZ-RACE-01 containment decision.
+**Updated:** 2026-12-03 — Supervisor added WS-LIFECYCLE-ACTOR-01 and WS-PROGRESS-RISK-01, recorded G-15/G-17 Product Owner decisions, G-15 Phase 2 scope, the Phase 3 migration gate and WS-AUTHZ-RACE-01 containment.
 **Written by:** the implementation agent. This is **not** a Supervisor review and **not** a Product Owner decision.
 **Machine-readable twin:** `docs/phase2/unresolved_items.json` (same items, same fields; the JSON is authoritative for tooling, this file for reading).
 
@@ -56,7 +56,8 @@ One item below is marked **FACTUALLY CORRECTED** rather than open or resolved: a
 | OPS-NOTIF-DELIVERY | Delivery-time re-check of notification authority and generation | OPEN | HIGH once delivery exists | Yes, insert-time rule only | Product Owner + Platform Security |
 | REPO-HIST-CONTACTS | Contact-shaped test fixtures remain in Git history | OPEN | LOW; not credentials | Yes, each excepted by hash | Product Owner |
 | WS-AUTHZ-RACE-01 | Unlocked authorization evaluation in the plan-item guards (G-16 observation OBS-2) | OPEN | Revoked authority can be used if the plan writer is ever enabled | Yes, only while plan writes stay NOLOGIN synthetic-only | Supervisor |
-| WS-LIFECYCLE-ACTOR-01 | Runtime lifecycle SECURITY DEFINER commands trust caller-supplied actor membership IDs | OPEN | CRITICAL: actor impersonation and cross-counselor lifecycle mutation through runtime grants | Only unrelated synthetic-only work; no operational runtime use | Supervisor / Platform Security / PO |
+| WS-LIFECYCLE-ACTOR-01 | Runtime lifecycle SECURITY DEFINER commands trust caller-supplied actor membership IDs | OPEN | CRITICAL: original actor impersonation and cross-counselor lifecycle mutation; containment implemented but unverified | Only unrelated synthetic-only work; no operational runtime use | Supervisor / Platform Security / PO |
+| WS-PROGRESS-RISK-01 | G-17 typed Progress base facts and Risk write boundary | PARTIALLY_DECIDED | HIGH: typed Progress model incomplete; risk/mastery policy must fail closed | Typed Progress facts only; no risk writes or mastery formulas | Implementation agent / Product Owner / Supervisor |
 
 ---
 
@@ -562,6 +563,19 @@ Registered at the Supervisor's direction (G-16 revision 3, observation OBS-2). I
 
 **Gate.** No production runtime use of these functions until containment and full remediation are independently verified. D-014 synthetic-only remains mandatory.
 
+
+## 5c. G-17 Progress/Risk boundary — Product Owner Option A recorded (2026-12-03)
+
+### WS-PROGRESS-RISK-01 — Typed Progress base facts; Risk Engine deferred
+
+**Product Owner decision.** Option A was explicitly approved on 2026-11-22: Phase 2 stores structured, validatable, reportable and auditable Progress base facts; Phase 16 owns composite indicators, analysis formulas, weighting, thresholds and the Risk Engine. The decision is recorded in `PO_DECISION_G17_PROGRESS_RISK_BOUNDARY_2026-12-03.md`.
+
+**Current gap.** The current schema still stores `progress_snapshots.metrics` as opaque JSONB and has a `risk_assessments` table. That does not satisfy the approved typed Progress contract and does not authorize risk writes.
+
+**Supervisor/PO boundary.** Implement only typed Progress facts and their provenance/ownership/audit constraints in Phase 2. Keep raw facts distinct from computed results. No formulas, weights, thresholds or educational scales are approved. Mastery scales/ranges/versioning remain open. Whether manual counselor Risk Assessments may be stored before Phase 16 remains open; until decided, all Risk Assessment write paths must remain disabled/fail-closed.
+
+**Gate.** G-17 implementation remains OPEN/BLOCKING. The boundary decision is resolved; schema work and tests are not. No Phase 3 or production data authorization is implied. D-014 synthetic-only remains mandatory.
+
 ## 6. Classification of every item (Supervisor reconciliation 2026-12-03)
 
 Requested by the Supervisor: for every item, its kind, whether code can resolve it, and what closes it. The
@@ -569,7 +583,7 @@ recommended gate impact is the implementation agent's **recommendation** for ite
 `BLOCKING` items keep the Phase 2 gate closed; `NON_BLOCKING_FAIL_CLOSED` items are held by a database
 behaviour that refuses rather than guesses; `LATER_PHASE` items belong to a phase that has not started;
 `NON_BLOCKING_TECHNICAL_DEBT` items are Supervisor-defined hardening that does not block the gate.
-**Not every item is a decision only.** `code_can_resolve` is `partly` or `yes` for 19 of the 36: after the
+**Not every item is a decision only.** `code_can_resolve` is `partly` or `yes` for 20 of the 37: after the
 named decision, the remaining work is ordinary implementation with tests.
 
 | ID | Kind | Code can resolve | Recommended gate impact | Closure evidence |
@@ -609,7 +623,8 @@ named decision, the remaining work is ordinary implementation with tests.
 | OPS-NOTIF-DELIVERY | LATER_OPERATIONAL_DEPENDENCY | yes | LATER_PHASE | A notification worker that re-checks authority and ownership generation in the delivery transaction, with tests for revocation and transfer between queueing and delivery. |
 | REPO-HIST-CONTACTS | PRODUCT_OWNER_DECISION | no | NON_BLOCKING_FAIL_CLOSED | A recorded Product Owner decision; if B, a post-rewrite scan with zero history exceptions. |
 | WS-AUTHZ-RACE-01 | IMPLEMENTATION_DEFECT, SUPERVISOR_FINDING | yes | NON_BLOCKING_FAIL_CLOSED | Keep the NOLOGIN synthetic writer only; before production writes, both guards lock authority rows before evaluating, with characterization/race/negative-control and lock-order tests. |
-| WS-LIFECYCLE-ACTOR-01 | IMPLEMENTATION_DEFECT, SUPERVISOR_FINDING | yes | BLOCKING | Runtime/PUBLIC/worker/exporter EXECUTE removed; verified principal equals actor; object-level responsible-counselor/approved-manager authorization; revocation-safe locks; spoofing and cross-counselor negative tests; audit actor bound to principal. |
+| WS-LIFECYCLE-ACTOR-01 | IMPLEMENTATION_DEFECT, SUPERVISOR_FINDING | yes | BLOCKING | Exact-head CI verifies NOLOGIN-synthetic-only EXECUTE containment; verified principal equals actor; object-level responsible-counselor/approved-manager authorization; revocation-safe locks; spoofing and cross-counselor negative tests; audit actor bound to principal. |
+| WS-PROGRESS-RISK-01 | IMPLEMENTATION_DEFECT, PRODUCT_OWNER_DECISION | partly | BLOCKING | Typed Progress facts/provenance/ownership/audit and negative tests; no authoritative opaque metrics JSONB; risk writes fail-closed; mastery scale and manual-risk policy explicitly decided or left disabled. |
 
 ## What this register deliberately does not do
 
