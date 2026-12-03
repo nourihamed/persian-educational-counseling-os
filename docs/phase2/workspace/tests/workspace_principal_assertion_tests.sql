@@ -377,6 +377,7 @@ SELECT iso_true('ISO-RLS-C10 bypass allowlist contains exactly the reviewed owne
      ('ws_'||:'workspace_key'||'_governance_owner')::name,
      ('ws_'||:'workspace_key'||'_inbox_owner')::name,
      ('ws_'||:'workspace_key'||'_plan_migrator')::name,
+     ('ws_'||:'workspace_key'||'_synth_domain_writer')::name,
      ('ws_'||:'workspace_key'||'_synth_plan_writer')::name,
      ('ws_'||:'workspace_key'||'_table_owner')::name
    ]::name[]);
