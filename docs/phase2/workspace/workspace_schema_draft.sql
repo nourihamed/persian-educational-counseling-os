@@ -126,6 +126,9 @@ CREATE TABLE enrollments (
 );
 CREATE UNIQUE INDEX one_active_local_enrollment_per_student
   ON enrollments(student_id) WHERE state IN ('active','suspended','awaiting_consent');
+CREATE TRIGGER enrollment_identity_immutable
+  BEFORE UPDATE ON enrollments FOR EACH ROW
+  EXECUTE FUNCTION guard_identity_columns_immutable('enrollment_id','student_id');
 
 CREATE TABLE counselor_assignments (
   assignment_id uuid PRIMARY KEY,
