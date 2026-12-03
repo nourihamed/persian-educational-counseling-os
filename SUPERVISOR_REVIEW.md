@@ -1398,3 +1398,10 @@ GitHub evidence: PR #14 head bcb2019383f662ef871ccf124584d37f6946cdc4 passed Act
 On this branch, runtime/application EXECUTE on archive_student_enrollment and reactivate_student_enrollment has been revoked; only the dedicated NOLOGIN synth_exec identity receives EXECUTE. Archive, credit, Inbox and transfer-freeze tests now use the synthetic identity for lifecycle assertions and include runtime-denial checks. A catalog-level test checks NOLOGIN and that runtime/worker/exporter cannot assume the synthetic role or execute either function.
 
 The first run after the role change, Actions #709 on 91a0cd1, failed at step 10 / INB-16 because the Inbox test still called archive as runtime. The Inbox and transfer-freeze callers were corrected afterward. No exact-head run has been observed for containment commit 116b30e6918f0d82128db813defb16ca3a7f8b8e or later documentation-only commits. **Containment is implemented but not CI-verified.** Do not merge or deploy it until exact-head PostgreSQL 16 CI is green and effective grants are independently checked. Full principal equality and object-level authorization remain open; runtime access must not be restored until those are implemented.
+
+
+## Supervisor follow-up — G-15/G-17 Product Owner decisions recorded (2026-12-03)
+
+- G-15 Review Series decisions are recorded in docs/phase2/PO_DECISION_G15_REVIEW_SERIES_2026-12-03.md and DECISION_LOG.md. Approved semantics are now reflected in REVIEW_DOMAIN_G15_PROPOSAL.md; schema and duplicate-generation implementation remain Phase 2 blockers.
+- G-17 Option A approval from 2026-11-22 is recorded in docs/phase2/PO_DECISION_G17_PROGRESS_RISK_BOUNDARY_2026-12-03.md. Phase 2 typed Progress facts are required; Phase 16 owns formulas and the Risk Engine. Mastery scale and manual risk observation permission remain open; Risk Assessment writes stay fail-closed.
+- These records resolve only the named Product Owner decisions. They do not close implementation findings or change the Phase 2 NOT READY / Phase 3 NOT AUTHORIZED gate.
