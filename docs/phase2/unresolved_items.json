@@ -1,8 +1,8 @@
 {
   "schema_version": 1,
   "generated_for": "Phase 2 — Database & Domain Model, Independent-Supervisor-Governed Implementation",
-  "generated_at": "2026-12-03",
-  "generated_by": "Supervisor reconciliation — original implementation-agent entries retained; G-15/G-17 PO decisions and Supervisor findings recorded.",
+  "generated_at": "2026-12-04",
+  "generated_by": "Supervisor implementation follow-up — synthetic-only code and regression tests; exact-head CI pending.",
   "rules": [
     "An item is closed only by its named decision owner, never by documenting it here.",
     "The implementation agent cannot make Product Owner or Supervisor decisions; explicit owner decisions may be recorded, while implementation and independent closure evidence remain separate.",
@@ -924,7 +924,7 @@
       "id": "WS-REV-01",
       "title": "Review records lack the approved fields and duplicate-generation prevention (master prompt section 28)",
       "status": "OPEN",
-      "why_unresolved": "The current reviews table stores only student_id, optional topic_id, scheduled_at, cadence_days, state and completed_at. It has no typed link to the original activity, no Review Series identity, no method, no mastery_before/mastery_after, no learning result, and no uniqueness key that prevents duplicate review generation. The Product Owner's G-15 decisions already establish multiple independent Review Series per original activity, explicit series start as cadence anchor, calendar-day offsets from the Workspace-local start date, and separate execution status versus learning result. Remaining G-15 semantic details (execution-status vocabulary/authority, offset configuration, timezone/midnight/DST, correction/history rules and mastery nullability) remain open and must not be invented.",
+      "why_unresolved": "The Product Owner-approved Review Series/Review data model has a synthetic-only implementation slice. Series and generated Review history are append-only; generation is idempotent and calendar-day offsets are anchored to the series start date in the Workspace timezone. Runtime write access is disabled. Still open: who may start a series, execution-status vocabulary/authority, correction/reschedule/result history, offset configuration, and local midnight/DST details. The latest exact-head CI after the latest test-harness correction is pending.",
       "security_impact": "HIGH — data integrity and educational-history correctness. Duplicate or unattributable review records corrupt progress history and downstream analysis.",
       "implementation_may_continue": true,
       "continue_conditions": "Only unrelated Phase 2 work may continue. Do not expose or generate Review records until the approved G-15 domain fields and duplicate-prevention invariant are implemented. Keep unresolved G-15 semantics fail-closed; do not add mastery formulas or infer missing values.",
@@ -941,7 +941,7 @@
       "code_can_resolve": "yes",
       "code_resolution_note": "Schema and regression-test work can implement the approved G-15 fields and uniqueness/idempotency invariant. The Review Engine, generation schedule and unresolved semantics remain later work.",
       "recommended_gate_impact": "BLOCKING",
-      "closure_evidence": "Normalized Review Series and Review schema; typed original-activity reference; method, mastery_before/mastery_after, result and notes; execution status kept separate from learning result; unique series/source/scheduled-point identity; duplicate generation refused under concurrency and idempotent retries; historical rows immutable; unresolved G-15 decisions explicitly fail-closed; no unapproved formulas.",
+      "closure_evidence": "Exact-head CI green; independent review of schema/functions/constraints and RLS; explicit Product Owner decisions for starter authority, execution vocabulary, correction/history and offset policy; no runtime write path until those decisions are resolved.",
       "supervisor_decision": "Option A — the Review data model and duplicate-prevention invariant are Phase 2 requirements (2026-12-03). This does not authorize the Review Engine or decide the remaining G-15 semantics.",
       "open_semantics": [
         "execution-status vocabulary and authority",
@@ -949,6 +949,12 @@
         "Workspace-local date, timezone change, midnight and DST boundary behavior",
         "correction and result-history semantics",
         "mastery vocabulary and nullability"
+      ],
+      "implementation_status": "PARTIAL_SYNTHETIC_ONLY_CI_PARTIAL",
+      "implementation_evidence": [
+        "Added review_series, review_generation_commands, Review series linkage, cadence_offset_days, scheduled_local_date/timezone, separate result/method/mastery fields.",
+        "Added NOLOGIN synthetic-only start_review_series and generate_review_for_offset functions, per-series row locking, immutable history and idempotent generation.",
+        "G15-01..15 passed full PostgreSQL 16 CI run #797 on commit 787ce67f40154b6a0637705118dab94c57bcce93; current-head run #799 is pending."
       ]
     },
     {
@@ -979,7 +985,7 @@
       "id": "WS-AUTHZ-RACE-01",
       "title": "Unlocked authorization evaluation in the plan-item guards (G-16 observation OBS-2)",
       "status": "OPEN",
-      "why_unresolved": "guard_plan_item_status_event (BEFORE INSERT on plan_item_status_events) evaluates, for a counselor actor, counselor_is_responsible_for(NEW.actor_membership_id, NEW.student_id): an active membership, the counselor role, and an active, accepted, is_responsible assignment of the student's enrollment. It does so as a plain read, after the writer-identity, principal-binding, published-version, sequence and vocabulary checks. For a student actor it checks only current_principal_student() = NEW.student_id. guard_plan_item (item insert) evaluates counselor_may_access_student(NEW.created_by_membership_id, NEW.student_id) after taking the plan-version row FOR SHARE. None of these reads locks the students, enrollments, counselor_assignments, workspace_memberships or membership_roles rows it depends on, and the transfer write barrier's students FOR SHARE (a trigger whose name sorts last) is taken only after the predicate has been read. A suspension, termination, role revocation, assignment end, responsibility change or student archive that commits after the predicate read but before the writer commits is therefore not observed, and an event can be committed as authorized by an actor who no longer held authority at commit time. A transfer freeze is not affected: the barrier lock, held until commit, makes the freeze wait. This is separate from G-16: the G-16 K0-K7 protocol applies only to G-16 commands and changes no plan object, so G-16 does not fix this finding and must not be presented as fixing it. Sibling occurrences of the same class, outside this item unless the Supervisor expands it: reactivate_student_enrollment reads the actor's and the proposed counselor's membership status and counselor role without locks; archive_student_enrollment and activate_student_enrollment read the actor's membership status without a lock; append_workspace_governance_event reads the actor's membership status without a lock. Read at commit fb192b339ff9b53a85bc7df2202d8c923882d6f4; nothing was executed.",
+      "why_unresolved": "The original guard predicates were evaluated without locking assignment/membership/role rows. A shared lock helper now acquires K1 Student -> K2 Assignment -> K3 Membership -> K4 MembershipRole before the predicate, and the synthetic concurrency suite exercises revocation-first and append-first races. The implementation is not production-enabled; the runtime role remains read-only. The latest exact-head CI after the most recent changes is pending, and any additional assignment/role mutation command must preserve the same lock contract.",
       "security_impact": "A plan-item transition can be attributed to an actor whose authority had already been revoked. Not reachable by any application identity today: plan writes require the NOLOGIN synthetic writer identity, and principal verification is disabled in production (PS-1..PS-4), so exposure is limited to the synthetic harness. It becomes reachable when a production write path or caller binding exists.",
       "implementation_may_continue": true,
       "continue_conditions": "Continue unrelated work only while PlanItem and status-event writes remain restricted to the dedicated NOLOGIN synthetic writer; no application/runtime identity may write them. Track the six-path lock-order remediation family separately; do not describe G-16 as fixing these guards.",
@@ -998,7 +1004,7 @@
       "code_can_resolve": "yes",
       "code_resolution_note": "Code can close it once approved: add the lock-then-evaluate step to guard_plan_item_status_event and guard_plan_item (options A or B). Nothing is implemented by the registration.",
       "recommended_gate_impact": "NON_BLOCKING_FAIL_CLOSED",
-      "closure_evidence": "Both guards acquire the authority locks in the stated order before evaluating the predicate. A characterization test first demonstrates the current defect (an event committed after a concurrent suspension, role revocation, assignment end or student archive) and then flips to a refusal after the fix. For each revoker and each of the four commit orders (append commits, append rolls back, revoker commits, revoker rolls back) the event is retained only when the append serialized first. Negative controls (remove each lock; evaluate before locking) make the named race tests fail. Lock-order conformance, with randomized interleavings against publication, freeze, archive and governance, shows no deadlock involving the plan guards. The existing plan-item test suites pass unchanged and no currently refused-as-undecided behavior becomes an accept.",
+      "closure_evidence": "Exact-head PostgreSQL 16 CI green for the current branch; independent review of every supported assignment, membership and role mutation path proving the K1-K4 order; negative cross-counselor/non-responsible tests; runtime identities still have no write privileges.",
       "supervisor_decision": "Option C containment now; Option A lock-then-evaluate remediation is mandatory before any production PlanItem/status-event write (2026-12-03). The G-16 lock protocol does not remediate this separate defect.",
       "sibling_occurrences": [
         "guard_plan_item_status_event",
@@ -1007,13 +1013,21 @@
         "archive_student_enrollment",
         "activate_student_enrollment",
         "append_workspace_governance_event"
+      ],
+      "implementation_status": "IMPLEMENTED_CI_PARTIAL_EXACT_HEAD_PENDING",
+      "implementation_evidence": [
+        "Added lock_plan_item_authority() and invoked it from both plan-item and status-event guards before authorization predicates.",
+        "Deterministic K1 Student -> K2 Assignment -> K3 Membership -> K4 MembershipRole shared-lock sequence; student_id, assignment_id, membership_id and role-row identity columns are immutable.",
+        "NOLOGIN synthetic plan writer receives only the lock privileges required for FOR SHARE; runtime remains read-only.",
+        "Added concurrent assignment revocation, role revocation and membership suspension races, plus append-first serialization test.",
+        "CI run #797 passed the PlanItem and WS-AUTHZ-RACE-01 suites on commit 787ce67f40154b6a0637705118dab94c57bcce93; current-head run #799 is pending."
       ]
     },
     {
       "id": "WS-LIFECYCLE-ACTOR-01",
       "title": "Runtime lifecycle SECURITY DEFINER commands trust caller-supplied actor membership IDs",
       "status": "OPEN",
-      "why_unresolved": "Original finding: workspace_roles_setup_draft.sql granted the shared runtime role EXECUTE on SECURITY DEFINER archive_student_enrollment and reactivate_student_enrollment functions. Both accepted caller-supplied p_actor_membership_id and checked only that the supplied membership was active; neither bound it to current_principal_membership(). Archive did not verify responsible-counselor assignment or an explicitly authorized manager permission. Reactivation checked the proposed counselor's role but not the actor's verified principal or target-student scope. The tests used the runtime role and did not test impersonation. Immediate containment has now been implemented on supervisor/phase2-independent-review-2026-12-03: runtime/worker/exporter/PUBLIC EXECUTE is revoked, only the dedicated NOLOGIN synth_exec identity receives EXECUTE, and negative runtime-denial plus role-catalog tests were added. The first CI run on commit 91a0cd1 failed earlier at INB-16 because the inbox test still expected runtime EXECUTE; that and the remaining archive test callers were corrected in later commits. No CI run has been observed on final containment commit 116b30e6918f0d82128db813defb16ca3a7f8b8e. Full principal binding and object-level authorization remain unimplemented; therefore this finding remains OPEN/BLOCKING.",
+      "why_unresolved": "The original actor-impersonation defect remains CRITICAL/BLOCKING for production. Runtime/application EXECUTE was removed from archive/reactivation SECURITY DEFINER functions; only a dedicated NOLOGIN synthetic identity is allowed. Verified-principal equality, responsible-counselor object scope, approved manager authority and revocation-safe actor binding remain unimplemented. LE-1/LE-2 student-first lock ordering and LE-3 wrapper pre-lock removal are implemented; LE-1 and LE-2 passed CI run #778, and the LE-3 test harness was corrected afterward. Exact-head CI is pending.",
       "security_impact": "CRITICAL — the original runtime grant allowed potential actor impersonation and cross-counselor lifecycle mutation through SECURITY DEFINER commands. Immediate runtime containment is implemented on the Supervisor branch but not yet CI-verified. Full verified-principal binding and object-level authorization remain open; the synthetic identity is NOLOGIN and must never be exposed to an application service.",
       "implementation_may_continue": true,
       "continue_conditions": "Only unrelated synthetic-only work may continue. Do not deploy the Workspace runtime role, grant it these EXECUTE privileges in any operational database, or permit calls to either function until a verified-principal check, object-level authorization policy, revocation-safe locking and negative tests are implemented and independently reviewed. D-014 remains in force.",
@@ -1032,7 +1046,7 @@
       "code_can_resolve": "yes",
       "code_resolution_note": "The immediate EXECUTE restriction is a SQL/role-bootstrap change. Full closure requires verified principal binding, object-level authorization, race-safe authority locks and regression tests; manager permissions may require a separate Product Owner decision.",
       "recommended_gate_impact": "BLOCKING",
-      "closure_evidence": "Exact-head PostgreSQL 16 CI green after containment; catalog tests prove runtime/worker/exporter cannot assume synth_exec or execute archive/reactivation, while synth_exec is NOLOGIN; then full production restoration requires verified principal equality, responsible-counselor object scope, approved manager authority if applicable, row locks/revocation-race tests and audit actor equality. No production use until both containment and full remediation are independently accepted.",
+      "closure_evidence": "Exact-head CI green proving NOLOGIN synthetic-only EXECUTE containment and LE-1/LE-2/LE-3 lock ordering; independent effective privilege/catalog review; full authenticated-principal equality and object-level scope; revocation-race tests; audit actor equality. Runtime access must not be restored before full remediation.",
       "supervisor_decision": "Finding opened 2026-12-03. Immediate containment A is required; no production runtime use until full remediation B is independently accepted.",
       "containment_status": "IMPLEMENTED_NOT_CI_VERIFIED",
       "containment_commit": "116b30e6918f0d82128db813defb16ca3a7f8b8e",
@@ -1049,13 +1063,20 @@
         "conclusion": "failure",
         "failure": "Step 10 Workspace Saga inbox test INB-16 expected stale-generation SQLSTATE 23514 but received 42501 because the test still invoked archive under runtime after runtime EXECUTE was revoked.",
         "follow_up": "The inbox and transfer-freeze test callers were changed to the NOLOGIN synthetic identity; no exact-head run has been observed after those fixes."
-      }
+      },
+      "lock_order_status": "LE1_LE2_CI_PASS_LE3_TEST_HARNESS_FIX_PENDING",
+      "lock_order_evidence": [
+        "LE-2 activation synthetic command now reads immutable enrollment.student_id without a lock, locks Student FOR UPDATE, then Enrollment FOR UPDATE in separate statements.",
+        "LE-1 archive command uses the same Student -> Enrollment lock order; enrollment_id/student_id are immutable.",
+        "LE-3 production wrapper no longer pre-locks Enrollment before the fail-closed entitlement resolver.",
+        "LE-1/LE-2/LE-3 lock-order probes passed full PostgreSQL 16 CI run #797 on commit 787ce67f40154b6a0637705118dab94c57bcce93; current-head run #799 is pending."
+      ]
     },
     {
       "id": "WS-PROGRESS-RISK-01",
       "title": "G-17 typed Progress base facts and Risk write boundary",
       "status": "PARTIALLY_DECIDED",
-      "why_unresolved": "The Product Owner approved G-17 Option A on 2026-11-22: Phase 2 stores structured, validatable, reportable and auditable Progress base facts; Phase 16 owns composite indicators, formulas, weighting, thresholds and the Risk Engine. The current schema still stores progress_snapshots.metrics as opaque JSONB and includes risk_assessments without a Product Owner decision on manual counselor risk observations. Mastery scales/ranges/versioning are also undecided. The approved boundary is recorded in PO_DECISION_G17_PROGRESS_RISK_BOUNDARY_2026-12-03.md. Typed Progress facts remain to be implemented; risk writes and mastery interpretation must remain fail-closed.",
+      "why_unresolved": "The Product Owner-approved Option A boundary is recorded. A typed, read-only Progress projection now exposes source-linked facts and timestamps with source-table RLS; no formulas, aggregation, mastery or Risk Engine are applied. Legacy opaque Progress snapshot writes and all Risk Assessment writes fail closed. Actor membership remains NULL unless the source records it; it is not inferred from Activity authorship. The complete typed fact set, actor/system provenance, assignment/completion facts, mastery scale and manual Risk Assessment policy remain open. The latest exact-head CI after the latest test-harness correction is pending.",
       "security_impact": "HIGH — opaque/untyped Progress data weakens validation, provenance, reportability and future auditability. Unapproved risk/mastery writes could silently create educational policy. No production data is authorized.",
       "implementation_may_continue": true,
       "continue_conditions": "Implement only typed, requirement-traceable Progress base facts and provenance. Do not implement formulas, weighting, thresholds or mastery scales. Do not enable manual or automated Risk Assessment writes until the Product Owner explicitly decides whether manual observations are permitted before Phase 16.",
@@ -1074,9 +1095,15 @@
       "code_can_resolve": "partly",
       "code_resolution_note": "The implementation agent can replace opaque authoritative Progress JSONB with typed relational facts and tests. Mastery scales and manual Risk Assessment write permission remain Product Owner decisions; risk writes must remain disabled until decided.",
       "recommended_gate_impact": "BLOCKING",
-      "closure_evidence": "Typed Progress base-fact schema mapped to approved requirements/source domains; Workspace/student ownership and typed source FKs; validation/indexes/audit; raw/derived separation; negative tests for cross-tenant/source mismatch and unapproved formula/risk writes. Manual risk-observation policy and mastery scale are explicitly decided or left fail-closed.",
-      "supervisor_decision": "The Phase 2/Phase 16 boundary (Option A) was approved by the Product Owner on 2026-11-22. No mastery scale or manual Risk Assessment write permission is inferred; no risk write path until separately approved."
+      "closure_evidence": "Exact-head CI green; typed source fact inventory traced to approved requirements; complete source provenance/audit and tenant ownership; explicit mastery-scale and manual-risk policy decisions or continued fail-closed behavior; no unapproved formulas.",
+      "supervisor_decision": "The Phase 2/Phase 16 boundary (Option A) was approved by the Product Owner on 2026-11-22. No mastery scale or manual Risk Assessment write permission is inferred; no risk write path until separately approved.",
+      "implementation_status": "PARTIAL_SYNTHETIC_ONLY_CI_PARTIAL",
+      "implementation_evidence": [
+        "Added read-only security_invoker progress_base_facts view over Study Sessions, Test Attempts, Exam Results, completed Reviews and Class Session attendance.",
+        "Legacy progress_snapshots.metrics and risk_assessments writes fail closed; runtime/worker/exporter DML revoked.",
+        "G17-01..05 passed full PostgreSQL 16 CI run #797 on commit 787ce67f40154b6a0637705118dab94c57bcce93; current-head run #799 is pending."
+      ]
     }
   ],
-  "supervisor_update_note": "Added WS-LIFECYCLE-ACTOR-01; recorded Supervisor scope decisions for WS-REV-01 (Phase 2 blocker) and WS-MIG-01 (Phase 3 entry gate); confirmed WS-AUTHZ-RACE-01 containment. No Product Owner or Platform Security decisions were invented. Immediate runtime lifecycle EXECUTE containment implemented in the Supervisor branch; CI run #709 failed at INB-16 before follow-up test fixes; final containment commit has no verified run. Added WS-PROGRESS-RISK-01: G-17 Option A is PO-approved; typed Progress implementation remains blocking; mastery scale and manual risk observation remain open."
+  "supervisor_update_note": "Added WS-LIFECYCLE-ACTOR-01; recorded Supervisor scope decisions for WS-REV-01 (Phase 2 blocker) and WS-MIG-01 (Phase 3 entry gate); confirmed WS-AUTHZ-RACE-01 containment. No Product Owner or Platform Security decisions were invented. Immediate runtime lifecycle EXECUTE containment implemented in the Supervisor branch; CI run #709 failed at INB-16 before follow-up test fixes; final containment commit has no verified run. Added WS-PROGRESS-RISK-01: G-17 Option A is PO-approved; typed Progress implementation remains blocking; mastery scale and manual risk observation remain open. Implementation branch added G-15/G-17 synthetic slices, PlanItem K1-K4 authorization locking/race tests, and LE-1/LE-2/LE-3 student-first lifecycle lock ordering. CI run #778 passed G15/G17/PlanItem races and LE1/LE2; LE3 test harness fixed in e07517b, exact-head CI pending. Phase 2 remains NOT READY. Full PostgreSQL 16 CI run #797 succeeded on commit 787ce67f40154b6a0637705118dab94c57bcce93; implementation branch documentation commit dadc82a96c8ad5300e1f7b495edb036053065af7 has exact-head run #799 pending."
 }

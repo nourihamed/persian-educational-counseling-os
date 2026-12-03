@@ -150,7 +150,7 @@ SELECT iso_true('ISO-RLS-03 (was ISO-GAP-03) row-level security is ENABLED and F
   (SELECT bool_and(c.relrowsecurity AND c.relforcerowsecurity
                    AND EXISTS (SELECT 1 FROM pg_policy p WHERE p.polrelid = c.oid AND p.polname = 'iso_counselor_scope'))
      FROM student_scoped_tables t JOIN pg_class c ON c.oid = ('public.'||t.table_name)::regclass)
-  AND (SELECT count(*) FROM student_scoped_tables) = 32);
+  AND (SELECT count(*) FROM student_scoped_tables) = 34);
 
 -- Co-assigned counselor C: reaches a1 but not A's private note
 SELECT a, s FROM p_mk('counselor', :'MC') \gset C_
@@ -377,6 +377,7 @@ SELECT iso_true('ISO-RLS-C10 bypass allowlist contains exactly the reviewed owne
      ('ws_'||:'workspace_key'||'_governance_owner')::name,
      ('ws_'||:'workspace_key'||'_inbox_owner')::name,
      ('ws_'||:'workspace_key'||'_plan_migrator')::name,
+     ('ws_'||:'workspace_key'||'_synth_domain_writer')::name,
      ('ws_'||:'workspace_key'||'_synth_plan_writer')::name,
      ('ws_'||:'workspace_key'||'_table_owner')::name
    ]::name[]);

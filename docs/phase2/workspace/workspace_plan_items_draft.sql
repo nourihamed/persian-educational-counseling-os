@@ -379,7 +379,7 @@ CREATE TRIGGER student_plan_versions_model_guard
 
 -- Ownership-bound targets for the composite foreign keys below.
 ALTER TABLE student_plans ADD CONSTRAINT student_plans_id_student_key UNIQUE (plan_id, student_id);
-CREATE UNIQUE INDEX activities_id_student_key ON activities(activity_id, student_id);
+-- activities(activity_id,student_id) is a canonical composite key in workspace_schema_draft.sql.
 
 -- ======================================================================================================
 -- 2. Plan items — the definition, insert-only
@@ -422,6 +422,42 @@ CREATE TABLE plan_items (
 );
 CREATE INDEX plan_items_student_date_idx ON plan_items(student_id, planned_local_date);
 
+-- OBS-2 / WS-AUTHZ-RACE-01: serialize authorization against assignment, membership and role revocation.
+-- Global order follows G-16 K1..K4: Student -> CounselorAssignment rows -> Membership -> MembershipRole.
+-- Each authority predicate is evaluated in a NEW statement after these locks, under READ COMMITTED.
+CREATE FUNCTION lock_plan_item_authority(p_membership uuid, p_student uuid) RETURNS void
+LANGUAGE plpgsql SECURITY INVOKER AS $body$
+BEGIN
+  IF current_setting('transaction_isolation') <> 'read committed' THEN
+    RAISE EXCEPTION 'plan authorization requires READ COMMITTED so post-lock checks see committed revocations'
+      USING ERRCODE='insufficient_privilege';
+  END IF;
+  PERFORM s.student_id FROM public.students s
+   WHERE s.student_id=p_student
+   FOR SHARE;
+  IF NOT FOUND THEN
+    RAISE EXCEPTION 'student is not available for plan authorization' USING ERRCODE='no_data_found';
+  END IF;
+  IF p_membership IS NULL THEN
+    RETURN; -- Student principal: K1 only; student read/write scope remains independently fail-closed.
+  END IF;
+  -- K2: lock all assignment rows for this membership/student, including ended history, in stable key order.
+  PERFORM ca.assignment_id
+    FROM public.counselor_assignments ca
+    JOIN public.enrollments e ON e.enrollment_id=ca.enrollment_id
+   WHERE ca.counselor_membership_id=p_membership AND e.student_id=p_student
+   ORDER BY ca.assignment_id
+   FOR SHARE OF ca;
+  -- K3/K4: revocation/suspension cannot pass these locks before the authority decision commits.
+  PERFORM m.membership_id FROM public.workspace_memberships m
+   WHERE m.membership_id=p_membership
+   FOR SHARE;
+  PERFORM r.membership_id FROM public.membership_roles r
+   WHERE r.membership_id=p_membership AND r.role_key='counselor'
+   FOR SHARE;
+END; $body$;
+REVOKE ALL ON FUNCTION lock_plan_item_authority(uuid,uuid) FROM PUBLIC;
+
 CREATE FUNCTION guard_plan_item() RETURNS trigger LANGUAGE plpgsql AS $body$
 DECLARE v_status text; v_model text;
 BEGIN
@@ -436,6 +472,15 @@ BEGIN
                     'caller binding exists; plan items are writable only by the synthetic test identity'
       USING ERRCODE='insufficient_privilege';
   END IF;
+  -- WS-ISO-01 (decision B): the author named on the row must BE the verified principal of this
+  -- transaction. A membership id supplied by the caller is a claim, never proof.
+  IF public.current_principal_membership() IS NULL
+     OR NEW.created_by_membership_id IS DISTINCT FROM public.current_principal_membership() THEN
+    RAISE EXCEPTION 'the plan item author must be the verified principal of this transaction'
+      USING ERRCODE='insufficient_privilege';
+  END IF;
+  -- Acquire K1..K4 before evaluating the assignment/membership/role predicate.
+  PERFORM public.lock_plan_item_authority(NEW.created_by_membership_id,NEW.student_id);
   -- Shared lock is the other half of the publication protocol: publication's UPDATE/NO KEY UPDATE
   -- lock conflicts with this FOR SHARE. If item insertion wins, publication waits and then sees the item;
   -- if publication wins, this waits and then observes published, refusing the late item.
@@ -450,13 +495,6 @@ BEGIN
   IF v_status IS DISTINCT FROM 'draft' THEN
     RAISE EXCEPTION 'items can only be added to a DRAFT plan version; a published version is immutable'
       USING ERRCODE='check_violation';
-  END IF;
-  -- WS-ISO-01 (decision B): the author named on the row must BE the verified principal of this
-  -- transaction. A membership id supplied by the caller is a claim, never proof.
-  IF public.current_principal_membership() IS NULL
-     OR NEW.created_by_membership_id IS DISTINCT FROM public.current_principal_membership() THEN
-    RAISE EXCEPTION 'the plan item author must be the verified principal of this transaction'
-      USING ERRCODE='insufficient_privilege';
   END IF;
   IF NOT public.counselor_may_access_student(NEW.created_by_membership_id, NEW.student_id) THEN
     RAISE EXCEPTION 'membership % is not an active, accepted counselor of student %; it cannot plan for '
@@ -539,19 +577,21 @@ BEGIN
                     'binding exists; transitions are writable only by the synthetic test identity'
       USING ERRCODE='insufficient_privilege';
   END IF;
-  -- WS-ISO-01 (decision B): the actor named on the row must BE the verified principal of this transaction.
-  -- A student actor is the student who owns the item; a membership actor is that counselor membership.
+  -- WS-ISO-01 (decision B): bind the claimed actor to the verified principal, then acquire the
+  -- canonical K1..K4 authorization locks before any counselor predicate is evaluated.
   IF NEW.actor_kind = 'student' THEN
     IF public.current_principal_student() IS NULL OR public.current_principal_student() IS DISTINCT FROM NEW.student_id THEN
       RAISE EXCEPTION 'a student transition must be made by that student as the verified principal'
         USING ERRCODE='insufficient_privilege';
     END IF;
+    PERFORM public.lock_plan_item_authority(NULL,NEW.student_id);
   ELSE
     IF public.current_principal_membership() IS NULL
        OR NEW.actor_membership_id IS DISTINCT FROM public.current_principal_membership() THEN
       RAISE EXCEPTION 'the transition actor must be the verified principal of this transaction'
         USING ERRCODE='insufficient_privilege';
     END IF;
+    PERFORM public.lock_plan_item_authority(NEW.actor_membership_id,NEW.student_id);
   END IF;
   -- Decision B1 (Product Owner, 2026-11-20): no status transition on the items of a draft version.
   IF (SELECT v.status FROM public.plan_items i JOIN public.student_plan_versions v

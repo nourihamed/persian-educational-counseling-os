@@ -1405,3 +1405,23 @@ The first run after the role change, Actions #709 on 91a0cd1, failed at step 10 
 - G-15 Review Series decisions are recorded in docs/phase2/PO_DECISION_G15_REVIEW_SERIES_2026-12-03.md and DECISION_LOG.md. Approved semantics are now reflected in REVIEW_DOMAIN_G15_PROPOSAL.md; schema and duplicate-generation implementation remain Phase 2 blockers.
 - G-17 Option A approval from 2026-11-22 is recorded in docs/phase2/PO_DECISION_G17_PROGRESS_RISK_BOUNDARY_2026-12-03.md. Phase 2 typed Progress facts are required; Phase 16 owns formulas and the Risk Engine. Mastery scale and manual risk observation permission remain open; Risk Assessment writes stay fail-closed.
 - These records resolve only the named Product Owner decisions. They do not close implementation findings or change the Phase 2 NOT READY / Phase 3 NOT AUTHORIZED gate.
+
+
+## Supervisor implementation follow-up — 2026-12-04
+
+Synthetic-only Phase 2 implementation work is recorded in Draft PR #15 and docs/phase2/REVIEW_DOMAIN_G15_PROPOSAL.md / PROGRESS_RISK_G17_BOUNDARY_PROPOSAL.md.
+
+G-15 Review Series, G-17 typed Progress projection, PlanItem K1-K4 authorization locking, and LE-1/LE-2/LE-3 lifecycle lock-order changes are implemented with PostgreSQL regression tests. Actions run #788 had passed these test groups at the latest observation; the full run was still in progress.
+
+The branch is not production-ready. Full lifecycle principal binding/object scope, G-16 ownership/read fencing, WS-ISO-01 production verifier/key lifecycle, and remaining G-15/G-17 Product Owner decisions remain open. D-014 synthetic-only. Phase 2 NOT READY; Phase 3 NOT AUTHORIZED.
+
+## Final CI reconciliation — 2026-12-04
+
+Full PostgreSQL 16 workflow run **#797** succeeded on implementation commit `787ce67f40154b6a0637705118dab94c57bcce93`. It covered the Control Plane and transfer suites, Workspace RLS/tenant isolation, write-barrier races, WS-PLAN-01, G-15/G-17 domain tests, PlanItem authorization revocation races, LE-1/LE-2/LE-3 lifecycle lock ordering, Student Credit entitlement lifecycle and the credit lock-boundary race.
+
+The only change after that tested commit is test-script cleanup (removing an unused role variable and clarifying that the credit lock probe must use the NOLOGIN synthetic executor). Exact-current-head run **#798** is pending; do not label the current head green until it completes.
+
+**Gate remains Phase 2 NOT READY / Phase 3 NOT AUTHORIZED.** CI success verifies the synthetic test suite, not production readiness.
+
+### 2026-12-04 CI update
+Full PostgreSQL 16 workflow run #797 passed on commit 787ce67f40154b6a0637705118dab94c57bcce93. Exact-current-head run #798 is pending. This does not change Phase 2 NOT READY / Phase 3 NOT AUTHORIZED.
