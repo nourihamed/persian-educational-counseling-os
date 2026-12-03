@@ -230,3 +230,28 @@ CI run #519 passed all 13 PostgreSQL workflow steps on commit `d45753924513f9920
 ### 11.2 Trusted governance assertion contract
 
 `workspace/WORKSPACE_GOVERNANCE_AUTHORIZATION_ASSERTION_CONTRACT.md` is now the required design target for authenticated governance commands. It does not close the gate: signature/issuer verification, proof receipt storage/consumption, role grantability policy, trusted adapter, API tests and guardian legal policy remain unimplemented. Application EXECUTE remains prohibited.
+
+
+---
+
+## 12. Supervisor reconciliation — 2026-12-03
+
+This section supersedes earlier status snapshots where they conflict with the current exact-branch evidence.
+
+### Current gate and evidence
+- Phase 2: **NOT READY**. Phase 3: **NOT AUTHORIZED**. D-014: synthetic-only.
+- G-16 branch head 909b76c209b007eadcefa82d221e426befefe265 remains Revision 3, not Revision 4; no workflow run/status was returned for that SHA.
+- PR #14 head bcb2019383f662ef871ccf124584d37f6946cdc4 passed Actions run #702 (45033036753). The reviewed Workspace SQL blobs are identical on the G-16 branch. This is synthetic SQL evidence only.
+- Supervisor branch containment run #709 on 91a0cd1 failed at INB-16 because the Inbox test still called archive as runtime after runtime EXECUTE was revoked. Follow-up test callers were corrected; no exact-head CI run has been observed after those fixes. Containment is implemented but not CI-verified.
+
+### Current blockers
+1. **CRITICAL — WS-LIFECYCLE-ACTOR-01:** pre-remediation runtime grants let SECURITY DEFINER archive/reactivation commands trust caller-supplied actor membership IDs without verified-principal or object-scope checks. Supervisor branch revokes application EXECUTE and grants only the dedicated NOLOGIN synthetic identity; exact-head CI and full principal/object authorization remain required.
+2. **HIGH — G-16:** ownership-generation proof, independent Read Fencing, LE-1/LE-2/LE-3 lock-order remediation and X-05/X-06/X-07 remain open. Revision 3 is not approved.
+3. **HIGH — WS-AUTHZ-RACE-01:** plan-item guards evaluate authority without locking the dependent authorization rows. Remediation is mandatory before production plan writes; keep writer NOLOGIN synthetic-only.
+4. **HIGH — WS-REV-01:** approved G-15 decisions are now recorded: multiple explicit Review Series per Activity, series-start anchor, calendar-day offsets from Workspace-local start date, separate execution/result, approved result vocabulary and independent mastery_before/mastery_after. The Phase 2 Review Series/Review schema and duplicate-generation invariant remain unimplemented.
+5. **HIGH — WS-PROGRESS-RISK-01:** G-17 Option A was approved: Phase 2 typed Progress base facts; Phase 16 formulas/indicators/thresholds/Risk Engine. Opaque progress_snapshots.metrics JSONB is insufficient. Mastery scale and manual Risk Assessment permission remain open; risk writes fail-closed.
+6. **WS-ISO-01:** production verification remains fail-closed pending Platform Security decisions.
+7. **WS-MIG-01:** Alembic is the mandatory first Phase 3 entry task, not a Phase 2 exit deliverable.
+
+### Required disposition
+No Phase 2 approval, no Phase 3 start, no production lifecycle/plan/G-16/Risk writes and no real student data until the blocking items are implemented, exact-head tested and independently accepted.
