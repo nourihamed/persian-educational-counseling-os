@@ -524,6 +524,7 @@ BEGIN
   EXECUTE format('GRANT UPDATE(assignment_id) ON TABLE counselor_assignments TO %I', wr);
   EXECUTE format('GRANT UPDATE(membership_id) ON TABLE workspace_memberships TO %I', wr);
   EXECUTE format('GRANT UPDATE(membership_id) ON TABLE membership_roles TO %I', wr);
+  EXECUTE format('GRANT EXECUTE ON FUNCTION lock_plan_item_authority(uuid,uuid) TO %I', wr);
 
   -- runtime: create plan versions WITHOUT being able to choose legacy_json
   EXECUTE format('REVOKE INSERT ON TABLE student_plan_versions FROM %I', rt);
