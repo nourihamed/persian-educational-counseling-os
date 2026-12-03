@@ -1193,3 +1193,6 @@ The Workspace runtime role can execute SECURITY DEFINER archive/reactivation fun
 - Product Owner/legal/Platform Security dependencies remain open as listed in the unresolved-item register.
 
 **Recommendation:** do not approve Phase 2, do not start Phase 3, do not enable runtime lifecycle/plan/G-16 writes, and do not use real student data.
+
+
+**Lifecycle containment follow-up (2026-12-03):** Supervisor branch changes revoke runtime/application EXECUTE on archive/reactivation SECURITY DEFINER functions and grant only the dedicated NOLOGIN synthetic identity. Runtime-denial and catalog assertions plus synthetic test-call changes are present. Actions #709 failed at INB-16 before follow-up test fixes; no exact-head CI run has been observed after those fixes. Status: implemented, not CI-verified. Do not merge/deploy. Full principal and object-level authorization remains open.
