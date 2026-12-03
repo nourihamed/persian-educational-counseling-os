@@ -144,3 +144,8 @@ This is evidence for the synthetic draft schema and tests only. It is **not** pr
 - **G-16:** Revision 3 remains NOT APPROVED. Ownership-generation proof, independent Read Fencing, LE-1/LE-2/LE-3 lock-order remediation, X-05/X-06/X-07 and other open design details remain.
 - **CI:** PR #14 head bcb2019383f662ef871ccf124584d37f6946cdc4 passed Actions run 45033036753 (#702). The six reviewed SQL file blobs match the G-16 branch. The run did not test the new actor-impersonation cases. G-16 head 909b76c209b007eadcefa82d221e426befefe265 has no run/status.
 - **Gate remains NOT READY; Phase 3 NOT AUTHORIZED; D-014 synthetic-only.**
+
+
+### Lifecycle authorization containment update (2026-12-03)
+
+The immediate containment patch is present on supervisor/phase2-independent-review-2026-12-03: archive/reactivation EXECUTE is NOLOGIN-synthetic-only; runtime/worker/exporter/PUBLIC access is revoked; runtime-denial and role-catalog tests were added. Actions #709 failed at INB-16 before the remaining Inbox/transfer-freeze test callers were moved to the synthetic identity. Those test callers are now corrected, but no exact-head CI run has been observed. Keep WS-LIFECYCLE-ACTOR-01 OPEN/CRITICAL/BLOCKING until exact-head CI is green and full principal/object authorization is implemented.
