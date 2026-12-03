@@ -1305,9 +1305,8 @@ ALTER TABLE reviews
   ADD CONSTRAINT reviews_series_student_fk
     FOREIGN KEY (review_series_id, student_id) REFERENCES review_series(review_series_id, student_id);
 
-CREATE UNIQUE INDEX reviews_one_offset_per_series
-  ON reviews(review_series_id, cadence_offset_days)
-  WHERE review_series_id IS NOT NULL;
+ALTER TABLE reviews
+  ADD CONSTRAINT reviews_series_offset_key UNIQUE (review_series_id, cadence_offset_days);
 
 CREATE TABLE review_generation_commands (
   review_generation_command_id uuid PRIMARY KEY,
