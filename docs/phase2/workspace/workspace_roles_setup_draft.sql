@@ -467,6 +467,7 @@ DECLARE
   fo text := 'ws_'||k||'_function_owner';
   wr text := 'ws_'||k||'_synth_plan_writer';
   mg text := 'ws_'||k||'_plan_migrator';
+  dw text := 'ws_'||k||'_synth_domain_writer';
   k0 text := current_setting('app.workspace_key');  -- k is reused as a loop variable below
   inv text[];
   bad text;
@@ -479,7 +480,7 @@ BEGIN
   -- it looks the way it does. Any unexpected attribute or membership aborts the bootstrap. No reviewed
   -- procedure for repairing such a role exists (who may provision these identities is an open operational
   -- decision), so stopping is the only safe outcome.
-  FOREACH k IN ARRAY ARRAY[wr, mg] LOOP
+  FOREACH k IN ARRAY ARRAY[wr, mg, dw] LOOP
     IF NOT EXISTS (SELECT 1 FROM pg_roles WHERE rolname = k) THEN
       EXECUTE format('CREATE ROLE %I NOLOGIN NOSUPERUSER NOCREATEDB NOCREATEROLE NOINHERIT NOBYPASSRLS NOREPLICATION', k);
     ELSE
@@ -518,6 +519,11 @@ BEGIN
   -- FOR NO KEY UPDATE; grant only status, whose draft->published edge is guarded by the trigger. Runtime
   -- receives no UPDATE privilege. The writer is synthetic-only and membership-free (F-05).
   EXECUTE format('GRANT UPDATE(status) ON TABLE student_plan_versions TO %I', wr);
+  -- Lock-only UPDATE grants for the K1-K4 authorization protocol. Each granted identity column is immutable.
+  EXECUTE format('GRANT UPDATE(student_id) ON TABLE students TO %I', wr);
+  EXECUTE format('GRANT UPDATE(assignment_id) ON TABLE counselor_assignments TO %I', wr);
+  EXECUTE format('GRANT UPDATE(membership_id) ON TABLE workspace_memberships TO %I', wr);
+  EXECUTE format('GRANT UPDATE(membership_id) ON TABLE membership_roles TO %I', wr);
 
   -- runtime: create plan versions WITHOUT being able to choose legacy_json
   EXECUTE format('REVOKE INSERT ON TABLE student_plan_versions FROM %I', rt);
@@ -531,6 +537,16 @@ BEGIN
   EXECUTE format('GRANT SELECT ON TABLE plan_item_current_status, plan_version_rendered, plan_privileged_identities, '
                  'plan_item_transition_rules, student_plan_versions, student_plans, counselor_assignments, enrollments, workspace_memberships, '
                  'membership_roles, students, topics, subtopics, activities, exams, reviews, assignments TO %I', wr);
+
+  -- G-15/G-17 domain writer: a separate NOLOGIN synthetic identity, never an application role.
+  EXECUTE format('GRANT SELECT ON TABLE workspace_profile, activities, reviews, review_series, '
+                 'review_generation_commands, study_sessions, test_attempts, test_definitions, exams, exam_results, '
+                 'classes, class_sessions, class_session_participants, topics, chapters, subjects TO %I', dw);
+  EXECUTE format('GRANT INSERT ON TABLE review_series, reviews, review_generation_commands TO %I', dw);
+  EXECUTE format('GRANT EXECUTE ON FUNCTION start_review_series(uuid,uuid,integer[],text), '
+                 'generate_review_for_offset(uuid,integer,text) TO %I', dw);
+  EXECUTE format('REVOKE ALL ON TABLE review_series, review_generation_commands FROM PUBLIC,%I,%I,%I', rt,
+                 'ws_'||k0||'_worker','ws_'||k0||'_exporter');
 
   -- migration identity: insert plan versions (including legacy_json) and read what the guard reads
   EXECUTE format('GRANT SELECT, INSERT ON TABLE student_plan_versions TO %I', mg);
@@ -608,7 +624,7 @@ BEGIN
     EXECUTE format('GRANT SELECT ON TABLE iso_rls_bypass_roles TO %I', fo);
     DELETE FROM iso_rls_bypass_roles;
     FOREACH r IN ARRAY ARRAY['table_owner','function_owner','governance_owner','freeze_owner',
-                              'inbox_owner','synth_plan_writer','plan_migrator'] LOOP
+                              'inbox_owner','synth_plan_writer','plan_migrator','synth_domain_writer'] LOOP
       INSERT INTO iso_rls_bypass_roles(role_name) VALUES ('ws_'||k||'_'||r);
     END LOOP;
   END IF;
