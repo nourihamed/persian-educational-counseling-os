@@ -255,9 +255,15 @@ SELECT fz_err('FRZ-18c a frozen student''s guardian permission is refused (resol
             'synthetic-authority-frz',clock_timestamp())$q$,
  '23514','frozen for transfer case');
 SET SESSION AUTHORIZATION :"runtime_role";
--- The barrier binds the SECURITY DEFINER commands too, not only direct table access.
+SELECT fz_err('FRZ-RUNTIME-ARCHIVE-DENIED runtime cannot execute the archive lifecycle command',
+ $q$SELECT archive_student_enrollment('fz-arc-runtime','a9100000-0000-0000-0000-000000000001',1,'b9000000-0000-0000-0000-000000000001','blocked by freeze')$q$,'42501');
+RESET SESSION AUTHORIZATION;
+SET SESSION AUTHORIZATION :"synth_role";
+-- The barrier binds the SECURITY DEFINER command too, not only direct table access.
 SELECT fz_err('FRZ-19 the archive command is refused for a frozen student',
  $q$SELECT archive_student_enrollment('fz-arc','a9100000-0000-0000-0000-000000000001',1,'b9000000-0000-0000-0000-000000000001','blocked by freeze')$q$,'23514','frozen for transfer case');
+RESET SESSION AUTHORIZATION;
+SET SESSION AUTHORIZATION :"runtime_role";
 -- A different student is completely unaffected: the barrier is per student, not a global stop.
 SELECT fz_ok('FRZ-20 an unfrozen student is unaffected',
  $q$INSERT INTO study_sessions(study_session_id,student_id,started_at,actual_minutes) VALUES ('ab000000-0000-0000-0000-000000000001','e9000000-0000-0000-0000-000000000002',now(),30)$q$);
