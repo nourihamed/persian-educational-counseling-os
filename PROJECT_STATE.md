@@ -1163,3 +1163,33 @@ The local "pass" came from running the scanner before `git add`. The entry above
 rewriting a dated record to agree with later evidence is exactly what this file must not do; the current
 status is at the top of the file. The Batch 8 SQL/database results were not affected: every database step
 passed in both Actions runs.
+
+
+---
+
+## Supervisor reconciliation addendum — 2026-12-03
+
+**Current gate:** Phase 2 NOT READY. Phase 3 NOT AUTHORIZED. D-014 synthetic-only remains mandatory.
+
+**Verified GitHub state**
+- main: 5bb8e4ed07a7c770ecba7c506a1d2c278e36b6d6 (unchanged).
+- PR #12: open/draft/unmerged; recorded head 78155b62f8830fe84c631100ec37bb236e5332e5.
+- PR #14: open/draft/unmerged; head bcb2019383f662ef871ccf124584d37f6946cdc4.
+- G-16 branch: design/g16-daily-routine-counters-2026-11-24 at 909b76c209b007eadcefa82d221e426befefe265; Revision 3, not Revision 4.
+- Supervisor review branch: supervisor/phase2-independent-review-2026-12-03. No merge or main update was performed.
+
+**Latest CI evidence**
+PR #14 exact head bcb2019383f662ef871ccf124584d37f6946cdc4 passed Actions run 45033036753 (#702), PostgreSQL 16. The reviewed Workspace SQL file blobs match those on the G-16 branch. The suite did not test lifecycle actor impersonation or cross-counselor archive/reactivation.
+
+**New CRITICAL finding**
+The Workspace runtime role can execute SECURITY DEFINER archive/reactivation functions that trust caller-supplied actor membership IDs without binding them to the verified principal or checking the target student's responsible-counselor scope. Immediate runtime containment and full remediation are required.
+
+**Other phase blockers**
+- G-16 Revision 3 remains not approved: ownership-generation proof, Read Fencing, LE-1/LE-2/LE-3 and X-05/X-06/X-07 remain open.
+- WS-AUTHZ-RACE-01 remains contained only while plan writes are NOLOGIN synthetic-only.
+- WS-REV-01 is a Phase 2 schema blocker: implement approved G-15 Review fields and duplicate-generation invariant.
+- WS-MIG-01 is deferred to the first mandatory Phase 3 task: Alembic and migration safety must be proven before runtime implementation/deployment.
+- WS-ISO-01 production verification remains fail-closed pending Platform Security decisions.
+- Product Owner/legal/Platform Security dependencies remain open as listed in the unresolved-item register.
+
+**Recommendation:** do not approve Phase 2, do not start Phase 3, do not enable runtime lifecycle/plan/G-16 writes, and do not use real student data.
