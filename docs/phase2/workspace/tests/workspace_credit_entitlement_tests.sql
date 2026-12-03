@@ -2,7 +2,7 @@
 -- credit, free reactivation only inside the ORIGINAL entitlement period). Synthetic only (D-014).
 -- Run on a FRESH DB after workspace_schema_draft.sql, workspace_activation_transactions.sql,
 -- workspace_governance_events_draft.sql, workspace_archive_transactions.sql and workspace_roles_setup_draft.sql
--- (-v workspace_key). Commands are called as the Workspace runtime role, not as superuser.
+-- (-v workspace_key). Lifecycle commands use the dedicated NOLOGIN synthetic identity; runtime-denial checks are explicit.
 --
 -- Window semantics under test: an exact 168-hour interval from the stored activation timestamptz, boundary
 -- INCLUSIVE. Boundary cases back-date the fixture by disabling the entitlement row guard as the table owner
