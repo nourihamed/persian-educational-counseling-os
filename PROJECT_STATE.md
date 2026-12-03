@@ -1199,3 +1199,15 @@ The Workspace runtime role can execute SECURITY DEFINER archive/reactivation fun
 
 
 **G-17 decision record (2026-12-03):** Product Owner Option A approval from 2026-11-22 is now formalized in docs/phase2/PO_DECISION_G17_PROGRESS_RISK_BOUNDARY_2026-12-03.md. Phase 2 must persist typed, validatable, reportable and auditable Progress base facts; Phase 16 owns formulas/indicators/thresholds/Risk Engine. Current opaque progress_snapshots.metrics JSONB remains a blocker. Mastery scales and manual Risk Assessment permission remain open; risk writes fail-closed.
+
+
+## Supervisor branch snapshot — 2026-12-03
+
+- Independent Supervisor branch: `supervisor/phase2-independent-review-2026-12-03`.
+- Current head: `92c23c7d11d2c711b5e33f0b473466fb1ec6931a`, 39 commits ahead of G-16 Revision 3 base `909b76c209b007eadcefa82d221e426befefe265`.
+- Branch contains dated Supervisor review, updated Phase 2 exit criteria/gap matrix/register, G-15 and G-17 PO decision records, and a lifecycle runtime-EXECUTE containment patch with test changes.
+- Exact-head CI/status: none observed. The earlier run #709 on `91a0cd1` failed at INB-16 before follow-up test fixes; final branch is not CI-verified.
+- Register: 37 items; Markdown/JSON classification rows manually reconciled with no mismatches. Repository CI consistency check still needs exact-head execution.
+- G-15 and G-17 Product Owner decisions are recorded in DECISION_LOG.md and dedicated decision files. Their schema implementation remains open.
+- No PR was opened, no merge/rebase/force-push performed, main unchanged, PR #12/#14 untouched.
+- Gate remains Phase 2 NOT READY / Phase 3 NOT AUTHORIZED / D-014 synthetic-only.
