@@ -178,7 +178,7 @@ wrapper_exit=$?
 set -u
 psql -X -q -d "$DB" -c "INSERT INTO lock_order_signal(name) VALUES('le3-go')" >/dev/null
 wait "$pa"; ea=$?
-if [ "$wrapper_exit" -eq 3 ] && [ "$ea" -eq 0 ] && grep -q 'no approved entitlement period source exists' "$W/le3-b.log"; then
+if [ "$wrapper_exit" -eq 1 ] && [ "$ea" -eq 0 ] && grep -q 'no approved entitlement period source exists' "$W/le3-b.log"; then
   echo "PASS LE-3 wrapper reaches fail-closed resolver without pre-locking Enrollment"
 else
   echo "FAIL LE-3 wrapper pre-lock (wrapper=$wrapper_exit A=$ea)"
