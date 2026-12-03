@@ -1204,7 +1204,7 @@ The Workspace runtime role can execute SECURITY DEFINER archive/reactivation fun
 ## Supervisor branch snapshot — 2026-12-03
 
 - Independent Supervisor branch: `supervisor/phase2-independent-review-2026-12-03`.
-- Current head: `92c23c7d11d2c711b5e33f0b473466fb1ec6931a`, 39 commits ahead of G-16 Revision 3 base `909b76c209b007eadcefa82d221e426befefe265`.
+- The branch was 39 commits ahead of G-16 Revision 3 base `909b76c209b007eadcefa82d221e426befefe265` at the last full reconciliation. Read the exact current head from the GitHub branch ref; this state document deliberately avoids a self-staling head SHA.
 - Branch contains dated Supervisor review, updated Phase 2 exit criteria/gap matrix/register, G-15 and G-17 PO decision records, and a lifecycle runtime-EXECUTE containment patch with test changes.
 - Exact-head CI/status: none observed. The earlier run #709 on `91a0cd1` failed at INB-16 before follow-up test fixes; final branch is not CI-verified.
 - Register: 37 items; Markdown/JSON classification rows manually reconciled with no mismatches. Repository CI consistency check still needs exact-head execution.
