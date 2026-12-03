@@ -54,6 +54,7 @@ Run #702 does not close the actor-authorization gap. On this Supervisor branch, 
 4. WS-ISO-01 production verifier remains fail-closed. Test-only HMAC assertion and RLS draft tests passed, but PS-1..PS-8, production key/channel/freshness policy, student read scope, worker identity and manager permission vocabulary remain unresolved.
 5. G-15 Review data model is incomplete. The current reviews table has no original-activity reference, Review Series identity, method, mastery-before/after, result or duplicate-generation uniqueness. Supervisor scope decision: these are Phase 2 domain-model requirements; the Review Engine remains later work. Approved G-15 decisions must be implemented without inventing unresolved timezone, correction or vocabulary semantics.
 6. Phase 2 still has unresolved Product Owner and Platform Security dependencies, including Q-007, Q-020, OQ-CRD-2/3, OQ-SAGA-1/2, OQ-ASM-1/2, PS-1..PS-8, OQ-D/OQ-E, transfer conflict authority and PR disposition. None may be silently decided by implementation.
+7. **G-17 Progress/Risk remains HIGH/BLOCKING.** Product Owner Option A is recorded: Phase 2 stores typed, validatable, reportable and auditable Progress base facts; Phase 16 owns formulas/indicators/thresholds/Risk Engine. Current progress_snapshots.metrics opaque JSONB does not satisfy this. Mastery scale/versioning and manual Risk Assessment permission remain open; risk writes must remain disabled.
 
 ### MEDIUM
 - The machine-readable register previously had generated_at 2026-11-18, while the Markdown update date was 2026-11-28.
@@ -93,7 +94,8 @@ M-05 and M-06 remain MEDIUM, non-blocking technical debt. Migration framework WS
 5. Remediate WS-AUTHZ-RACE-01 across both plan guards before production plan writes; keep writer closed meanwhile.
 6. Complete G-16 ownership-generation proof and independent Read Fencing; resolve X-05/X-06/X-07 only through their named owners. No production G-16 writes.
 7. Implement the approved G-15 Review schema and duplicate-generation invariant; leave unresolved G-15 semantics fail-closed.
-8. Complete the remaining Product Owner/Platform Security decisions; do not infer them.
+8. Implement typed Progress base facts per approved G-17 Option A; keep risk writes and mastery interpretation fail-closed until separately approved.
+9. Complete the remaining Product Owner/Platform Security decisions; do not infer them.
 9. Reconcile stale root docs, gap matrix, PR descriptions and branch state. Do not merge PR #12/#14 or change main without explicit Product Owner instruction.
 10. Before Phase 3, make Alembic the first implementation task and prove clean upgrade, catalog equivalence and rollback.
 
