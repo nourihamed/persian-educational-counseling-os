@@ -16,7 +16,6 @@ DB="${1:?database name required}"
 KEY="${2:?workspace key required}"
 W="$(mktemp -d)"
 trap 'rm -rf "$W"' EXIT
-RUNTIME="ws_${KEY}_runtime"
 SYNTH="ws_${KEY}_synth_exec"
 
 run_case () {   # $1 = label, $2 = remaining window SQL interval, $3 = expected reversal count
@@ -63,7 +62,7 @@ SQL
   done
   if [ "$held" != "1" ]; then echo "FAIL $label blocker never took the lock"; kill "$pblock" 2>/dev/null; exit 2; fi
 
-  # The archive command starts now and blocks on the entitlement row.
+  # The archive command starts now and blocks on the entitlement row. Use only the NOLOGIN synthetic executor; runtime denial is tested separately.
   cat > "$W/arc.sql" <<SQL
 SET SESSION AUTHORIZATION $SYNTH;
 SELECT archive_student_enrollment('arc-$4','$eid',1,'b6600000-0000-0000-0000-000000000001','lock boundary');
