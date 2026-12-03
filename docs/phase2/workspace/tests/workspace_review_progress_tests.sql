@@ -1,0 +1,132 @@
+-- G-15/G-17 executable synthetic regression suite.
+-- Run after workspace_plan_items_tests.sql in the same disposable PostgreSQL 16 database.
+\set ON_ERROR_STOP on
+SET app.workspace_key = :'workspace_key';
+SELECT format('ws_%s_synth_domain_writer', :'workspace_key') AS domain_role \gset
+SELECT format('ws_%s_runtime', :'workspace_key') AS runtime_role \gset
+
+CREATE OR REPLACE FUNCTION g15_expect_error(label text, stmt text, want_state text, want_msg text DEFAULT '')
+RETURNS void LANGUAGE plpgsql AS $test$
+BEGIN
+  BEGIN
+    EXECUTE stmt;
+  EXCEPTION WHEN OTHERS THEN
+    IF SQLSTATE<>want_state THEN
+      RAISE EXCEPTION 'FAIL %: got SQLSTATE % (%), expected %',label,SQLSTATE,SQLERRM,want_state;
+    END IF;
+    IF want_msg<>'' AND position(want_msg IN SQLERRM)=0 THEN
+      RAISE EXCEPTION 'FAIL %: wrong error message %',label,SQLERRM;
+    END IF;
+    RAISE NOTICE 'PASS % (SQLSTATE %)',label,SQLSTATE;
+    RETURN;
+  END;
+  RAISE EXCEPTION 'FAIL %: statement unexpectedly succeeded',label;
+END; $test$;
+CREATE OR REPLACE FUNCTION g15_assert(label text, condition boolean)
+RETURNS void LANGUAGE plpgsql AS $test$
+BEGIN
+  IF condition IS DISTINCT FROM true THEN RAISE EXCEPTION 'FAIL %: assertion was not true',label; END IF;
+  RAISE NOTICE 'PASS %',label;
+END; $test$;
+GRANT EXECUTE ON FUNCTION g15_expect_error(text,text,text,text),g15_assert(text,boolean) TO PUBLIC;
+
+-- Configure the Workspace-local timezone explicitly; no developer default is supplied.
+UPDATE workspace_profile SET timezone_name='Asia/Tehran' WHERE singleton=true;
+
+-- G-15: multiple independently-started series for one original Activity; offsets are captured per series.
+SET SESSION AUTHORIZATION :"domain_role";
+SELECT start_review_series('d9100000-0000-0000-0000-000000000001',
+  'a4400000-0000-0000-0000-000000000001',ARRAY[7,1,3],'g15-series-key-1') AS series_one \gset
+SELECT g15_assert('G15-01 series creation returns an identity',
+  :'series_one'::uuid='d9100000-0000-0000-0000-000000000001'::uuid);
+SELECT g15_assert('G15-02 same-key/same-payload Series retry returns original identity',
+  start_review_series('d9100000-0000-0000-0000-000000000099',
+    'a4400000-0000-0000-0000-000000000001',ARRAY[1,3,7],'g15-series-key-1')=:'series_one'::uuid);
+SELECT g15_expect_error('G15-03 same Series idempotency key with changed offsets is refused',
+  $q$SELECT start_review_series('d9100000-0000-0000-0000-000000000099',
+    'a4400000-0000-0000-0000-000000000001',ARRAY[1,3],'g15-series-key-1')$q$,'23505','different payload');
+
+SELECT generate_review_for_offset(:'series_one'::uuid,1,'g15-review-key-1') AS review_one \gset
+SELECT generate_review_for_offset(:'series_one'::uuid,3,'g15-review-key-3') AS review_three \gset
+SELECT generate_review_for_offset(:'series_one'::uuid,7,'g15-review-key-7') AS review_seven \gset
+SELECT g15_assert('G15-04 same-key Review generation retry returns original Review',
+  generate_review_for_offset(:'series_one'::uuid,1,'g15-review-key-1')=:'review_one'::uuid);
+SELECT g15_assert('G15-05 a second idempotency key for the same cadence point returns the same Review',
+  generate_review_for_offset(:'series_one'::uuid,1,'g15-review-key-1-alias')=:'review_one'::uuid);
+SELECT g15_expect_error('G15-06 a Review generation key reused for another offset is refused',
+  $q$SELECT generate_review_for_offset('d9100000-0000-0000-0000-000000000001',3,'g15-review-key-1')$q$,
+  '23505','different payload');
+SELECT g15_expect_error('G15-07 an offset not configured on the Series is refused',
+  $q$SELECT generate_review_for_offset('d9100000-0000-0000-0000-000000000001',2,'g15-review-key-2')$q$,
+  '23514','not configured');
+
+-- G-15: timezone changes apply to new series only; previously generated local-date history is retained.
+RESET SESSION AUTHORIZATION;
+UPDATE workspace_profile SET timezone_name='UTC' WHERE singleton=true;
+SET SESSION AUTHORIZATION :"domain_role";
+SELECT start_review_series('d9100000-0000-0000-0000-000000000002',
+  'a4400000-0000-0000-0000-000000000001',ARRAY[1,3],'g15-series-key-2') AS series_two \gset
+SELECT generate_review_for_offset(:'series_two'::uuid,1,'g15-review-key-2-1') AS review_two_one \gset
+SELECT g15_assert('G15-08 multiple independent Series may reference the same Activity',
+  (SELECT count(*)=2 FROM review_series WHERE original_activity_id='a4400000-0000-0000-0000-000000000001'));
+SELECT g15_assert('G15-09 first Series retains its original timezone after Workspace timezone change',
+  (SELECT timezone_name='Asia/Tehran' FROM review_series WHERE review_series_id=:'series_one'::uuid));
+SELECT g15_assert('G15-10 new Series uses the then-current Workspace timezone',
+  (SELECT timezone_name='UTC' FROM review_series WHERE review_series_id=:'series_two'::uuid));
+SELECT g15_assert('G15-11 calendar-day offsets are anchored to each Series local start date',
+  (SELECT count(*)=3 FROM reviews r JOIN review_series s USING(review_series_id)
+    WHERE r.review_series_id=:'series_one'::uuid
+      AND r.scheduled_local_date=s.start_local_date+r.cadence_offset_days
+      AND r.scheduled_at IS NULL AND r.timezone_name='Asia/Tehran'));
+SELECT g15_assert('G15-12 same Activity may have distinct independent Review identities across Series',
+  (:'review_one'::uuid IS DISTINCT FROM :'review_two_one'::uuid));
+SELECT g15_assert('G15-13 duplicate generation created one Review per series offset',
+  (SELECT count(*)=3 FROM reviews WHERE review_series_id=:'series_one'::uuid)
+  AND (SELECT count(*)=4 FROM review_generation_commands WHERE review_series_id=:'series_one'::uuid));
+SELECT g15_expect_error('G15-14 generated Review history cannot be rewritten while correction semantics are open',
+  format('UPDATE reviews SET result=''mastered'' WHERE review_id=%L', :'review_one'::uuid),
+  '23514','immutable');
+SELECT g15_expect_error('G15-15 Review Series history cannot be edited',
+  $q$UPDATE review_series SET cadence_offsets=ARRAY[1,2,3] WHERE review_series_id='d9100000-0000-0000-0000-000000000001'$q$,
+  '23514','append-only');
+RESET SESSION AUTHORIZATION;
+UPDATE workspace_profile SET timezone_name='Asia/Tehran' WHERE singleton=true;
+
+-- G-17: typed Progress projection uses authoritative source rows, not opaque metrics JSON.
+INSERT INTO study_sessions(study_session_id,student_id,activity_id,started_at,ended_at,planned_minutes,actual_minutes,outcome)
+VALUES
+ ('d9200000-0000-0000-0000-000000000001','e4000000-0000-0000-0000-000000000001',
+  'a4400000-0000-0000-0000-000000000001',clock_timestamp()-interval '30 minutes',clock_timestamp(),30,27,'completed'),
+ ('d9200000-0000-0000-0000-000000000002','e4000000-0000-0000-0000-000000000002',
+  NULL,clock_timestamp()-interval '20 minutes',clock_timestamp(),20,18,'partial');
+
+SET SESSION AUTHORIZATION :"runtime_role";
+SELECT test_establish('counselor','b4000000-0000-0000-0000-00000000000a');
+SELECT g15_assert('G17-01 Progress view returns the assigned student source fact only',
+  (SELECT count(*)=1 FROM progress_base_facts
+    WHERE study_session_id IN ('d9200000-0000-0000-0000-000000000001','d9200000-0000-0000-0000-000000000002'))
+  AND EXISTS (SELECT 1 FROM progress_base_facts
+    WHERE study_session_id='d9200000-0000-0000-0000-000000000001' AND duration_minutes=27
+      AND execution_status='completed'));
+SELECT g15_expect_error('G17-02 application runtime cannot create a Review Series',
+  $q$SELECT start_review_series(gen_random_uuid(),'a4400000-0000-0000-0000-000000000001',ARRAY[1,3,7],'runtime-series')$q$,
+  '42501');
+SELECT g15_expect_error('G17-03 runtime cannot write legacy opaque Progress snapshots',
+  $q$INSERT INTO progress_snapshots(progress_snapshot_id,student_id,snapshot_date,metrics)
+     VALUES(gen_random_uuid(),'e4000000-0000-0000-0000-000000000001',current_date,'{"opaque":true}'::jsonb)$q$,
+  '42501');
+SELECT g15_expect_error('G17-04 runtime cannot write Risk Assessments before the policy decision',
+  $q$INSERT INTO risk_assessments(risk_assessment_id,student_id,risk_level,engine_version,input_snapshot,explanation)
+     VALUES(gen_random_uuid(),'e4000000-0000-0000-0000-000000000001','high','unapproved','{}','not allowed')$q$,
+  '42501');
+RESET SESSION AUTHORIZATION;
+
+-- The synthetic domain identity can test the projection but has no application login path.
+SET SESSION AUTHORIZATION :"domain_role";
+SELECT g15_assert('G17-05 typed Progress view exposes structured source fields, not metrics JSON',
+  EXISTS (SELECT 1 FROM progress_base_facts
+    WHERE study_session_id='d9200000-0000-0000-0000-000000000001'
+      AND duration_minutes=27 AND effective_at IS NOT NULL AND recorded_at IS NOT NULL));
+RESET SESSION AUTHORIZATION;
+
+DO $done$ BEGIN RAISE NOTICE '=== G-15 / G-17 DOMAIN TESTS COMPLETED (synthetic only) ==='; END $done$;
