@@ -104,13 +104,14 @@ VALUES
 SET SESSION AUTHORIZATION :"runtime_role";
 BEGIN;
 SELECT test_establish('counselor','b4000000-0000-0000-0000-00000000000a');
-SELECT current_principal_membership() AS debug_principal,
-       counselor_may_access_student('b4000000-0000-0000-0000-00000000000a','e4000000-0000-0000-0000-000000000001') AS debug_can_access,
-       (SELECT count(*) FROM study_sessions WHERE study_session_id IN
-         ('d9200000-0000-0000-0000-000000000001','d9200000-0000-0000-0000-000000000002')) AS debug_visible_sessions,
-       (SELECT count(*) FROM progress_base_facts WHERE study_session_id IN
-         ('d9200000-0000-0000-0000-000000000001','d9200000-0000-0000-0000-000000000002')) AS debug_visible_facts;
-SELECT g15_assert('G17-01 Progress view returns the assigned student source fact only',
+SELECT g15_assert('G17-01a verified principal is the expected counselor',
+  current_principal_membership()='b4000000-0000-0000-0000-00000000000a'::uuid);
+SELECT g15_assert('G17-01b counselor principal is assigned to the source student',
+  counselor_may_access_student('b4000000-0000-0000-0000-00000000000a','e4000000-0000-0000-0000-000000000001'));
+SELECT g15_assert('G17-01c source-table RLS hides the unassigned student session',
+  (SELECT count(*)=1 FROM study_sessions WHERE study_session_id IN
+    ('d9200000-0000-0000-0000-000000000001','d9200000-0000-0000-0000-000000000002')));
+SELECT g15_assert('G17-01d Progress view returns the assigned student source fact only',
   (SELECT count(*)=1 FROM progress_base_facts
     WHERE study_session_id IN ('d9200000-0000-0000-0000-000000000001','d9200000-0000-0000-0000-000000000002'))
   AND EXISTS (SELECT 1 FROM progress_base_facts
