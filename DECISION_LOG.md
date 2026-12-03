@@ -708,3 +708,20 @@ The explicit G-15 Product Owner decisions confirmed in prior project conversatio
 - Store `mastery_before` and `mastery_after` separately; each may be null if not assessed; no inference between them.
 
 The Review Series/Review data model and duplicate-generation invariant are Phase 2 requirements. The Review Engine is not authorized by this decision. Execution-status vocabulary/authority, offset configuration, midnight/DST semantics, corrections/history and mastery scale remain open. No formulas are approved. D-014 synthetic-only remains in force.
+
+
+---
+
+## 2026-12-03 — Product Owner decision: G-17 Progress/Risk phase boundary
+
+The Product Owner's explicit approval of Option A on 2026-11-22 is recorded in
+`docs/phase2/PO_DECISION_G17_PROGRESS_RISK_BOUNDARY_2026-12-03.md`.
+
+- Phase 2 stores structured, validatable, reportable and auditable Progress base facts.
+- Phase 16 owns composite indicators, analysis formulas, weighting, thresholds and the Risk Engine.
+- Raw facts and computed results remain distinct.
+- No formula, weighting, educational scale or threshold is finalized by this decision.
+- Mastery scale/range/versioning remain open.
+- Whether manual counselor Risk Assessments may be stored before Phase 16 remains open; risk writes stay fail-closed until decided.
+
+This is a phase-boundary decision only. It does not authorize risk writes, Phase 3, production deployment or real student data. D-014 synthetic-only remains in force.
