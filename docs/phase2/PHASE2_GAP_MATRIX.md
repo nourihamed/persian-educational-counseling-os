@@ -96,7 +96,7 @@ skipped in one of its two runs. The line is corrected to "01..16,18,19" and the 
 | 16 | PASS | WS-PLAN-01; direct published INSERT controls; exact transition-edge refusal; F-05; historical migration; status race; four PlanItem/publication lock and rollback cases |
 | 17 | PASS | Workspace schema regression |
 | 30 | PASS | Repository secret/key-shape scan, including tracked files and history |
-| 31 | PASS | Unresolved-item register consistency (34 items; 24 mandatory) |
+| 31 | PASS (historical run #702) | Unresolved-item register consistency on PR #14 head (34 items at that run; 24 mandatory). The Supervisor branch now has 36 items and requires a fresh exact-head check. |
 
 The publication race suite reported all four concurrency/rollback cases PASS:
 - item-first commit → publisher waits, sees item and publishes;
@@ -132,3 +132,15 @@ This is evidence for the synthetic draft schema and tests only. It is **not** pr
 5. **G-32 PR integration**: PR #8–#11 disposition and stacked PR #12/#14 sequence remain Product Owner-controlled; no merge performed.
 6. **G-30**: root ARCHITECTURE/DATABASE/API/ROADMAP reconciliation remains open. **G-33** approval-evidence wording is reconciled; underlying legal/authority binding remains open under Q-007.
 7. **G-26 migration framework**: DDL remains a draft, not a production migration; migration strategy and rollback/forward-compatibility evidence remain required before implementation deployment.
+
+
+## 5. Supervisor reconciliation — 2026-12-03
+
+- Register now contains 36 items (24 mandatory items in the repository consistency check). Machine-readable and Markdown register revisions are aligned in the Supervisor review branch; exact-head CI still needs to re-run.
+- **CRITICAL / BLOCKING — WS-LIFECYCLE-ACTOR-01:** runtime is granted EXECUTE on SECURITY DEFINER archive/reactivation functions that accept caller-supplied actor membership IDs without verified-principal equality or responsible-counselor scope. Immediate runtime containment and full remediation are required.
+- **HIGH / BLOCKING — WS-REV-01:** Supervisor classified the approved G-15 Review Series/Review data model and duplicate-generation invariant as Phase 2 domain-model requirements. The Review Engine remains later work; open G-15 semantics remain undecided.
+- **WS-MIG-01:** Supervisor classified Alembic as the mandatory first Phase 3 entry task, not a Phase 2 exit deliverable. No runtime schema deployment is allowed before clean migration/catalog/rollback evidence.
+- **WS-AUTHZ-RACE-01:** containment only while PlanItem/status-event writes remain NOLOGIN synthetic-only; lock-then-evaluate remediation is mandatory before production plan writes.
+- **G-16:** Revision 3 remains NOT APPROVED. Ownership-generation proof, independent Read Fencing, LE-1/LE-2/LE-3 lock-order remediation, X-05/X-06/X-07 and other open design details remain.
+- **CI:** PR #14 head bcb2019383f662ef871ccf124584d37f6946cdc4 passed Actions run 45033036753 (#702). The six reviewed SQL file blobs match the G-16 branch. The run did not test the new actor-impersonation cases. G-16 head 909b76c209b007eadcefa82d221e426befefe265 has no run/status.
+- **Gate remains NOT READY; Phase 3 NOT AUTHORIZED; D-014 synthetic-only.**
