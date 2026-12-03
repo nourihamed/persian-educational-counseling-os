@@ -25,7 +25,7 @@ INSERT INTO membership_roles(membership_id,role_key) VALUES ('$MEM','counselor')
 INSERT INTO students(student_id,platform_student_id,display_name,grade_key,lifecycle_state)
 VALUES ('$STU',gen_random_uuid(),'Authorization race student','grade_10','active');
 INSERT INTO enrollments(enrollment_id,student_id,ownership_generation,state)
-VALUES ('$ENR','$STU',1,'active');
+VALUES ('$ENR','$STU',1,'requested');
 INSERT INTO counselor_assignments(assignment_id,enrollment_id,counselor_membership_id,is_responsible,state,accepted_at)
 VALUES ('$ASN','$ENR','$MEM',true,'active',clock_timestamp());
 INSERT INTO subjects(subject_id,subject_key,title,grade_key,source_kind,status)
