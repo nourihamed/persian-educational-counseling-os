@@ -6,6 +6,7 @@ on:
       - docs/product-owner-decisions-consolidation-2026-11-07
       - supervisor/phase2-h01-h04-remediation-2026-11-22
       - supervisor/phase2-independent-review-2026-12-03 # exact-branch Supervisor regression verification
+      - implementation/phase2-supervisor-remediation-2026-12-04 # independent implementation branch and regression suite
   pull_request:
     branches: [main]
     paths:
@@ -245,9 +246,11 @@ jobs:
               psql -X -v ON_ERROR_STOP=1 -d "$1" -f $W/$f.sql
             done
             psql -X -v ON_ERROR_STOP=1 -v workspace_key=$K -d "$1" -f $W/workspace_roles_setup_draft.sql
+            psql -X -v ON_ERROR_STOP=1 -v workspace_key=$K -d "$1" -f $W/workspace_review_progress_draft.sql
           }
           load workspace_plan_items_test
           psql -X -v ON_ERROR_STOP=1 -v workspace_key=$K -d workspace_plan_items_test -f $W/tests/workspace_plan_items_tests.sql
+          psql -X -v ON_ERROR_STOP=1 -v workspace_key=$K -d workspace_plan_items_test -f $W/tests/workspace_review_progress_tests.sql
           # F-05: adversarial role membership, SET ROLE, grant/alter/replace attempts, against the same database
           psql -X -v ON_ERROR_STOP=1 -v workspace_key=$K -d workspace_plan_items_test -f $W/tests/workspace_plan_identity_membership_tests.sql
           # The race needs its own database: it adds a scratch signal table and its fixtures.
