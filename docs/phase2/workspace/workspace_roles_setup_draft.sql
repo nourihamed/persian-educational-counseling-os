@@ -540,7 +540,7 @@ BEGIN
                  'membership_roles, students, topics, subtopics, activities, exams, reviews, assignments TO %I', wr);
 
   -- G-15/G-17 domain writer: a separate NOLOGIN synthetic identity, never an application role.
-  EXECUTE format('GRANT SELECT ON TABLE workspace_profile, activities, reviews, review_series, '
+  EXECUTE format('GRANT SELECT ON TABLE workspace_profile, students, activities, reviews, review_series, '
                  'review_generation_commands, study_sessions, test_attempts, test_definitions, exams, exam_results, '
                  'classes, class_sessions, class_session_participants, topics, chapters, subjects TO %I', dw);
   EXECUTE format('GRANT INSERT ON TABLE review_series, reviews, review_generation_commands TO %I', dw);
