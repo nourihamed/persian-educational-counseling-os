@@ -1319,7 +1319,6 @@ CREATE TABLE review_generation_commands (
   created_at timestamptz NOT NULL DEFAULT clock_timestamp(),
   created_by_db_role name NOT NULL,
   UNIQUE (review_series_id, idempotency_key),
-  UNIQUE (review_series_id, cadence_offset_days),
   FOREIGN KEY (review_series_id, student_id) REFERENCES review_series(review_series_id, student_id),
   FOREIGN KEY (review_id, student_id) REFERENCES reviews(review_id, student_id),
   FOREIGN KEY (review_series_id, cadence_offset_days)
