@@ -256,6 +256,9 @@ jobs:
           # The race needs its own database: it adds a scratch signal table and its fixtures.
           load workspace_plan_items_race
           bash $W/tests/workspace_plan_item_status_race.sh workspace_plan_items_race $K
+          # WS-AUTHZ-RACE-01: assignment, role and membership revocation must serialize with PlanItem writes.
+          load workspace_plan_authority_race
+          bash $W/tests/workspace_plan_authority_race.sh workspace_plan_authority_race $K
           # H-03: explicit two-session race for item-first and publisher-first lock orders.
           load workspace_plan_publish_race
           bash $W/tests/workspace_plan_publish_item_race.sh workspace_plan_publish_race $K
