@@ -317,11 +317,12 @@ jobs:
           psql -X -v ON_ERROR_STOP=1 -d workspace_activation_test -f docs/phase2/workspace/workspace_activation_transactions.sql
           psql -X -v ON_ERROR_STOP=1 -d workspace_activation_test -f docs/phase2/workspace/tests/workspace_activation_tests.sql
 
-      - name: Test concurrent activation and credit serialization
+      - name: Test concurrent activation, archive and lifecycle lock ordering
         run: |
           createdb workspace_activation_race
           psql -X -v ON_ERROR_STOP=1 -d workspace_activation_race -f docs/phase2/workspace/workspace_schema_draft.sql
           psql -X -v ON_ERROR_STOP=1 -d workspace_activation_race -f docs/phase2/workspace/workspace_activation_transactions.sql
+          psql -X -v ON_ERROR_STOP=1 -d workspace_activation_race -f docs/phase2/workspace/workspace_archive_transactions.sql
           bash docs/phase2/workspace/tests/workspace_activation_race.sh workspace_activation_race
 
       - name: Test competing enrollments for final active-student capacity slot
