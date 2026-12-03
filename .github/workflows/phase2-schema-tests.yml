@@ -8,7 +8,9 @@ on:
       - supervisor/phase2-independent-review-2026-12-03 # exact-branch Supervisor regression verification
       - implementation/phase2-supervisor-remediation-2026-12-04 # independent implementation branch and regression suite
   pull_request:
-    branches: [main]
+    branches:
+      - main
+      - supervisor/phase2-independent-review-2026-12-03
     paths:
       - "docs/phase2/**"
       - ".github/workflows/phase2-schema-tests.yml"
