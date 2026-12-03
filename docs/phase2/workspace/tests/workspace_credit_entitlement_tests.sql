@@ -83,6 +83,10 @@ END $t$;
 
 -- ============================ archive inside the window returns the credit ============================
 SET SESSION AUTHORIZATION :"runtime_role";
+SELECT cr_err('CRD-02a the Runtime cannot execute the archive lifecycle command',
+ $q$SELECT archive_student_enrollment('cr-arc-runtime','a7600000-0000-0000-0000-00000000000a',1,'b7500000-0000-0000-0000-000000000001','offboarding')$q$,'42501');
+RESET SESSION AUTHORIZATION;
+SET SESSION AUTHORIZATION :"synth_role";
 SELECT archive_student_enrollment('cr-arc-a','a7600000-0000-0000-0000-00000000000a',1,'b7500000-0000-0000-0000-000000000001','offboarding');
 RESET SESSION AUTHORIZATION;
 DO $t$ DECLARE e public.student_entitlements%ROWTYPE; b record; BEGIN
@@ -114,6 +118,10 @@ END $t$;
 
 -- ============================ free reactivation inside the original period ============================
 SET SESSION AUTHORIZATION :"runtime_role";
+SELECT cr_err('CRD-07x the Runtime cannot execute the reactivation lifecycle command',
+ $q$SELECT reactivate_student_enrollment('cr-react-runtime','e7500000-0000-0000-0000-00000000000a','a7600000-0000-0000-0000-0000000000a1',1,'b7500000-0000-0000-0000-000000000001','b7500000-0000-0000-0000-000000000001')$q$,'42501');
+RESET SESSION AUTHORIZATION;
+SET SESSION AUTHORIZATION :"synth_role";
 -- H-06: an active membership is not a counselor, and a suspended counselor is not available.
 SELECT cr_err('CRD-07a an active member who does not hold the counselor role cannot be appointed responsible',
  $q$SELECT reactivate_student_enrollment('cr-react-noncounselor','e7500000-0000-0000-0000-00000000000a','a7600000-0000-0000-0000-0000000000a1',1,'b7500000-0000-0000-0000-000000000001','b7500000-0000-0000-0000-000000000002')$q$,'42501','does not hold the counselor role');
@@ -127,7 +135,7 @@ DO $t$ BEGIN
   END IF;
   RAISE NOTICE 'PASS CRD-07c neither refused appointment created an enrollment or a command row';
 END $t$;
-SET SESSION AUTHORIZATION :"runtime_role";
+SET SESSION AUTHORIZATION :"synth_role";
 SELECT reactivate_student_enrollment('cr-react-a','e7500000-0000-0000-0000-00000000000a','a7600000-0000-0000-0000-0000000000aa',1,'b7500000-0000-0000-0000-000000000001','b7500000-0000-0000-0000-000000000001');
 RESET SESSION AUTHORIZATION;
 DO $t$ DECLARE e public.student_entitlements%ROWTYPE; b record; BEGIN
@@ -149,7 +157,7 @@ DO $t$ DECLARE p timestamptz; BEGIN
   IF p > now()+interval '30 days' THEN RAISE EXCEPTION 'FAIL CRD-09: entitlement period was extended to %',p; END IF;
   RAISE NOTICE 'PASS CRD-09 archive and reactivation did not restart or extend the original entitlement period';
 END $t$;
-SET SESSION AUTHORIZATION :"runtime_role";
+SET SESSION AUTHORIZATION :"synth_role";
 DO $t$ DECLARE r uuid; BEGIN
   r := reactivate_student_enrollment('cr-react-a','e7500000-0000-0000-0000-00000000000a','a7600000-0000-0000-0000-0000000000aa',1,'b7500000-0000-0000-0000-000000000001','b7500000-0000-0000-0000-000000000001');
   IF r<>'a7600000-0000-0000-0000-0000000000aa' THEN RAISE EXCEPTION 'FAIL CRD-10: %',r; END IF;
@@ -171,7 +179,7 @@ DO $t$ BEGIN
 END $t$;
 
 -- ============================ second archive does not compensate twice ============================
-SET SESSION AUTHORIZATION :"runtime_role";
+SET SESSION AUTHORIZATION :"synth_role";
 SELECT archive_student_enrollment('cr-arc-a2','a7600000-0000-0000-0000-0000000000aa',1,'b7500000-0000-0000-0000-000000000001','offboarding again');
 RESET SESSION AUTHORIZATION;
 DO $t$ DECLARE e public.student_entitlements%ROWTYPE; BEGIN
@@ -204,7 +212,7 @@ RESET SESSION AUTHORIZATION;
 -- is <= (inclusive), which these two cases bracket and the file header documents.
 SELECT cr_backdate('e7500000-0000-0000-0000-00000000000b', now()-interval '168 hours'+interval '1 second', now()+interval '30 days');
 SELECT cr_backdate('e7500000-0000-0000-0000-00000000000c', now()-interval '168 hours 1 second', now()+interval '30 days');
-SET SESSION AUTHORIZATION :"runtime_role";
+SET SESSION AUTHORIZATION :"synth_role";
 SELECT archive_student_enrollment('cr-arc-b','a7600000-0000-0000-0000-00000000000b',1,'b7500000-0000-0000-0000-000000000001','boundary');
 SELECT archive_student_enrollment('cr-arc-c','a7600000-0000-0000-0000-00000000000c',1,'b7500000-0000-0000-0000-000000000001','past boundary');
 RESET SESSION AUTHORIZATION;
@@ -221,13 +229,13 @@ DO $t$ DECLARE b public.student_entitlements%ROWTYPE; c public.student_entitleme
 END $t$;
 
 -- ============================ reactivation outside the entitlement ============================
-SET SESSION AUTHORIZATION :"runtime_role";
+SET SESSION AUTHORIZATION :"synth_role";
 SELECT cr_err('CRD-16 reactivation without a reserved entitlement requires a new credit debit',
  $q$SELECT reactivate_student_enrollment('cr-react-c','e7500000-0000-0000-0000-00000000000c','a7600000-0000-0000-0000-0000000000cc',1,'b7500000-0000-0000-0000-000000000001','b7500000-0000-0000-0000-000000000001')$q$,'23514','requires a new credit debit');
 RESET SESSION AUTHORIZATION;
 -- B's reserved credit outlives its own period.
 SELECT cr_backdate('e7500000-0000-0000-0000-00000000000b', now()-interval '200 hours', now()-interval '1 hour');
-SET SESSION AUTHORIZATION :"runtime_role";
+SET SESSION AUTHORIZATION :"synth_role";
 SELECT cr_err('CRD-17 reactivation after the original entitlement period ended is refused',
  $q$SELECT reactivate_student_enrollment('cr-react-b','e7500000-0000-0000-0000-00000000000b','a7600000-0000-0000-0000-0000000000bb',1,'b7500000-0000-0000-0000-000000000001','b7500000-0000-0000-0000-000000000001')$q$,'23514','entitlement period ended');
 RESET SESSION AUTHORIZATION;
@@ -240,11 +248,11 @@ DO $t$ BEGIN
 END $t$;
 
 -- ============================ rollback on partial failure ============================
-SET SESSION AUTHORIZATION :"runtime_role";
+SET SESSION AUTHORIZATION :"synth_role";
 SELECT archive_student_enrollment('cr-arc-e','a7600000-0000-0000-0000-00000000000e',1,'b7500000-0000-0000-0000-000000000001','rollback fixture');
 RESET SESSION AUTHORIZATION;
 UPDATE workspace_capacity_counters SET max_value=current_value WHERE dimension_key='active_students';
-SET SESSION AUTHORIZATION :"runtime_role";
+SET SESSION AUTHORIZATION :"synth_role";
 SELECT cr_err('CRD-19 reactivation that cannot reserve capacity fails',
  $q$SELECT reactivate_student_enrollment('cr-react-e','e7500000-0000-0000-0000-00000000000e','a7600000-0000-0000-0000-0000000000ee',1,'b7500000-0000-0000-0000-000000000001','b7500000-0000-0000-0000-000000000001')$q$,'23514');
 RESET SESSION AUTHORIZATION;
