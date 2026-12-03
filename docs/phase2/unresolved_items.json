@@ -2,7 +2,7 @@
   "schema_version": 1,
   "generated_for": "Phase 2 — Database & Domain Model, Independent-Supervisor-Governed Implementation",
   "generated_at": "2026-12-03",
-  "generated_by": "Supervisor reconciliation — original implementation-agent entries retained; new Supervisor findings and scope classifications appended 2026-12-03.",
+  "generated_by": "Supervisor reconciliation — original implementation-agent entries retained; G-15/G-17 PO decisions and Supervisor findings recorded.",
   "rules": [
     "An item is closed only by its named decision owner, never by documenting it here.",
     "The implementation agent cannot make Product Owner or Supervisor decisions; explicit owner decisions may be recorded, while implementation and independent closure evidence remain separate.",
@@ -1050,7 +1050,33 @@
         "failure": "Step 10 Workspace Saga inbox test INB-16 expected stale-generation SQLSTATE 23514 but received 42501 because the test still invoked archive under runtime after runtime EXECUTE was revoked.",
         "follow_up": "The inbox and transfer-freeze test callers were changed to the NOLOGIN synthetic identity; no exact-head run has been observed after those fixes."
       }
+    },
+    {
+      "id": "WS-PROGRESS-RISK-01",
+      "title": "G-17 typed Progress base facts and Risk write boundary",
+      "status": "PARTIALLY_DECIDED",
+      "why_unresolved": "The Product Owner approved G-17 Option A on 2026-11-22: Phase 2 stores structured, validatable, reportable and auditable Progress base facts; Phase 16 owns composite indicators, formulas, weighting, thresholds and the Risk Engine. The current schema still stores progress_snapshots.metrics as opaque JSONB and includes risk_assessments without a Product Owner decision on manual counselor risk observations. Mastery scales/ranges/versioning are also undecided. The approved boundary is recorded in PO_DECISION_G17_PROGRESS_RISK_BOUNDARY_2026-12-03.md. Typed Progress facts remain to be implemented; risk writes and mastery interpretation must remain fail-closed.",
+      "security_impact": "HIGH — opaque/untyped Progress data weakens validation, provenance, reportability and future auditability. Unapproved risk/mastery writes could silently create educational policy. No production data is authorized.",
+      "implementation_may_continue": true,
+      "continue_conditions": "Implement only typed, requirement-traceable Progress base facts and provenance. Do not implement formulas, weighting, thresholds or mastery scales. Do not enable manual or automated Risk Assessment writes until the Product Owner explicitly decides whether manual observations are permitted before Phase 16.",
+      "decision_owner": "Implementation agent for typed Progress schema and tests; Product Owner for mastery scale and manual Risk Assessment write permission; Supervisor for phase-gate review.",
+      "options": [
+        "A. Accepted by Product Owner: Phase 2 persists structured, validatable, reportable and auditable Progress base facts; Phase 16 owns composite indicators, formulas, thresholds and Risk Engine.",
+        "B. Defer all Progress and Risk storage until Phase 16. Rejected by the Product Owner.",
+        "C. Implement formulas, weighting and the Risk Engine in Phase 2. Not approved and outside the accepted boundary."
+      ],
+      "recommended_option": "A — explicitly approved by Product Owner",
+      "rationale": "Durable Progress facts and their provenance must be retained in Phase 2 so future analysis can be reconstructed without losing source history. Derived intelligence belongs to Phase 16. The boundary avoids both an opaque data contract and premature educational policy.",
+      "item_class": [
+        "IMPLEMENTATION_DEFECT",
+        "PRODUCT_OWNER_DECISION"
+      ],
+      "code_can_resolve": "partly",
+      "code_resolution_note": "The implementation agent can replace opaque authoritative Progress JSONB with typed relational facts and tests. Mastery scales and manual Risk Assessment write permission remain Product Owner decisions; risk writes must remain disabled until decided.",
+      "recommended_gate_impact": "BLOCKING",
+      "closure_evidence": "Typed Progress base-fact schema mapped to approved requirements/source domains; Workspace/student ownership and typed source FKs; validation/indexes/audit; raw/derived separation; negative tests for cross-tenant/source mismatch and unapproved formula/risk writes. Manual risk-observation policy and mastery scale are explicitly decided or left fail-closed.",
+      "supervisor_decision": "The Phase 2/Phase 16 boundary (Option A) was approved by the Product Owner on 2026-11-22. No mastery scale or manual Risk Assessment write permission is inferred; no risk write path until separately approved."
     }
   ],
-  "supervisor_update_note": "Added WS-LIFECYCLE-ACTOR-01; recorded Supervisor scope decisions for WS-REV-01 (Phase 2 blocker) and WS-MIG-01 (Phase 3 entry gate); confirmed WS-AUTHZ-RACE-01 containment. No Product Owner or Platform Security decisions were invented. Immediate runtime lifecycle EXECUTE containment implemented in the Supervisor branch; CI run #709 failed at INB-16 before follow-up test fixes; final containment commit has no verified run."
+  "supervisor_update_note": "Added WS-LIFECYCLE-ACTOR-01; recorded Supervisor scope decisions for WS-REV-01 (Phase 2 blocker) and WS-MIG-01 (Phase 3 entry gate); confirmed WS-AUTHZ-RACE-01 containment. No Product Owner or Platform Security decisions were invented. Immediate runtime lifecycle EXECUTE containment implemented in the Supervisor branch; CI run #709 failed at INB-16 before follow-up test fixes; final containment commit has no verified run. Added WS-PROGRESS-RISK-01: G-17 Option A is PO-approved; typed Progress implementation remains blocking; mastery scale and manual risk observation remain open."
 }
