@@ -543,6 +543,8 @@ BEGIN
                  'review_generation_commands, study_sessions, test_attempts, test_definitions, exams, exam_results, '
                  'classes, class_sessions, class_session_participants, topics, chapters, subjects TO %I', dw);
   EXECUTE format('GRANT INSERT ON TABLE review_series, reviews, review_generation_commands TO %I', dw);
+  -- FOR UPDATE serializes concurrent generation within a series; the table trigger rejects any UPDATE.
+  EXECUTE format('GRANT UPDATE(review_series_id) ON TABLE review_series TO %I', dw);
   EXECUTE format('REVOKE ALL ON TABLE review_series, review_generation_commands FROM PUBLIC,%I,%I,%I', rt,
                  'ws_'||k0||'_worker','ws_'||k0||'_exporter');
 
