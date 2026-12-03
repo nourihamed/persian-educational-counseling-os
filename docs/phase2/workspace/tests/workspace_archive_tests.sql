@@ -21,6 +21,34 @@ BEGIN
   RAISE EXCEPTION 'FAIL %: statement unexpectedly succeeded',label;
 END; $t$;
 
+-- Catalog-level containment: the shared runtime and other application roles cannot reach either
+-- lifecycle SECURITY DEFINER command; only the dedicated NOLOGIN synthetic identity can.
+DO $t$
+DECLARE
+  rt text := 'ws_'||current_setting('app.workspace_key')||'_runtime';
+  wk text := 'ws_'||current_setting('app.workspace_key')||'_worker';
+  ex text := 'ws_'||current_setting('app.workspace_key')||'_exporter';
+  sy text := 'ws_'||current_setting('app.workspace_key')||'_synth_exec';
+  arc regprocedure := 'archive_student_enrollment(text,uuid,bigint,uuid,text)'::regprocedure;
+  rea regprocedure := 'reactivate_student_enrollment(text,uuid,uuid,bigint,uuid,uuid)'::regprocedure;
+BEGIN
+  IF (SELECT rolcanlogin FROM pg_roles WHERE rolname=sy) IS DISTINCT FROM false THEN
+    RAISE EXCEPTION 'FAIL ARC-00 synthetic lifecycle identity must be NOLOGIN';
+  END IF;
+  IF pg_has_role(rt,sy,'MEMBER') OR pg_has_role(wk,sy,'MEMBER') OR pg_has_role(ex,sy,'MEMBER') THEN
+    RAISE EXCEPTION 'FAIL ARC-00 an application role can assume the synthetic lifecycle identity';
+  END IF;
+  IF has_function_privilege(rt,arc,'EXECUTE') OR has_function_privilege(rt,rea,'EXECUTE')
+     OR has_function_privilege(wk,arc,'EXECUTE') OR has_function_privilege(wk,rea,'EXECUTE')
+     OR has_function_privilege(ex,arc,'EXECUTE') OR has_function_privilege(ex,rea,'EXECUTE') THEN
+    RAISE EXCEPTION 'FAIL ARC-00 an application role retains lifecycle EXECUTE';
+  END IF;
+  IF NOT has_function_privilege(sy,arc,'EXECUTE') OR NOT has_function_privilege(sy,rea,'EXECUTE') THEN
+    RAISE EXCEPTION 'FAIL ARC-00 the dedicated synthetic identity lacks lifecycle EXECUTE';
+  END IF;
+  RAISE NOTICE 'PASS ARC-00 lifecycle commands are NOLOGIN-synthetic-only; runtime/worker/exporter cannot assume or execute';
+END $t$;
+
 INSERT INTO workspace_profile(singleton,workspace_id,workspace_type) VALUES(true,'a9500000-0000-0000-0000-000000000001','organization');
 INSERT INTO workspace_memberships(membership_id,platform_user_id,status) VALUES
  ('b9500000-0000-0000-0000-000000000001','c9500000-0000-0000-0000-000000000001','active'),
