@@ -1391,3 +1391,10 @@ The current independent review is recorded in [docs/phase2/SUPERVISOR_REVIEW_202
 G-16 remains Revision 3 and NOT APPROVED. Ownership-generation proof, Read Fencing, LE-1/LE-2/LE-3 lock-order remediation and WS-AUTHZ-RACE-01 remain open. The Review Series data model and duplicate-generation invariant are Phase 2 requirements. Alembic is classified as a mandatory first task / entry gate for Phase 3.
 
 GitHub evidence: PR #14 head bcb2019383f662ef871ccf124584d37f6946cdc4 passed Actions run 45033036753 (#702); the reviewed Workspace SQL blobs are identical on the G-16 branch. This does not close the new actor-authorization finding because the suite lacks impersonation and cross-counselor negative tests. G-16 head 909b76c209b007eadcefa82d221e426befefe265 has no workflow run/status. main remains unchanged; PR #12/#14 remain unmerged. D-014 synthetic-only; Phase 3 not authorized.
+
+
+## Supervisor follow-up — lifecycle containment implementation (2026-12-03)
+
+On this branch, runtime/application EXECUTE on archive_student_enrollment and reactivate_student_enrollment has been revoked; only the dedicated NOLOGIN synth_exec identity receives EXECUTE. Archive, credit, Inbox and transfer-freeze tests now use the synthetic identity for lifecycle assertions and include runtime-denial checks. A catalog-level test checks NOLOGIN and that runtime/worker/exporter cannot assume the synthetic role or execute either function.
+
+The first run after the role change, Actions #709 on 91a0cd1, failed at step 10 / INB-16 because the Inbox test still called archive as runtime. The Inbox and transfer-freeze callers were corrected afterward. No exact-head run has been observed for containment commit 116b30e6918f0d82128db813defb16ca3a7f8b8e or later documentation-only commits. **Containment is implemented but not CI-verified.** Do not merge or deploy it until exact-head PostgreSQL 16 CI is green and effective grants are independently checked. Full principal equality and object-level authorization remain open; runtime access must not be restored until those are implemented.
