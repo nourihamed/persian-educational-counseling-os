@@ -89,10 +89,14 @@ INSERT INTO reviews(review_id,student_id,topic_id,scheduled_at,cadence_days,stat
 VALUES ('f5000000-0000-0000-0000-000000000001','e1000000-0000-0000-0000-000000000001','a4000000-0000-0000-0000-000000000001',now()+interval '1 day',1,'scheduled');
 INSERT INTO daily_routines(routine_id,student_id,title,schedule_spec,timezone_name)
 VALUES ('a6000000-0000-0000-0000-000000000001','e1000000-0000-0000-0000-000000000001','Daily biology','{"minutes":20}'::jsonb,'Asia/Tehran');
-INSERT INTO progress_snapshots(progress_snapshot_id,student_id,snapshot_date,metrics)
-VALUES ('b6000000-0000-0000-0000-000000000001','e1000000-0000-0000-0000-000000000001',current_date,'{"completed":4}'::jsonb);
-INSERT INTO risk_assessments(risk_assessment_id,student_id,risk_level,engine_version,input_snapshot,explanation)
-VALUES ('c6000000-0000-0000-0000-000000000001','e1000000-0000-0000-0000-000000000001','medium','risk-v1','{"late_tasks":2}'::jsonb,'Synthetic explanation');
+SELECT ws_expect_error('WS-G17-01 opaque Progress JSON snapshot writes are disabled',
+  $q$INSERT INTO progress_snapshots(progress_snapshot_id,student_id,snapshot_date,metrics)
+     VALUES ('b6000000-0000-0000-0000-000000000001','e1000000-0000-0000-0000-000000000001',current_date,'{"completed":4}'::jsonb)$q$,
+  '42501');
+SELECT ws_expect_error('WS-G17-02 Risk Assessment writes remain disabled pending PO policy',
+  $q$INSERT INTO risk_assessments(risk_assessment_id,student_id,risk_level,engine_version,input_snapshot,explanation)
+     VALUES ('c6000000-0000-0000-0000-000000000001','e1000000-0000-0000-0000-000000000001','medium','risk-v1','{"late_tasks":2}'::jsonb,'Synthetic explanation')$q$,
+  '42501');
 INSERT INTO counselor_notes(counselor_note_id,student_id,author_membership_id,visibility,content)
 VALUES ('d6000000-0000-0000-0000-000000000001','e1000000-0000-0000-0000-000000000001','b1000000-0000-0000-0000-000000000001','private_to_author','Synthetic private note');
 INSERT INTO audit_events(audit_event_id,actor_membership_id,event_type,target_type,target_id,outcome)
