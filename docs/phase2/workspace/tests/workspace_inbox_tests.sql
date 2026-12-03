@@ -2,7 +2,8 @@
 -- fencing of later local commands. Synthetic only (D-014).
 -- Run on a FRESH DB after workspace_schema_draft.sql, workspace_activation_transactions.sql,
 -- workspace_governance_events_draft.sql, workspace_archive_transactions.sql, workspace_inbox_projection.sql
--- and workspace_roles_setup_draft.sql (-v workspace_key). The command is called as the WORKER role.
+-- and workspace_roles_setup_draft.sql (-v workspace_key). Inbox application is called as the WORKER role;
+-- lifecycle archive assertions use the dedicated NOLOGIN synthetic identity.
 --
 -- NOT covered: real delivery, dispatcher crash, network partition, staging/import of a student who has not
 -- been projected yet, and resolution of a quarantined event. Those are open or belong to later phases.
@@ -166,7 +167,7 @@ DO $t$ BEGIN
 END $t$;
 
 -- ============================ the fence actually blocks later local commands ============================
-SET SESSION AUTHORIZATION :"runtime_role";
+SET SESSION AUTHORIZATION :"synth_role";
 SELECT ib_err('INB-16 a command using the pre-transfer generation is now refused',
  $q$SELECT archive_student_enrollment('ib-arc-stale','a1c00000-0000-0000-0000-000000000001',1,'b1b00000-0000-0000-0000-000000000001','stale generation')$q$,'23514','stale local ownership generation');
 RESET SESSION AUTHORIZATION;
