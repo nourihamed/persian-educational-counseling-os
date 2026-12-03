@@ -162,15 +162,15 @@ cat >"$W/le3-a.sql" <<'SQL'
 SET application_name='le3-enrollment-holder';
 BEGIN;
 SELECT enrollment_id FROM enrollments WHERE enrollment_id='a9200000-0000-0000-0000-000000000002' FOR UPDATE;
-DO $ BEGIN
+DO $le3$ BEGIN
   FOR i IN 1..1200 LOOP
     EXIT WHEN EXISTS (SELECT 1 FROM lock_order_signal WHERE name='le3-go');
     PERFORM pg_sleep(0.05);
   END LOOP;
-END $;
+END $le3$;
 COMMIT;
 SQL
-psql -X -q -d "$DB" -f "$W/le3-a.sql" >"$W/le3-a.log" 2>&1 & pa=$!
+psql -X -v ON_ERROR_STOP=1 -q -d "$DB" -f "$W/le3-a.sql" >"$W/le3-a.log" 2>&1 & pa=$!
 wait_for_query "SELECT count(*) FROM pg_stat_activity WHERE application_name='le3-enrollment-holder' AND query LIKE '%le3-go%'" "LE-3 enrollment lock" || exit 2
 set +e
 timeout 5s psql -X -v ON_ERROR_STOP=1 -q -d "$DB" -c "SELECT public.activate_student_enrollment('le3-wrapper'::text,'a9200000-0000-0000-0000-000000000002'::uuid,'c9200000-0000-0000-0000-000000000001'::uuid,1::bigint,1::bigint,'b9100000-0000-0000-0000-000000000001'::uuid)" >"$W/le3-b.log" 2>&1
