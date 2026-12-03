@@ -15,7 +15,7 @@ The current G-16 branch head is 909b76c209b007eadcefa82d221e426befefe265 and is 
 
 PR #14's current branch head is bcb2019383f662ef871ccf124584d37f6946cdc4. GitHub Actions run 45033036753 (run #702) completed successfully on that exact SHA. Its SQL blobs for the six reviewed Workspace files are identical to the corresponding blobs on the G-16 branch. Steps 15–31 completed successfully, including WS-ISO-01, WS-PLAN-01, Workspace schema, governance, activation/credit/capacity, entitlement lifecycle, archive-under-runtime, secret scan and register consistency. This is valid synthetic PostgreSQL 16 evidence for that exact SQL tree only.
 
-The successful run does not close the newly identified actor-authorization gap: existing tests exercise archive/reactivation as the shared runtime role but do not assert caller-principal binding or responsible-counselor scope. The tests pass because those negative cases are absent.
+Run #702 does not close the actor-authorization gap. On this Supervisor branch, an immediate containment patch now removes runtime/application EXECUTE on archive/reactivation and grants only the dedicated NOLOGIN synthetic identity. Tests were moved to that identity and runtime-denial/catalog assertions were added. The first run after the patch, #709 on commit 91a0cd1, failed at step 10 / INB-16 because one Inbox test still called archive as runtime. The Inbox and transfer-freeze test callers were corrected afterward. No CI run has been observed on final containment commit 116b30e; the patch is therefore implemented but not CI-verified.
 
 **Phase 2 remains NOT READY. Phase 3 is NOT AUTHORIZED. D-014 synthetic-only remains mandatory. No merge or production use is approved.**
 
@@ -23,8 +23,10 @@ The successful run does not close the newly identified actor-authorization gap: 
 - PR #14 current SQL tree has a fresh successful Actions run on its exact head SHA.
 - CI step 15 passed the synthetic WS-ISO-01 principal/RLS suite; this is not production verifier approval.
 - CI step 16 passed the WS-PLAN-01 schema and synthetic guard suites; this does not authorize production plan writes.
-- CI step 26 passed the Student Credit entitlement lifecycle suite; step 28 passed archive/capacity tests executed under the shared runtime role.
+- CI run #702 step 26 passed the Student Credit entitlement lifecycle suite; step 28 passed archive/capacity tests under the then-current shared runtime role. This is evidence for the old grant model, not approval of it.
+- The current Supervisor branch changes archive/reactivation execution to NOLOGIN synthetic-only and adds explicit runtime-denial and catalog assertions; exact-head CI remains pending.
 - G-16 Revision 3 expanded the design and planned regression coverage to 299 IDs and explicitly retained blocked ownership/transfer cases. These are test specifications, not implemented or executed G-16 tests.
+- G-15 Product Owner decisions are now recorded in PO_DECISION_G15_REVIEW_SERIES_2026-12-03.md; the approved Review Series/Review data model and duplicate-generation invariant remain an implementation blocker.
 - Current main remains 5bb8e4ed07a7c770ecba7c506a1d2c278e36b6d6; PR #12 and PR #14 remain open, draft and unmerged.
 
 ## Findings
@@ -32,18 +34,18 @@ The successful run does not close the newly identified actor-authorization gap: 
 ### CRITICAL
 
 #### WS-LIFECYCLE-ACTOR-01 — Runtime lifecycle commands trust caller-supplied actor IDs
-- workspace_roles_setup_draft.sql grants the Workspace runtime role EXECUTE on archive_student_enrollment and reactivate_student_enrollment.
+- Before containment, workspace_roles_setup_draft.sql granted the Workspace runtime role EXECUTE on archive_student_enrollment and reactivate_student_enrollment. Both are SECURITY DEFINER functions.
 - Both functions are SECURITY DEFINER.
 - The reviewed function bodies accept p_actor_membership_id from the caller and check only that the supplied membership is active. Neither binds it to current_principal_membership().
 - Archive does not check the actor's responsible assignment or a specific manager permission. Reactivation checks the proposed counselor's role but not the actor's principal or student scope.
 - workspace_archive_tests.sql explicitly calls the archive command under SET SESSION AUTHORIZATION runtime_role. ARC-03 tests an inactive membership only. A second active counselor with no assignment to the target student exists in the fixtures, but no negative test attempts to use that membership UUID as the supplied actor.
 - The credit entitlement tests likewise call archive/reactivation as runtime.
 
-**Impact:** a runtime caller can impersonate another active membership, mutate a student lifecycle outside that actor's assignment, and attribute credit/capacity/audit events to the forged actor. This violates the approved counselor-to-student isolation model. No production service or real data is deployed, but the schema bootstrap grants this capability.
+**Impact:** the original grants allowed runtime actor impersonation and cross-counselor lifecycle mutation. This violated the approved counselor-to-student isolation model.
 
-**Required containment:** remove EXECUTE on both functions from all application-capable identities; retain only a dedicated NOLOGIN synthetic test identity until verified-principal binding and object-level authorization are implemented and independently reviewed.
+**Containment applied but unverified:** the Supervisor branch now revokes runtime/worker/exporter/PUBLIC EXECUTE and grants only the NOLOGIN synthetic identity. Tests include runtime-denial checks, synthetic-only lifecycle execution and catalog assertions that application roles cannot assume the synthetic role. CI run #709 failed at INB-16 before follow-up test callers were corrected. No exact-head run exists after the corrections.
 
-**Required full remediation:** principal equality, responsible-counselor scope, explicit manager authority only if approved, row locks and revocation-race tests. API-only validation is not sufficient.
+**Required full remediation:** principal equality, responsible-counselor scope, explicit manager authority if applicable, row locks and revocation-race tests. API-only validation is not sufficient. Runtime access must not be restored until full remediation is implemented and independently reviewed.
 
 ### HIGH
 1. G-16 ownership-generation proof and Read Fencing remain unimplemented. Revision 3 records GAP-OG-1..7 and blocks tests OWN-07, OWN-09, OWN-10 and OWN-24. A Workspace-local freeze state is not proof of current Control Plane ownership generation. Read fencing must cover direct reads, derived views, reports, exports, files/signed URLs, caches, jobs, notifications, inbox/replay and stale source/destination projections.
@@ -75,16 +77,16 @@ No API is deployed. Any future API must pass authenticated principal context, bu
 - No production keys, live credentials or real student data are authorized.
 
 ## Testing
-Actions run #702 is successful for the exact PR #14 head and the reviewed SQL blobs. It does not contain tests for forged actor IDs, cross-counselor lifecycle mutation, manager authority or principal revocation races. G-16's 299 test IDs are planned only; no G-16 runtime suite exists.
+Actions run #702 is successful for the exact PR #14 head and the reviewed SQL blobs. Run #709 on the Supervisor branch failed at step 10 / INB-16 because an Inbox stale-generation test still called archive as runtime after the new revoke. The affected Inbox and transfer-freeze test callers were corrected, but no exact-head run has been observed after those fixes. The new catalog/runtime-denial tests have therefore not been executed. G-16's 299 test IDs are planned only; no G-16 runtime suite exists.
 
 ## Documentation
-The unresolved-item register now includes the new CRITICAL finding and records Supervisor-owned scope decisions. The JSON/Markdown pair must pass the repository consistency check on the next exact-head CI run. The project-state and gap-matrix addenda must not be interpreted as approval.
+The unresolved-item register now includes the CRITICAL finding, its unverified containment status and Supervisor-owned scope decisions. G-15 Product Owner decisions are recorded in DECISION_LOG.md and a dedicated decision file. The JSON/Markdown pair passed the register consistency check in run #709, but that run used an earlier branch commit; the latest JSON/Markdown pair still needs exact-head CI. The project-state and gap-matrix addenda must not be interpreted as approval.
 
 ## Technical Debt
 M-05 and M-06 remain MEDIUM, non-blocking technical debt. Migration framework WS-MIG-01 is classified as a mandatory Phase 3 entry gate, not a Phase 2 domain-model exit item.
 
 ## Required Changes
-1. Immediately remove runtime/application EXECUTE on archive and reactivation lifecycle commands; keep only a dedicated NOLOGIN synthetic identity until the full security contract is implemented.
+1. Immediate runtime/application EXECUTE containment is implemented in the Supervisor branch; obtain green exact-head PostgreSQL 16 CI and independently inspect effective grants before treating containment as verified. Keep runtime access disabled until full principal/object authorization is implemented.
 2. Implement verified-principal equality and object-level authorization for archive/reactivation, including responsible-counselor scope and only explicitly approved manager permissions.
 3. Add membership/role/assignment locking and revocation-race tests; audit actor must equal the verified principal.
 4. Remediate LE-1, LE-2 and LE-3 and demonstrate lock-order behavior under PostgreSQL concurrency tests; define bounded deadlock retry/idempotency behavior.
