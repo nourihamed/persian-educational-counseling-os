@@ -50,6 +50,14 @@ SELECT ar_err('ARC-01 capacity is full before any archive (third activation reje
  $q$SELECT activate_student_enrollment_synthetic('ar-act-3','a9600000-0000-0000-0000-000000000003','c9600000-0000-0000-0000-000000000001',1,10,'b9500000-0000-0000-0000-000000000001','2099-01-01 00:00:00+00'::timestamptz)$q$,'23514','capacity unavailable');
 RESET SESSION AUTHORIZATION;
 SET SESSION AUTHORIZATION :"runtime_role";
+SELECT ar_err('ARC-06 runtime cannot write the archive command log directly',
+ $q$INSERT INTO archive_command_log(idempotency_key,enrollment_id,expected_generation,actor_membership_id,reason_code) VALUES ('x','a9600000-0000-0000-0000-000000000001',1,'b9500000-0000-0000-0000-000000000001','r')$q$,'42501');
+SELECT ar_err('ARC-07 runtime cannot release capacity directly',
+ $q$SELECT adjust_workspace_capacity('active_students',-1,'direct','e9500000-0000-0000-0000-000000000001','b9500000-0000-0000-0000-000000000001','x')$q$,'42501');
+SELECT ar_err('ARC-18 runtime cannot execute the archive lifecycle command',
+ $q$SELECT archive_student_enrollment('ar-runtime-block','a9600000-0000-0000-0000-000000000001',1,'b9500000-0000-0000-0000-000000000001','offboarding')$q$,'42501');
+RESET SESSION AUTHORIZATION;
+SET SESSION AUTHORIZATION :"synth_role";
 SELECT ar_err('ARC-02 stale ownership generation rejected',
  $q$SELECT archive_student_enrollment('ar-1','a9600000-0000-0000-0000-000000000001',2,'b9500000-0000-0000-0000-000000000001','offboarding')$q$,'23514','stale local ownership');
 SELECT ar_err('ARC-03 an inactive member cannot archive',
@@ -58,10 +66,6 @@ SELECT ar_err('ARC-04 an enrollment that is not active cannot be archived',
  $q$SELECT archive_student_enrollment('ar-3','a9600000-0000-0000-0000-000000000003',1,'b9500000-0000-0000-0000-000000000001','offboarding')$q$,'23514','only active');
 SELECT ar_err('ARC-05 a reason code is required',
  $q$SELECT archive_student_enrollment('ar-1','a9600000-0000-0000-0000-000000000001',1,'b9500000-0000-0000-0000-000000000001',' ')$q$,'22023');
-SELECT ar_err('ARC-06 runtime cannot write the archive command log directly',
- $q$INSERT INTO archive_command_log(idempotency_key,enrollment_id,expected_generation,actor_membership_id,reason_code) VALUES ('x','a9600000-0000-0000-0000-000000000001',1,'b9500000-0000-0000-0000-000000000001','r')$q$,'42501');
-SELECT ar_err('ARC-07 runtime cannot release capacity directly',
- $q$SELECT adjust_workspace_capacity('active_students',-1,'direct','e9500000-0000-0000-0000-000000000001','b9500000-0000-0000-0000-000000000001','x')$q$,'42501');
 SELECT archive_student_enrollment('ar-1','a9600000-0000-0000-0000-000000000001',1,'b9500000-0000-0000-0000-000000000001','offboarding');
 SELECT archive_student_enrollment('ar-1','a9600000-0000-0000-0000-000000000001',1,'b9500000-0000-0000-0000-000000000001','offboarding');  -- exact replay
 SELECT ar_err('ARC-08 same idempotency key with a different intent rejected',
