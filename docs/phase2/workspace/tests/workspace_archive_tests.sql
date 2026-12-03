@@ -1,7 +1,7 @@
 -- Workspace archive + capacity release tests. Synthetic only (D-014).
 -- Run on a FRESH DB after workspace_schema_draft.sql, workspace_activation_transactions.sql,
 -- workspace_governance_events_draft.sql, workspace_archive_transactions.sql and workspace_roles_setup_draft.sql
--- (-v workspace_key). Commands are called as the Workspace runtime role, not as superuser.
+-- (-v workspace_key). Lifecycle commands use the dedicated NOLOGIN synthetic identity; runtime-denial checks are explicit.
 \set ON_ERROR_STOP on
 SET app.workspace_key = :'workspace_key';
 SELECT 'ws_'||current_setting('app.workspace_key')||'_runtime' AS runtime_role \gset
