@@ -1,7 +1,7 @@
 # Unresolved-item register — Phase 2
 
 **Date:** 2026-11-18
-**Updated:** 2026-11-28 - added WS-AUTHZ-RACE-01 (G-16 revision 3). No other item was changed.
+**Updated:** 2026-12-03 — Supervisor added WS-LIFECYCLE-ACTOR-01, recorded the G-15 Review scope classification and the Phase 3 migration gate, and confirmed the WS-AUTHZ-RACE-01 containment decision.
 **Written by:** the implementation agent. This is **not** a Supervisor review and **not** a Product Owner decision.
 **Machine-readable twin:** `docs/phase2/unresolved_items.json` (same items, same fields; the JSON is authoritative for tooling, this file for reading).
 
@@ -55,7 +55,8 @@ One item below is marked **FACTUALLY CORRECTED** rather than open or resolved: a
 | OPS-RETENTION-SCOPE | Disposition completeness beyond the primary row | OPEN | HIGH at pilot, as incompleteness | Yes, completeness not claimed | Product Owner + operations (after OQ-D) |
 | OPS-NOTIF-DELIVERY | Delivery-time re-check of notification authority and generation | OPEN | HIGH once delivery exists | Yes, insert-time rule only | Product Owner + Platform Security |
 | REPO-HIST-CONTACTS | Contact-shaped test fixtures remain in Git history | OPEN | LOW; not credentials | Yes, each excepted by hash | Product Owner |
-| WS-AUTHZ-RACE-01 | Unlocked authorization evaluation in the plan-item guards (G-16 observation OBS-2) | OPEN | A transition can be attributed to an actor whose authority was just revoked; not reachable by any application identity today | Yes, while plan writes stay synthetic-only | Supervisor |
+| WS-AUTHZ-RACE-01 | Unlocked authorization evaluation in the plan-item guards (G-16 observation OBS-2) | OPEN | Revoked authority can be used if the plan writer is ever enabled | Yes, only while plan writes stay NOLOGIN synthetic-only | Supervisor |
+| WS-LIFECYCLE-ACTOR-01 | Runtime lifecycle SECURITY DEFINER commands trust caller-supplied actor membership IDs | OPEN | CRITICAL: actor impersonation and cross-counselor lifecycle mutation through runtime grants | Only unrelated synthetic-only work; no operational runtime use | Supervisor / Platform Security / PO |
 
 ---
 
@@ -540,16 +541,33 @@ Registered at the Supervisor's direction (G-16 revision 3, observation OBS-2). I
 
 **Sibling occurrences (decision for the Supervisor).** `reactivate_student_enrollment` reads the actor's and the proposed counselor's membership status and role without locks; `archive_student_enrollment`, `activate_student_enrollment` and `append_workspace_governance_event` read the actor's membership status without a lock.
 
-**Not decided here.** Gate impact and whether this finding becomes a closure criterion of WS-PLAN-01 are Supervisor decisions. The recommended gate impact is NON_BLOCKING_FAIL_CLOSED while the writer stays closed.
+**Supervisor decision (2026-12-03):** containment Option C applies now; the shared lock-then-evaluate remediation is mandatory before any production PlanItem/status-event write. This is separate from G-16 and does not approve the production writer.
 
-## 6. Classification of every item (2026-11-18)
+
+## 5b. CRITICAL lifecycle-command actor authorization finding (2026-12-03)
+
+### WS-LIFECYCLE-ACTOR-01 — Caller-supplied actor membership is trusted by runtime lifecycle commands
+
+**Verified code paths.** `workspace_roles_setup_draft.sql` grants the Workspace `runtime` role EXECUTE on `archive_student_enrollment` and `reactivate_student_enrollment`. Both functions are `SECURITY DEFINER`. Their current bodies accept `p_actor_membership_id` from the caller and check only that the named membership is active. Neither binds it to `current_principal_membership()`. The archive path does not check the actor's responsible assignment or a specific manager permission; the reactivation path checks the proposed counselor's role but not the actor's principal or student scope.
+
+**Test evidence and gap.** The CI test file `workspace_archive_tests.sql` explicitly runs the commands as the shared `runtime` role. ARC-03 tests an inactive membership only. The fixtures include a second active counselor membership with no assignment to the target student, but there is no negative test that tries to use that membership as the supplied actor. The credit entitlement tests likewise call archive/reactivation as `runtime`. The latest verified CI run #702 passed these tests, so the gap is not a CI failure; it is a missing security assertion.
+
+**Impact.** A runtime caller can attribute archive/reactivation, capacity and credit-ledger effects, and audit events to another active membership and can target a student outside that actor's assignment. This violates the approved counselor-to-student isolation model. No production API or real data is deployed, but the schema bootstrap grants the capability. Classification: **CRITICAL**, Phase 2 **BLOCKING**.
+
+**Supervisor decision.** Immediate containment Option A: remove EXECUTE on both functions from all application-capable identities; retain only a dedicated NOLOGIN synthetic test identity. Full production restoration requires Option B: authenticated principal equality, object-level scope checks, approved manager authority if applicable, row locks and revocation-race tests. API-only validation is rejected.
+
+**Required regression coverage.** Absent/mismatched principal; actor UUID spoofing; active counselor assigned to a different student; manager without explicit permission; assignment/role/membership revocation racing with the command; runtime/PUBLIC/worker/exporter execute denial; audit actor equals authenticated principal; lock-order/deadlock tests. Existing billing, idempotency, capacity and archive/reactivation tests must continue to pass under the dedicated synthetic identity.
+
+**Gate.** No production runtime use of these functions until containment and full remediation are independently verified. D-014 synthetic-only remains mandatory.
+
+## 6. Classification of every item (Supervisor reconciliation 2026-12-03)
 
 Requested by the Supervisor: for every item, its kind, whether code can resolve it, and what closes it. The
-recommended gate impact is the implementation agent's **recommendation** to the Supervisor, not a ruling.
+recommended gate impact is the implementation agent's **recommendation** for items owned by the Product Owner or Platform Security. Explicit `supervisor_decision` fields record the Supervisor's own scope/gate rulings; they do not resolve Product Owner or Platform Security decisions.
 `BLOCKING` items keep the Phase 2 gate closed; `NON_BLOCKING_FAIL_CLOSED` items are held by a database
 behaviour that refuses rather than guesses; `LATER_PHASE` items belong to a phase that has not started;
 `NON_BLOCKING_TECHNICAL_DEBT` items are Supervisor-defined hardening that does not block the gate.
-**Not every item is a decision only.** `code_can_resolve` is `partly` or `yes` for 13 of the 32: after the
+**Not every item is a decision only.** `code_can_resolve` is `partly` or `yes` for 19 of the 36: after the
 named decision, the remaining work is ordinary implementation with tests.
 
 | ID | Kind | Code can resolve | Recommended gate impact | Closure evidence |
@@ -581,14 +599,15 @@ named decision, the remaining work is ordinary implementation with tests.
 | TRANSFER-EXC-AUTH | PRODUCT_OWNER_DECISION | no | NON_BLOCKING_FAIL_CLOSED | A decided authority, then tests that only it can authorize and that every exception is audited. |
 | PR-8-11-DISPOSITION | PRODUCT_OWNER_DECISION | no | BLOCKING | A Product Owner instruction per PR (merge, close as superseded, or rebase) and its execution by the Product Owner. |
 | BRANCH-SYNC | PRODUCT_OWNER_DECISION | partly | NON_BLOCKING_FAIL_CLOSED | An authorized merge (or the PR #8-#11 disposition moving main) and a re-verification that the branch contains main. |
-| WS-REV-01 | IMPLEMENTATION_DEFECT | yes | UNKNOWN_UNTIL_DEFINED | Fields present; duplicate generation refused under concurrency; a REV suite with a negative control; or a recorded deferral to Phase 11. |
-| WS-MIG-01 | IMPLEMENTATION_DEFECT | yes | UNKNOWN_UNTIL_DEFINED | Migrations reproduce the draft catalog exactly (catalog diff empty) on PostgreSQL 16 in CI; one rollback tested; or a recorded deferral naming the gate. |
+| WS-REV-01 | IMPLEMENTATION_DEFECT | yes | BLOCKING | Phase 2 Review Series/Review schema with approved G-15 fields and unique series/source/scheduled-point identity; duplicate-generation concurrency and idempotency tests; no unapproved formulas. |
+| WS-MIG-01 | IMPLEMENTATION_DEFECT | yes | LATER_PHASE | Alembic is the first mandatory Phase 3 entry task; before runtime work, prove clean upgrade, catalog diff, latest-revision rollback and migration lock/rewrite safety. |
 | OPS-HOLD-AUTH | PRODUCT_OWNER_DECISION | no | NON_BLOCKING_FAIL_CLOSED | A decided authority, a grant to exactly that role, and tests that every other role is refused. |
 | OPS-DISP-AUTH | PRODUCT_OWNER_DECISION, LATER_OPERATIONAL_DEPENDENCY | no | NON_BLOCKING_FAIL_CLOSED | A decided authority matrix with requester != approver, an executor identity, and tests that self-approval is refused. |
 | OPS-RETENTION-SCOPE | LATER_OPERATIONAL_DEPENDENCY | partly | LATER_PHASE | An implemented suppression ledger, a restore drill that re-applies suppression, and a verification report per disposition. |
 | OPS-NOTIF-DELIVERY | LATER_OPERATIONAL_DEPENDENCY | yes | LATER_PHASE | A notification worker that re-checks authority and ownership generation in the delivery transaction, with tests for revocation and transfer between queueing and delivery. |
 | REPO-HIST-CONTACTS | PRODUCT_OWNER_DECISION | no | NON_BLOCKING_FAIL_CLOSED | A recorded Product Owner decision; if B, a post-rewrite scan with zero history exceptions. |
-| WS-AUTHZ-RACE-01 | IMPLEMENTATION_DEFECT, SUPERVISOR_FINDING | yes | NON_BLOCKING_FAIL_CLOSED | Both guards lock the authority rows before evaluating; a characterization test flips to a refusal; race tests pass in all four commit orders with negative controls; lock-order conformance shown; existing plan suites unchanged. |
+| WS-AUTHZ-RACE-01 | IMPLEMENTATION_DEFECT, SUPERVISOR_FINDING | yes | NON_BLOCKING_FAIL_CLOSED | Keep the NOLOGIN synthetic writer only; before production writes, both guards lock authority rows before evaluating, with characterization/race/negative-control and lock-order tests. |
+| WS-LIFECYCLE-ACTOR-01 | IMPLEMENTATION_DEFECT, SUPERVISOR_FINDING | yes | BLOCKING | Runtime/PUBLIC/worker/exporter EXECUTE removed; verified principal equals actor; object-level responsible-counselor/approved-manager authorization; revocation-safe locks; spoofing and cross-counselor negative tests; audit actor bound to principal. |
 
 ## What this register deliberately does not do
 
