@@ -123,7 +123,7 @@ COMMIT;
 SQL
 psql -X -q -d "$DB" -f "$W/le2-b.sql" >"$W/le2-b.log" 2>&1 & pb=$!
 wait_for_query "SELECT count(*) FROM pg_stat_activity WHERE application_name='le2-activation' AND wait_event_type='Lock' AND query ILIKE '%activate_student_enrollment_synthetic%'" "LE-2 activation blocked on Student" || exit 2
-probe="$(psql -X -v ON_ERROR_STOP=1 -q -d "$DB" -c "BEGIN; SELECT enrollment_id FROM enrollments WHERE enrollment_id='a9200000-0000-0000-0000-000000000002' FOR UPDATE NOWAIT; COMMIT;" >"$W/le2-probe.log" 2>&1)"
+probe="$(psql -X -v ON_ERROR_STOP=1 -q -d "$DB" -c "BEGIN; SELECT enrollment_id FROM enrollments WHERE enrollment_id='a9200000-0000-0000-0000-000000000002' FOR NO KEY UPDATE NOWAIT; COMMIT;" >"$W/le2-probe.log" 2>&1)"
 probe_exit=$?
 psql -X -q -d "$DB" -c "INSERT INTO lock_order_signal(name) VALUES('le2-go')" >/dev/null
 wait "$pa"; ea=$?; wait "$pb"; eb=$?
@@ -146,7 +146,7 @@ SQL
 psql -X -q -d "$DB" -f "$W/le1-b.sql" >"$W/le1-b.log" 2>&1 & pb=$!
 wait_for_query "SELECT count(*) FROM pg_stat_activity WHERE application_name='le1-archive' AND wait_event_type='Lock' AND query ILIKE '%archive_student_enrollment%'" "LE-1 archive blocked on Student" || exit 2
 probe_exit=0
-psql -X -v ON_ERROR_STOP=1 -q -d "$DB" -c "BEGIN; SELECT enrollment_id FROM enrollments WHERE enrollment_id='a9200000-0000-0000-0000-000000000002' FOR UPDATE NOWAIT; COMMIT;" >"$W/le1-probe.log" 2>&1 || probe_exit=$?
+psql -X -v ON_ERROR_STOP=1 -q -d "$DB" -c "BEGIN; SELECT enrollment_id FROM enrollments WHERE enrollment_id='a9200000-0000-0000-0000-000000000002' FOR NO KEY UPDATE NOWAIT; COMMIT;" >"$W/le1-probe.log" 2>&1 || probe_exit=$?
 psql -X -q -d "$DB" -c "INSERT INTO lock_order_signal(name) VALUES('le1-go')" >/dev/null
 wait "$pa"; ea=$?; wait "$pb"; eb=$?
 if [ "$probe_exit" -eq 0 ] && [ "$ea" -eq 0 ] && [ "$eb" -eq 0 ]    && [ "$(psql -X -tA -q -d "$DB" -c "SELECT state FROM enrollments WHERE enrollment_id='a9200000-0000-0000-0000-000000000002'")" = "archived" ]; then
