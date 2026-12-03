@@ -342,6 +342,7 @@ DECLARE rt text := 'ws_'||current_setting('app.workspace_key')||'_runtime';
 BEGIN
   EXECUTE format('REVOKE INSERT,UPDATE,DELETE ON TABLE reviews,review_series,review_generation_commands,progress_snapshots,risk_assessments FROM PUBLIC,%I,%I,%I',rt,wk,ex);
   EXECUTE format('GRANT SELECT ON TABLE review_series,review_generation_commands,progress_base_facts TO %I',rt);
+  EXECUTE format('GRANT SELECT ON TABLE progress_base_facts TO %I',dw);
   EXECUTE format('REVOKE ALL ON FUNCTION start_review_series(uuid,uuid,integer[],text), generate_review_for_offset(uuid,integer,text) FROM PUBLIC,%I,%I,%I',rt,wk,ex);
   EXECUTE format('GRANT EXECUTE ON FUNCTION start_review_series(uuid,uuid,integer[],text), generate_review_for_offset(uuid,integer,text) TO %I',dw);
 END $domain_grants$;
