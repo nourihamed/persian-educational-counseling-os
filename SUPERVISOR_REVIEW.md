@@ -1378,3 +1378,16 @@ Contract only; no verifier, proof schema, adapter, credential, API or tests impl
 - Local runs: see TEST_PLAN.md (author-executed; not independently reproduced).
 - Known limitations: production verifier and cryptographic policy deferred (PS-1..PS-8); revocation freshness not implemented; duplicate-key rejection must occur at ingress; CI for this commit not yet observed.
 - Independent review: PENDING. This section records no supervisor approval.
+
+
+---
+
+# SUPERVISOR REVIEW ADDENDUM — PHASE 2 RECONCILIATION (2026-12-03)
+
+The current independent review is recorded in [docs/phase2/SUPERVISOR_REVIEW_2026-12-03.md](docs/phase2/SUPERVISOR_REVIEW_2026-12-03.md).
+
+**Gate: NOT READY.** A CRITICAL lifecycle-command actor-authorization gap was found: the shared runtime role can execute SECURITY DEFINER archive/reactivation functions that trust caller-supplied actor membership IDs without binding them to a verified principal or the target student's responsible-counselor scope. Immediate containment and full remediation are required before runtime use.
+
+G-16 remains Revision 3 and NOT APPROVED. Ownership-generation proof, Read Fencing, LE-1/LE-2/LE-3 lock-order remediation and WS-AUTHZ-RACE-01 remain open. The Review Series data model and duplicate-generation invariant are Phase 2 requirements. Alembic is classified as a mandatory first task / entry gate for Phase 3.
+
+GitHub evidence: PR #14 head bcb2019383f662ef871ccf124584d37f6946cdc4 passed Actions run 45033036753 (#702); the reviewed Workspace SQL blobs are identical on the G-16 branch. This does not close the new actor-authorization finding because the suite lacks impersonation and cross-counselor negative tests. G-16 head 909b76c209b007eadcefa82d221e426befefe265 has no workflow run/status. main remains unchanged; PR #12/#14 remain unmerged. D-014 synthetic-only; Phase 3 not authorized.
