@@ -95,9 +95,9 @@ SQL
 
 # Scenario 1 — append-first: a valid event holds K1/K2/K3/K4; assignment revocation must wait.
 write_event "$ITEM1" "authz-append-a" "append-go" >"$W/append-a.sql"
-psql -X -q -d "$DB" -f "$W/append-a.sql" >"$W/append-a.log" 2>&1 & pa=$!
+psql -X -v ON_ERROR_STOP=1 -q -d "$DB" -f "$W/append-a.sql" >"$W/append-a.log" 2>&1 & pa=$!
 wait_for_query "SELECT count(*) FROM pg_stat_activity WHERE datname=current_database() AND application_name='authz-append-a' AND state='active' AND query LIKE '%append-go%'" "append-first authorization locks" || { cat "$W/append-a.log"; exit 2; }
-psql -X -q -d "$DB" -c "SET application_name='authz-append-b'; UPDATE counselor_assignments SET state='ended',ended_at=clock_timestamp() WHERE assignment_id='$ASN'" >"$W/append-b.log" 2>&1 & pb=$!
+psql -X -v ON_ERROR_STOP=1 -q -d "$DB" -c "SET application_name='authz-append-b'; UPDATE counselor_assignments SET state='ended',ended_at=clock_timestamp() WHERE assignment_id='$ASN'" >"$W/append-b.log" 2>&1 & pb=$!
 wait_for_query "SELECT count(*) FROM pg_stat_activity WHERE datname=current_database() AND application_name='authz-append-b' AND wait_event_type='Lock' AND query ILIKE '%UPDATE counselor_assignments%'" "assignment revocation blocked behind append" || { cat "$W/append-b.log"; exit 2; }
 psql -X -q -d "$DB" -c "INSERT INTO pln_authz_signal(name) VALUES('append-go')" >/dev/null
 wait "$pa"; ea=$?; wait "$pb"; eb=$?
@@ -126,10 +126,10 @@ END \$\$;
 $revoke_sql
 COMMIT;
 SQL
-  psql -X -q -d "$DB" -f "$W/$label-b.sql" >"$W/$label-b.log" 2>&1 & local pb=$!
+  psql -X -v ON_ERROR_STOP=1 -q -d "$DB" -f "$W/$label-b.sql" >"$W/$label-b.log" 2>&1 & local pb=$!
   wait_for_query "SELECT count(*) FROM pg_stat_activity WHERE datname=current_database() AND application_name='$label-b' AND state='active' AND query LIKE '%$label-go%'" "$label revoker lock" || { cat "$W/$label-b.log"; return 2; }
   write_event "$item" "$label-a" "$label-unused-go" >"$W/$label-a.sql"
-  psql -X -q -d "$DB" -f "$W/$label-a.sql" >"$W/$label-a.log" 2>&1 & local pa=$!
+  psql -X -v ON_ERROR_STOP=1 -q -d "$DB" -f "$W/$label-a.sql" >"$W/$label-a.log" 2>&1 & local pa=$!
   wait_for_query "SELECT count(*) FROM pg_stat_activity WHERE datname=current_database() AND application_name='$label-a' AND wait_event_type='Lock' AND query ILIKE '%INSERT INTO plan_item_status_events%'" "$label event blocked behind revoker" || { cat "$W/$label-a.log"; return 2; }
   psql -X -q -d "$DB" -c "INSERT INTO pln_authz_signal(name) VALUES('$label-go')" >/dev/null
   wait "$pb"; local eb=$?; wait "$pa"; local ea=$?
