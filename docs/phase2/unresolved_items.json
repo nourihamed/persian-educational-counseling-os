@@ -1,8 +1,8 @@
 {
   "schema_version": 1,
   "generated_for": "Phase 2 — Database & Domain Model, Independent-Supervisor-Governed Implementation",
-  "generated_at": "2026-11-18",
-  "generated_by": "implementation agent recording explicit Product Owner decisions; not the Supervisor",
+  "generated_at": "2026-12-03",
+  "generated_by": "Supervisor reconciliation — original implementation-agent entries retained; new Supervisor findings and scope classifications appended 2026-12-03.",
   "rules": [
     "An item is closed only by its named decision owner, never by documenting it here.",
     "The implementation agent cannot make Product Owner or Supervisor decisions; explicit owner decisions may be recorded, while implementation and independent closure evidence remain separate.",
@@ -924,47 +924,56 @@
       "id": "WS-REV-01",
       "title": "Review records lack the approved fields and duplicate-generation prevention (master prompt section 28)",
       "status": "OPEN",
-      "why_unresolved": "Found by the 2026-11-20 gap matrix (G-15). Master prompt section 28 requires each review to record its original activity, review method, mastery before and after, result and notes, and requires that duplicate review generation be prevented. The `reviews` table holds only student, optional topic, scheduled time, cadence, state and completion time. Nothing links a review to the activity it reviews, and no uniqueness rule prevents two reviews of the same thing at the same scheduled point. The table is exercised only by a fixture insert in the schema suite.",
-      "security_impact": "Data integrity, not confidentiality: duplicate or unattributable reviews would distort progress and analytics. The table is inside the transfer write barrier and the counselor boundary like every other student-scoped table.",
+      "why_unresolved": "The current reviews table stores only student_id, optional topic_id, scheduled_at, cadence_days, state and completed_at. It has no typed link to the original activity, no Review Series identity, no method, no mastery_before/mastery_after, no learning result, and no uniqueness key that prevents duplicate review generation. The Product Owner's G-15 decisions already establish multiple independent Review Series per original activity, explicit series start as cadence anchor, calendar-day offsets from the Workspace-local start date, and separate execution status versus learning result. Remaining G-15 semantic details (execution-status vocabulary/authority, offset configuration, timezone/midnight/DST, correction/history rules and mastery nullability) remain open and must not be invented.",
+      "security_impact": "HIGH — data integrity and educational-history correctness. Duplicate or unattributable review records corrupt progress history and downstream analysis.",
       "implementation_may_continue": true,
-      "continue_conditions": "No review engine exists, so nothing generates reviews today. Implementing the fields and a uniqueness rule is developer work once the scope is confirmed; the review intervals themselves (1-3-7 etc.) belong to the later Review Engine phase.",
-      "decision_owner": "Supervisor (scope classification); Product Owner only if the duplicate rule is not fully determined by section 28",
+      "continue_conditions": "Only unrelated Phase 2 work may continue. Do not expose or generate Review records until the approved G-15 domain fields and duplicate-prevention invariant are implemented. Keep unresolved G-15 semantics fail-closed; do not add mastery formulas or infer missing values.",
+      "decision_owner": "Supervisor (scope classification); implementation agent for schema/tests; Product Owner for the remaining G-15 semantic decisions.",
       "options": [
         "A. Implement in Phase 2: source-activity link (typed FK like plan items), method, mastery before/after, result, and a uniqueness rule on (source, scheduled review point), with tests.",
         "B. Record as LATER_PHASE (Phase 11 Review Engine) with the data-model requirement carried forward."
       ],
       "recommended_option": "A",
-      "rationale": "Phase 2 is the database and domain model; a uniqueness invariant that prevents duplicate generation is a schema property, cheaper to establish before any engine writes rows.",
+      "rationale": "Review is part of the core Plan → Execute → Record → Analyze → Learn → Adjust loop. Phase 2 is the database/domain-model phase; the source link, series identity, approved record fields and duplicate-generation constraint must exist before a later engine can write rows. The already-approved G-15 decisions remove the need to invent the core relationship or uniqueness boundary.",
       "item_class": [
         "IMPLEMENTATION_DEFECT"
       ],
       "code_can_resolve": "yes",
-      "code_resolution_note": "Schema and tests only, once the scope is confirmed. No product value needs inventing if the uniqueness key is (review source, scheduled review point).",
-      "recommended_gate_impact": "UNKNOWN_UNTIL_DEFINED",
-      "closure_evidence": "Fields present; duplicate generation refused under concurrency; a REV suite with a negative control; or a recorded deferral to Phase 11."
+      "code_resolution_note": "Schema and regression-test work can implement the approved G-15 fields and uniqueness/idempotency invariant. The Review Engine, generation schedule and unresolved semantics remain later work.",
+      "recommended_gate_impact": "BLOCKING",
+      "closure_evidence": "Normalized Review Series and Review schema; typed original-activity reference; method, mastery_before/mastery_after, result and notes; execution status kept separate from learning result; unique series/source/scheduled-point identity; duplicate generation refused under concurrency and idempotent retries; historical rows immutable; unresolved G-15 decisions explicitly fail-closed; no unapproved formulas.",
+      "supervisor_decision": "Option A — the Review data model and duplicate-prevention invariant are Phase 2 requirements (2026-12-03). This does not authorize the Review Engine or decide the remaining G-15 semantics.",
+      "open_semantics": [
+        "execution-status vocabulary and authority",
+        "offset list/configuration",
+        "Workspace-local date, timezone change, midnight and DST boundary behavior",
+        "correction and result-history semantics",
+        "mastery vocabulary and nullability"
+      ]
     },
     {
       "id": "WS-MIG-01",
       "title": "No migration framework: the schema exists only as draft SQL with a load order encoded in CI",
-      "status": "OPEN",
-      "why_unresolved": "Found by the 2026-11-20 gap matrix (G-26). The master prompt (section 49) requires Alembic and that every schema change be a migration. The repository has draft SQL files applied in a fixed order by the CI workflow, one synthetic historical-migration test (PLN-M01..M08), no rollback path, and no measurement of lock duration or rewrite cost.",
-      "security_impact": "Indirect: an unrepeatable migration path risks schema drift between environments, and drift can silently drop a constraint or grant that a security test relies on.",
+      "status": "DEFERRED",
+      "why_unresolved": "The current repository applies draft SQL in a fixed CI order and has no Alembic migration framework or rollback path. The Supervisor classifies migration-framework implementation as the first mandatory Phase 3 entry task, not a Phase 2 domain-model exit deliverable. This is a scope classification only; it does not permit application deployment before migrations exist.",
+      "security_impact": "HIGH before any implementation deployment because schema drift can silently remove constraints or privileges relied on by security tests; not a blocker to completing the Phase 2 domain model while the schema remains draft-only.",
       "implementation_may_continue": true,
-      "continue_conditions": "The drafts remain the reviewed source until migrations are generated from them. No production schema exists (D-014).",
-      "decision_owner": "Supervisor (whether this is a Phase 2 exit requirement or the first task of the implementation phase)",
+      "continue_conditions": "Phase 2 artifacts remain draft SQL and synthetic-only. Before any Phase 3 runtime feature, environment provisioning or deployment, Alembic must be established and the approved schema represented by ordered migrations. No application runtime or real data may be introduced before that gate.",
+      "decision_owner": "Supervisor (scope classification); implementation agent for Phase 3 migration work.",
       "options": [
         "A. Phase 2: express the drafts as ordered Alembic migrations, verified by rebuilding and diffing the catalog against the drafts, plus rollback of the most recent revision.",
         "B. Phase 3 entry gate: carry the requirement forward explicitly."
       ],
-      "recommended_option": "A",
-      "rationale": "The exit checklist asks for migration safety; without a migration path, 'clean bootstrap' and 'migration from the prior schema' are tested only for one table family.",
+      "recommended_option": "B — Phase 3 entry gate",
+      "rationale": "Alembic is an implementation/deployment mechanism, whereas Phase 2 is the approved domain model and schema contract. Requiring migration execution to close Phase 2 would conflate design exit with implementation readiness; deferring it without a hard Phase 3 entry gate would be unsafe.",
       "item_class": [
         "IMPLEMENTATION_DEFECT"
       ],
       "code_can_resolve": "yes",
-      "code_resolution_note": "Developer work; the Supervisor decides the phase.",
-      "recommended_gate_impact": "UNKNOWN_UNTIL_DEFINED",
-      "closure_evidence": "Migrations reproduce the draft catalog exactly (catalog diff empty) on PostgreSQL 16 in CI; one rollback tested; or a recorded deferral naming the gate."
+      "code_resolution_note": "Implementation work is deferred to Phase 3, but must be the first task and must precede every runtime schema change or deployment.",
+      "recommended_gate_impact": "LATER_PHASE",
+      "closure_evidence": "Before Phase 3 runtime work: Alembic baseline and ordered migrations; fresh-database upgrade; catalog diff equals the approved draft schema; tested upgrade from prior revision; downgrade/rollback of the latest revision; measured lock duration and table-rewrite assessment; CI coverage.",
+      "supervisor_decision": "Option B — mandatory Phase 3 entry gate, not a Phase 2 exit blocker (2026-12-03)."
     },
     {
       "id": "WS-AUTHZ-RACE-01",
@@ -973,7 +982,7 @@
       "why_unresolved": "guard_plan_item_status_event (BEFORE INSERT on plan_item_status_events) evaluates, for a counselor actor, counselor_is_responsible_for(NEW.actor_membership_id, NEW.student_id): an active membership, the counselor role, and an active, accepted, is_responsible assignment of the student's enrollment. It does so as a plain read, after the writer-identity, principal-binding, published-version, sequence and vocabulary checks. For a student actor it checks only current_principal_student() = NEW.student_id. guard_plan_item (item insert) evaluates counselor_may_access_student(NEW.created_by_membership_id, NEW.student_id) after taking the plan-version row FOR SHARE. None of these reads locks the students, enrollments, counselor_assignments, workspace_memberships or membership_roles rows it depends on, and the transfer write barrier's students FOR SHARE (a trigger whose name sorts last) is taken only after the predicate has been read. A suspension, termination, role revocation, assignment end, responsibility change or student archive that commits after the predicate read but before the writer commits is therefore not observed, and an event can be committed as authorized by an actor who no longer held authority at commit time. A transfer freeze is not affected: the barrier lock, held until commit, makes the freeze wait. This is separate from G-16: the G-16 K0-K7 protocol applies only to G-16 commands and changes no plan object, so G-16 does not fix this finding and must not be presented as fixing it. Sibling occurrences of the same class, outside this item unless the Supervisor expands it: reactivate_student_enrollment reads the actor's and the proposed counselor's membership status and counselor role without locks; archive_student_enrollment and activate_student_enrollment read the actor's membership status without a lock; append_workspace_governance_event reads the actor's membership status without a lock. Read at commit fb192b339ff9b53a85bc7df2202d8c923882d6f4; nothing was executed.",
       "security_impact": "A plan-item transition can be attributed to an actor whose authority had already been revoked. Not reachable by any application identity today: plan writes require the NOLOGIN synthetic writer identity, and principal verification is disabled in production (PS-1..PS-4), so exposure is limited to the synthetic harness. It becomes reachable when a production write path or caller binding exists.",
       "implementation_may_continue": true,
-      "continue_conditions": "Only while plan-item and status-event writes stay restricted to the NOLOGIN synthetic writer identity, no production role is granted a plan write path, and no document presents the G-16 protocol as a fix for this finding. Closure (option A or B) is required before any production write path to plan items is enabled; whether it becomes a closure criterion of WS-PLAN-01's runtime acceptance is a Supervisor decision and is not made here.",
+      "continue_conditions": "Continue unrelated work only while PlanItem and status-event writes remain restricted to the dedicated NOLOGIN synthetic writer; no application/runtime identity may write them. Track the six-path lock-order remediation family separately; do not describe G-16 as fixing these guards.",
       "decision_owner": "Supervisor (classification, gate impact, and whether sibling occurrences join); the implementation agent performs the remediation once it is approved",
       "options": [
         "A. Apply lock-then-evaluate (G-16 design section 8.3) inside both guards through one shared, reviewed authority-lock helper: lock the students row FOR SHARE, the counselor's assignment rows for the student FOR SHARE in primary-key order, the membership row FOR SHARE and the counselor role row FOR SHARE, then evaluate the predicate in a later statement; for a student actor lock the student row and re-read its lifecycle. Lock order: the plan-version row the item guard already locks, then students, assignments, membership, role - which matches plan-version publication's order of plan-version row then student. No change to vocabularies, transitions, the identity boundary or decisions A2, B1, C1, D1 and E1; no new privilege.",
@@ -989,7 +998,43 @@
       "code_can_resolve": "yes",
       "code_resolution_note": "Code can close it once approved: add the lock-then-evaluate step to guard_plan_item_status_event and guard_plan_item (options A or B). Nothing is implemented by the registration.",
       "recommended_gate_impact": "NON_BLOCKING_FAIL_CLOSED",
-      "closure_evidence": "Both guards acquire the authority locks in the stated order before evaluating the predicate. A characterization test first demonstrates the current defect (an event committed after a concurrent suspension, role revocation, assignment end or student archive) and then flips to a refusal after the fix. For each revoker and each of the four commit orders (append commits, append rolls back, revoker commits, revoker rolls back) the event is retained only when the append serialized first. Negative controls (remove each lock; evaluate before locking) make the named race tests fail. Lock-order conformance, with randomized interleavings against publication, freeze, archive and governance, shows no deadlock involving the plan guards. The existing plan-item test suites pass unchanged and no currently refused-as-undecided behavior becomes an accept."
+      "closure_evidence": "Both guards acquire the authority locks in the stated order before evaluating the predicate. A characterization test first demonstrates the current defect (an event committed after a concurrent suspension, role revocation, assignment end or student archive) and then flips to a refusal after the fix. For each revoker and each of the four commit orders (append commits, append rolls back, revoker commits, revoker rolls back) the event is retained only when the append serialized first. Negative controls (remove each lock; evaluate before locking) make the named race tests fail. Lock-order conformance, with randomized interleavings against publication, freeze, archive and governance, shows no deadlock involving the plan guards. The existing plan-item test suites pass unchanged and no currently refused-as-undecided behavior becomes an accept.",
+      "supervisor_decision": "Option C containment now; Option A lock-then-evaluate remediation is mandatory before any production PlanItem/status-event write (2026-12-03). The G-16 lock protocol does not remediate this separate defect.",
+      "sibling_occurrences": [
+        "guard_plan_item_status_event",
+        "guard_plan_item",
+        "reactivate_student_enrollment",
+        "archive_student_enrollment",
+        "activate_student_enrollment",
+        "append_workspace_governance_event"
+      ]
+    },
+    {
+      "id": "WS-LIFECYCLE-ACTOR-01",
+      "title": "Runtime lifecycle SECURITY DEFINER commands trust caller-supplied actor membership IDs",
+      "status": "OPEN",
+      "why_unresolved": "`workspace_roles_setup_draft.sql` grants the Workspace `runtime` role EXECUTE on `archive_student_enrollment(text,uuid,bigint,uuid,text)` and `reactivate_student_enrollment(text,uuid,uuid,bigint,uuid,uuid)`. Both functions are SECURITY DEFINER. In the reviewed function bodies, `p_actor_membership_id` is accepted from the caller and checked only for an active workspace_memberships row; neither function compares it to `current_principal_membership()` or otherwise binds it to a verified caller. `archive_student_enrollment` does not verify that the actor is the responsible counselor for the target student or an explicitly authorized manager. `reactivate_student_enrollment` validates the proposed counselor's active membership and counselor role, but does not bind the actor to the verified principal or enforce actor-to-student scope. The tests explicitly SET SESSION AUTHORIZATION to the shared runtime role and call these commands with a supplied membership UUID; ARC-03 checks only an inactive membership, not impersonation or cross-counselor scope. A runtime caller can therefore attribute a lifecycle/credit/capacity/audit operation to another active membership and can target a student outside that actor's assignment. This is a database-enforced authorization gap, not merely an API concern.",
+      "security_impact": "CRITICAL — potential cross-counselor unauthorized state mutation and actor/audit impersonation through SECURITY DEFINER functions granted to the shared Workspace runtime role. No deployed API or production data is established; nevertheless the schema bootstrap grants this capability and the synthetic CI suite exercises it under runtime identity.",
+      "implementation_may_continue": true,
+      "continue_conditions": "Only unrelated synthetic-only work may continue. Do not deploy the Workspace runtime role, grant it these EXECUTE privileges in any operational database, or permit calls to either function until a verified-principal check, object-level authorization policy, revocation-safe locking and negative tests are implemented and independently reviewed. D-014 remains in force.",
+      "decision_owner": "Supervisor (finding owner and immediate containment); Platform Security (verified caller binding); Product Owner for any manager/role-specific lifecycle authority not already explicit; implementation agent for remediation and tests.",
+      "options": [
+        "A. Immediate containment: remove EXECUTE on both lifecycle functions from runtime and every other application-capable role; retain access only for a dedicated NOLOGIN synthetic test identity. Keep production paths fail-closed until principal binding and object-level authorization are implemented.",
+        "B. Full remediation: require current_principal_membership() to equal the actor argument, lock and revalidate the student/enrollment/assignment/membership/role authority rows in a documented order, enforce responsible-counselor scope, and separately authorize any manager operation only under an approved permission contract. Preserve idempotency and audit attribution.",
+        "C. Keep the current active-membership-only check and rely on the API to supply the correct UUID. Rejected: the shared runtime role and SECURITY DEFINER boundary make the database itself the enforcement point."
+      ],
+      "recommended_option": "A immediately, followed by B before runtime execution is restored.",
+      "rationale": "A is the smallest safe containment and does not invent a business authority matrix. B is required for a usable production path, but the manager permission vocabulary and trusted principal policy must be respected rather than inferred. An API-only promise cannot repair a database function that accepts caller-supplied actor identity.",
+      "item_class": [
+        "IMPLEMENTATION_DEFECT",
+        "SUPERVISOR_FINDING"
+      ],
+      "code_can_resolve": "yes",
+      "code_resolution_note": "The immediate EXECUTE restriction is a SQL/role-bootstrap change. Full closure requires verified principal binding, object-level authorization, race-safe authority locks and regression tests; manager permissions may require a separate Product Owner decision.",
+      "recommended_gate_impact": "BLOCKING",
+      "closure_evidence": "(1) Catalog/grant tests prove PUBLIC, runtime, worker, exporter and all login-capable roles cannot execute either function until approved; only an explicit NOLOGIN synthetic role may execute the synthetic test path. (2) Verified principal mismatch/absent principal is refused. (3) A counselor cannot archive or reactivate a student outside the permitted assignment/authority scope. (4) Manager paths are allowed only after an approved permission contract. (5) Membership, role and assignment revocation races serialize safely. (6) Audit actor is always the authenticated principal. (7) Lock-order/deadlock tests and full PostgreSQL CI pass on the exact commit; independent Supervisor review accepts the result.",
+      "supervisor_decision": "Finding opened 2026-12-03. Immediate containment A is required; no production runtime use until full remediation B is independently accepted."
     }
-  ]
+  ],
+  "supervisor_update_note": "Added WS-LIFECYCLE-ACTOR-01; recorded Supervisor scope decisions for WS-REV-01 (Phase 2 blocker) and WS-MIG-01 (Phase 3 entry gate); confirmed WS-AUTHZ-RACE-01 containment. No Product Owner or Platform Security decisions were invented."
 }
