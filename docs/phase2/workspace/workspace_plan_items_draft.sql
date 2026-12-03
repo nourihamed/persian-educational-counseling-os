@@ -456,6 +456,7 @@ BEGIN
    WHERE r.membership_id=p_membership AND r.role_key='counselor'
    FOR SHARE;
 END; $body$;
+REVOKE ALL ON FUNCTION lock_plan_item_authority(uuid,uuid) FROM PUBLIC;
 
 CREATE FUNCTION guard_plan_item() RETURNS trigger LANGUAGE plpgsql AS $body$
 DECLARE v_status text; v_model text;
