@@ -238,17 +238,27 @@ SELECT format('REVOKE ALL ON FUNCTION activate_student_enrollment(text,uuid,uuid
   'ws_'||current_setting('app.workspace_key')||'_function_owner') \gexec
 
 -- Archive command (workspace_archive_transactions.sql). Applied only when that draft is loaded.
-SELECT to_regprocedure('archive_student_enrollment(text,uuid,bigint,uuid,text)') IS NOT NULL AS has_archive \gset
+SELECT to_regprocedure('public.archive_student_enrollment(text,uuid,bigint,uuid,text)') IS NOT NULL AS has_archive \gset
 \if :has_archive
-SELECT format('GRANT SELECT,INSERT ON TABLE archive_command_log TO %I','ws_'||current_setting('app.workspace_key')||'_function_owner') \gexec
-SELECT format('GRANT UPDATE(idempotency_key) ON TABLE archive_command_log TO %I','ws_'||current_setting('app.workspace_key')||'_function_owner') \gexec
-SELECT format('GRANT UPDATE(state,ended_at) ON TABLE enrollments TO %I','ws_'||current_setting('app.workspace_key')||'_function_owner') \gexec
-SELECT format('GRANT UPDATE(state,ended_at) ON TABLE counselor_assignments TO %I','ws_'||current_setting('app.workspace_key')||'_function_owner') \gexec
-SELECT format('GRANT UPDATE(lifecycle_state,archived_at) ON TABLE students TO %I','ws_'||current_setting('app.workspace_key')||'_function_owner') \gexec
-SELECT format('GRANT EXECUTE ON FUNCTION archive_student_enrollment(text,uuid,bigint,uuid,text) TO %I','ws_'||current_setting('app.workspace_key')||'_synth_exec') \gexec
-SELECT format('REVOKE ALL ON FUNCTION archive_student_enrollment(text,uuid,bigint,uuid,text) FROM PUBLIC,%I,%I,%I,%I',
+SELECT format('GRANT SELECT,INSERT ON TABLE public.archive_command_log TO %I','ws_'||current_setting('app.workspace_key')||'_function_owner') \gexec
+SELECT format('GRANT UPDATE(idempotency_key) ON TABLE public.archive_command_log TO %I','ws_'||current_setting('app.workspace_key')||'_function_owner') \gexec
+SELECT format('GRANT UPDATE(state,ended_at) ON TABLE public.enrollments TO %I','ws_'||current_setting('app.workspace_key')||'_function_owner') \gexec
+SELECT format('GRANT UPDATE(state,ended_at) ON TABLE public.counselor_assignments TO %I','ws_'||current_setting('app.workspace_key')||'_function_owner') \gexec
+SELECT format('GRANT UPDATE(lifecycle_state,archived_at) ON TABLE public.students TO %I','ws_'||current_setting('app.workspace_key')||'_function_owner') \gexec
+SELECT format('GRANT EXECUTE ON FUNCTION public.archive_student_enrollment(text,uuid,bigint,uuid,text) TO %I','ws_'||current_setting('app.workspace_key')||'_synth_exec') \gexec
+SELECT format('REVOKE ALL ON FUNCTION public.archive_student_enrollment(text,uuid,bigint,uuid,text) FROM PUBLIC,%I,%I,%I,%I',
   'ws_'||current_setting('app.workspace_key')||'_runtime','ws_'||current_setting('app.workspace_key')||'_worker',
   'ws_'||current_setting('app.workspace_key')||'_exporter','ws_'||current_setting('app.workspace_key')||'_function_owner') \gexec
+DO $archive_privilege_check$
+DECLARE v_role text := 'ws_'||current_setting('app.workspace_key')||'_synth_exec';
+BEGIN
+  IF NOT has_function_privilege(v_role,'public.archive_student_enrollment(text,uuid,bigint,uuid,text)','EXECUTE') THEN
+    RAISE EXCEPTION 'lifecycle containment: NOLOGIN synthetic identity lacks archive EXECUTE';
+  END IF;
+  IF has_function_privilege('ws_'||current_setting('app.workspace_key')||'_runtime','public.archive_student_enrollment(text,uuid,bigint,uuid,text)','EXECUTE') THEN
+    RAISE EXCEPTION 'lifecycle containment: runtime unexpectedly has archive EXECUTE';
+  END IF;
+END $archive_privilege_check$;
 SELECT format('GRANT SELECT,INSERT ON TABLE reactivation_command_log TO %I','ws_'||current_setting('app.workspace_key')||'_function_owner') \gexec
 SELECT format('GRANT SELECT ON TABLE membership_roles TO %I','ws_'||current_setting('app.workspace_key')||'_function_owner') \gexec
 -- The approved reversal-window rule is a pure policy function. The command owner evaluates it; the runtime
