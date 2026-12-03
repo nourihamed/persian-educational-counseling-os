@@ -92,3 +92,10 @@ separation guard must be supplied and evidenced by the trusted deployment/securi
 database-name convention, or ordinary SQL flag is not accepted as an unforgeable production/test boundary.
 This item remains open rather than being falsely marked fixed by a database-only check.
 
+
+
+## G-15 — Review Series: approved semantics and remaining open items
+
+The Product Owner decisions are recorded in [PO_DECISION_G15_REVIEW_SERIES_2026-12-03.md](PO_DECISION_G15_REVIEW_SERIES_2026-12-03.md). The accepted model permits multiple explicitly started Review Series per original Activity, anchors cadence to the series start, uses calendar-day offsets from the Workspace-local start date, separates execution status from learning result, and stores mastery_before/mastery_after independently.
+
+**Still open:** series-start authority/reason, execution-status vocabulary/authority, default offset list and versioning, local midnight/DST/timezone-boundary behavior, corrections/rescheduling/history semantics, mastery scale/range/versioning. These are not inferred by the schema. G-15 remains a Phase 2 implementation blocker until approved fields, semantic uniqueness, idempotency and tests are independently reviewed.
