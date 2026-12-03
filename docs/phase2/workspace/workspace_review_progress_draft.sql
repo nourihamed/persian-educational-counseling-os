@@ -5,6 +5,7 @@
 
 \set ON_ERROR_STOP on
 SET app.workspace_key = :'workspace_key';
+BEGIN;
 
 DO $domain_role$
 DECLARE r text := 'ws_'||current_setting('app.workspace_key')||'_synth_domain_writer';
@@ -132,7 +133,8 @@ BEGIN
     RAISE EXCEPTION 'generated Review history is immutable until correction and execution semantics are approved'
       USING ERRCODE='check_violation';
   END IF;
-  RETURN CASE WHEN TG_OP='DELETE' THEN OLD ELSE NEW END;
+  IF TG_OP='DELETE' THEN RETURN OLD; END IF;
+  RETURN NEW;
 END; $body$;
 CREATE TRIGGER reviews_series_guard
   BEFORE INSERT OR UPDATE OR DELETE ON reviews
@@ -346,3 +348,5 @@ BEGIN
   EXECUTE format('REVOKE ALL ON FUNCTION start_review_series(uuid,uuid,integer[],text), generate_review_for_offset(uuid,integer,text) FROM PUBLIC,%I,%I,%I',rt,wk,ex);
   EXECUTE format('GRANT EXECUTE ON FUNCTION start_review_series(uuid,uuid,integer[],text), generate_review_for_offset(uuid,integer,text) TO %I',dw);
 END $domain_grants$;
+
+COMMIT;
