@@ -191,7 +191,7 @@ DO $t$ BEGIN
   END IF;
   RAISE NOTICE 'PASS INB-18 the source projection is fenced at the new generation and its assignments are ended';
 END $t$;
-SET SESSION AUTHORIZATION :"runtime_role";
+SET SESSION AUTHORIZATION :"synth_role";
 SELECT ib_err('INB-19 no local command can act on a student who has left',
  $q$SELECT archive_student_enrollment('ib-arc-gone','a1c00000-0000-0000-0000-000000000001',3,'b1b00000-0000-0000-0000-000000000001','after transfer out')$q$,'23514','only active');
 RESET SESSION AUTHORIZATION;
