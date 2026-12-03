@@ -102,6 +102,7 @@ VALUES
   NULL,clock_timestamp()-interval '20 minutes',clock_timestamp(),20,18,'partial');
 
 SET SESSION AUTHORIZATION :"runtime_role";
+BEGIN;
 SELECT test_establish('counselor','b4000000-0000-0000-0000-00000000000a');
 SELECT current_principal_membership() AS debug_principal,
        counselor_may_access_student('b4000000-0000-0000-0000-00000000000a','e4000000-0000-0000-0000-000000000001') AS debug_can_access,
@@ -126,6 +127,7 @@ SELECT g15_expect_error('G17-04 runtime cannot write Risk Assessments before the
   $q$INSERT INTO risk_assessments(risk_assessment_id,student_id,risk_level,engine_version,input_snapshot,explanation)
      VALUES(gen_random_uuid(),'e4000000-0000-0000-0000-000000000001','high','unapproved','{}','not allowed')$q$,
   '42501');
+COMMIT;
 RESET SESSION AUTHORIZATION;
 
 -- The synthetic domain identity can test the projection but has no application login path.
