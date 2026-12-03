@@ -136,7 +136,7 @@ This is evidence for the synthetic draft schema and tests only. It is **not** pr
 
 ## 5. Supervisor reconciliation — 2026-12-03
 
-- Register now contains 36 items (24 mandatory items in the repository consistency check). Machine-readable and Markdown register revisions are aligned in the Supervisor review branch; exact-head CI still needs to re-run.
+- Register now contains 37 items (24 mandatory items in the repository consistency check). Machine-readable and Markdown register revisions are aligned in the Supervisor review branch; exact-head CI still needs to re-run.
 - **CRITICAL / BLOCKING — WS-LIFECYCLE-ACTOR-01:** runtime is granted EXECUTE on SECURITY DEFINER archive/reactivation functions that accept caller-supplied actor membership IDs without verified-principal equality or responsible-counselor scope. Immediate runtime containment and full remediation are required.
 - **HIGH / BLOCKING — WS-REV-01:** Supervisor classified the approved G-15 Review Series/Review data model and duplicate-generation invariant as Phase 2 domain-model requirements. The Review Engine remains later work; open G-15 semantics remain undecided.
 - **WS-MIG-01:** Supervisor classified Alembic as the mandatory first Phase 3 entry task, not a Phase 2 exit deliverable. No runtime schema deployment is allowed before clean migration/catalog/rollback evidence.
@@ -149,3 +149,10 @@ This is evidence for the synthetic draft schema and tests only. It is **not** pr
 ### Lifecycle authorization containment update (2026-12-03)
 
 The immediate containment patch is present on supervisor/phase2-independent-review-2026-12-03: archive/reactivation EXECUTE is NOLOGIN-synthetic-only; runtime/worker/exporter/PUBLIC access is revoked; runtime-denial and role-catalog tests were added. Actions #709 failed at INB-16 before the remaining Inbox/transfer-freeze test callers were moved to the synthetic identity. Those test callers are now corrected, but no exact-head CI run has been observed. Keep WS-LIFECYCLE-ACTOR-01 OPEN/CRITICAL/BLOCKING until exact-head CI is green and full principal/object authorization is implemented.
+
+
+### G-17 Progress/Risk update (2026-12-03)
+
+Product Owner Option A was explicitly approved: Phase 2 persists structured, validatable, reportable and auditable Progress base facts; Phase 16 owns composite indicators, formulas, weighting, thresholds and the Risk Engine. Raw and computed values must remain separate. The approval is recorded in PO_DECISION_G17_PROGRESS_RISK_BOUNDARY_2026-12-03.md.
+
+The current progress_snapshots.metrics opaque JSONB remains a gap against the approved boundary. Mastery scales/ranges/versioning and manual counselor Risk Assessment permission remain open. No Risk Assessment write path is allowed until the Product Owner decides. G-17 remains OPEN/BLOCKING.
