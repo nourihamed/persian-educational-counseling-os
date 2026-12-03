@@ -289,7 +289,7 @@ SELECT 'study_session'::text AS fact_kind, ss.student_id,
        NULL::integer AS correct_count, NULL::integer AS wrong_count, NULL::integer AS blank_count,
        NULL::numeric AS score, ss.outcome AS execution_status, NULL::text AS review_method,
        NULL::text AS learning_result, NULL::text AS attendance,
-       ch.subject_id, a.topic_id, a.created_by_membership_id AS source_actor_membership_id
+       ch.subject_id, a.topic_id, NULL::uuid AS source_actor_membership_id
   FROM study_sessions ss
   LEFT JOIN activities a ON a.activity_id=ss.activity_id AND a.student_id=ss.student_id
   LEFT JOIN topics t ON t.topic_id=a.topic_id
@@ -298,7 +298,7 @@ SELECT 'study_session'::text AS fact_kind, ss.student_id,
 UNION ALL
 SELECT 'test_attempt'::text, ta.student_id,
        NULL::uuid, ta.attempt_id, NULL::uuid, NULL::uuid, NULL::uuid,
-       ta.submitted_at, ta.started_at, NULL::integer, ta.question_count,
+       ta.started_at, ta.submitted_at, NULL::integer, ta.question_count,
        ta.correct_count, ta.wrong_count, ta.blank_count, ta.score, ta.state,
        NULL::text, NULL::text, NULL::text, td.subject_id, td.topic_id, NULL::uuid
   FROM test_attempts ta JOIN test_definitions td ON td.test_id=ta.test_id
@@ -323,7 +323,7 @@ SELECT 'review'::text, r.student_id,
 UNION ALL
 SELECT 'class_session_attendance'::text, csp.student_id,
        NULL::uuid, NULL::uuid, NULL::uuid, NULL::uuid, csp.class_session_id,
-       csp.recorded_at, csp.recorded_at, NULL::integer, NULL::integer,
+       cs.starts_at, csp.recorded_at, NULL::integer, NULL::integer,
        NULL::integer, NULL::integer, NULL::integer, NULL::numeric, NULL::text,
        NULL::text, NULL::text, csp.attendance, cl.subject_id, NULL::uuid, NULL::uuid
   FROM class_session_participants csp
@@ -332,7 +332,7 @@ SELECT 'class_session_attendance'::text, csp.student_id,
  WHERE csp.attendance IN ('attended','absent','excused');
 
 COMMENT ON VIEW progress_base_facts IS
-  'G-17 Phase 2: read-only typed projection over authoritative source records. No aggregate formula, weighting, mastery scale or Risk Engine is applied.';
+  'G-17 Phase 2: read-only typed projection over authoritative source records. No aggregate formula, weighting, mastery scale or Risk Engine is applied. Actor membership is NULL unless the source row records it; never infer an actor from the Activity author.';
 
 -- All domain write paths remain disabled for application identities. The synthetic writer is the only
 -- identity allowed to start/generate Review Series; it cannot record execution/result corrections.
