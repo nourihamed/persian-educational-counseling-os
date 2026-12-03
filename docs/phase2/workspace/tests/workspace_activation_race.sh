@@ -140,8 +140,9 @@ psql -X -q -d "$DB" -f "$W/le1-a.sql" >"$W/le1-a.log" 2>&1 & pa=$!
 wait_for_query "SELECT count(*) FROM pg_stat_activity WHERE application_name='le1-student-holder' AND query LIKE '%le1-go%'" "LE-1 student lock" || exit 2
 cat >"$W/le1-b.sql" <<'SQL'
 SET application_name='le1-archive';
-SELECT archive_student_enrollment('le1-lock-order','a9200000-0000-0000-0000-000000000002',1,
-  'b9100000-0000-0000-0000-000000000001','lock-order-test');
+SELECT public.archive_student_enrollment('le1-lock-order'::text,
+  'a9200000-0000-0000-0000-000000000002'::uuid,1::bigint,
+  'b9100000-0000-0000-0000-000000000001'::uuid,'lock-order-test'::text);
 SQL
 psql -X -q -d "$DB" -f "$W/le1-b.sql" >"$W/le1-b.log" 2>&1 & pb=$!
 wait_for_query "SELECT count(*) FROM pg_stat_activity WHERE application_name='le1-archive' AND wait_event_type='Lock' AND query ILIKE '%archive_student_enrollment%'" "LE-1 archive blocked on Student" || exit 2
