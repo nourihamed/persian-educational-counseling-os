@@ -691,3 +691,20 @@ exactly as listed in `docs/phase2/WS_PLAN_01_TRANSITION_GRAPH_PROPOSAL.md`; the 
   blocking.
 - This is not Phase 2 gate approval and does not authorize Phase 3 or real student data. D-014 remains
   synthetic-only.
+
+
+---
+
+## 2026-12-03 — Product Owner decisions: G-15 Review Series
+
+The explicit G-15 Product Owner decisions confirmed in prior project conversations are recorded in
+`docs/phase2/PO_DECISION_G15_REVIEW_SERIES_2026-12-03.md`.
+
+- Multiple explicitly started Review Series per original Activity (Option B); each has a distinct identity and independent cadence.
+- Cadence anchor is the explicit Review Series start (Option B).
+- Offsets are calendar days from the Workspace-local start date (Option A); timezone changes do not rewrite prior history.
+- Execution status and learning result are separate (Option B).
+- Result vocabulary: `mastered`, `needs_review`, `not_mastered`; missing is distinct from `not_mastered`.
+- Store `mastery_before` and `mastery_after` separately; each may be null if not assessed; no inference between them.
+
+The Review Series/Review data model and duplicate-generation invariant are Phase 2 requirements. The Review Engine is not authorized by this decision. Execution-status vocabulary/authority, offset configuration, midnight/DST semantics, corrections/history and mastery scale remain open. No formulas are approved. D-014 synthetic-only remains in force.
