@@ -65,7 +65,7 @@ SQL
 
   # The archive command starts now and blocks on the entitlement row.
   cat > "$W/arc.sql" <<SQL
-SET SESSION AUTHORIZATION $RUNTIME;
+SET SESSION AUTHORIZATION $SYNTH;
 SELECT archive_student_enrollment('arc-$4','$eid',1,'b6600000-0000-0000-0000-000000000001','lock boundary');
 SQL
   psql -X -v ON_ERROR_STOP=1 -q -d "$DB" -f "$W/arc.sql" >"$W/arc.log" 2>&1 & parc=$!
