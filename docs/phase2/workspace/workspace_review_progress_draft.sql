@@ -60,7 +60,7 @@ BEGIN
     RAISE EXCEPTION 'Review Series writes are synthetic-only until G-15 start authority is approved'
       USING ERRCODE='insufficient_privilege';
   END IF;
-  SELECT timezone_name INTO v_tz FROM public.workspace_profile WHERE singleton=true FOR SHARE;
+  SELECT timezone_name INTO v_tz FROM public.workspace_profile WHERE singleton=true;
   IF v_tz IS NULL OR NOT EXISTS (SELECT 1 FROM pg_catalog.pg_timezone_names z WHERE z.name=v_tz) THEN
     RAISE EXCEPTION 'Workspace timezone is not configured; Review Series start is refused'
       USING ERRCODE='check_violation';
@@ -155,7 +155,7 @@ BEGIN
       USING ERRCODE='check_violation';
   END IF;
   v_expected := sha256(convert_to(concat_ws('|',NEW.review_series_id::text,
-      NEW.cadence_offset_days::text,(v_series.start_local_date+NEW.cadence_offset_days)::text,
+      NEW.cadence_offset_days::text,to_char(v_series.start_local_date+NEW.cadence_offset_days,'YYYY-MM-DD'),
       v_series.timezone_name),'UTF8'));
   IF NEW.payload_fingerprint IS DISTINCT FROM v_expected THEN
     RAISE EXCEPTION 'Review generation payload fingerprint mismatch' USING ERRCODE='check_violation';
@@ -197,7 +197,7 @@ BEGIN
   v_offsets := ARRAY(SELECT x FROM unnest(p_cadence_offsets) AS t(x) ORDER BY x);
   SELECT student_id INTO v_student FROM public.activities WHERE activity_id=p_original_activity_id;
   IF NOT FOUND THEN RAISE EXCEPTION 'original Activity not found' USING ERRCODE='no_data_found'; END IF;
-  SELECT timezone_name INTO v_tz FROM public.workspace_profile WHERE singleton=true FOR SHARE;
+  SELECT timezone_name INTO v_tz FROM public.workspace_profile WHERE singleton=true;
   IF v_tz IS NULL OR NOT EXISTS (SELECT 1 FROM pg_catalog.pg_timezone_names z WHERE z.name=v_tz) THEN
     RAISE EXCEPTION 'Workspace timezone is not configured; Review Series start is refused'
       USING ERRCODE='check_violation';
@@ -251,7 +251,7 @@ BEGIN
       USING ERRCODE='check_violation';
   END IF;
   v_fp := sha256(convert_to(concat_ws('|',s.review_series_id::text,p_cadence_offset_days::text,
-      (s.start_local_date+p_cadence_offset_days)::text,s.timezone_name),'UTF8'));
+      to_char(s.start_local_date+p_cadence_offset_days,'YYYY-MM-DD'),s.timezone_name),'UTF8'));
   SELECT * INTO v_existing FROM public.review_generation_commands
    WHERE review_series_id=p_review_series_id AND idempotency_key=p_idempotency_key;
   IF FOUND THEN
@@ -278,8 +278,6 @@ BEGIN
   RETURN v_review_id;
 END; $body$;
 
-COMMENT ON VIEW progress_base_facts IS
-  'G-17 Phase 2: read-only typed projection over authoritative source records. No aggregate formula, weighting, mastery scale or Risk Engine is applied.';
 CREATE VIEW progress_base_facts WITH (security_invoker=true) AS
 SELECT 'study_session'::text AS fact_kind, ss.student_id,
        ss.study_session_id, NULL::uuid AS test_attempt_id, NULL::uuid AS exam_result_id,
@@ -331,10 +329,19 @@ SELECT 'class_session_attendance'::text, csp.student_id,
   JOIN classes cl ON cl.class_id=cs.class_id
  WHERE csp.attendance IN ('attended','absent','excused');
 
+COMMENT ON VIEW progress_base_facts IS
+  'G-17 Phase 2: read-only typed projection over authoritative source records. No aggregate formula, weighting, mastery scale or Risk Engine is applied.';
+
 -- All domain write paths remain disabled for application identities. The synthetic writer is the only
 -- identity allowed to start/generate Review Series; it cannot record execution/result corrections.
-REVOKE INSERT,UPDATE,DELETE ON TABLE reviews,review_series,review_generation_commands,
-  progress_snapshots,risk_assessments FROM PUBLIC;
-REVOKE INSERT,UPDATE,DELETE ON TABLE reviews,review_series,review_generation_commands,
-  progress_snapshots,risk_assessments FROM
-  ws_runtime_placeholder;
+DO $domain_grants$
+DECLARE rt text := 'ws_'||current_setting('app.workspace_key')||'_runtime';
+        wk text := 'ws_'||current_setting('app.workspace_key')||'_worker';
+        ex text := 'ws_'||current_setting('app.workspace_key')||'_exporter';
+        dw text := 'ws_'||current_setting('app.workspace_key')||'_synth_domain_writer';
+BEGIN
+  EXECUTE format('REVOKE INSERT,UPDATE,DELETE ON TABLE reviews,review_series,review_generation_commands,progress_snapshots,risk_assessments FROM PUBLIC,%I,%I,%I',rt,wk,ex);
+  EXECUTE format('GRANT SELECT ON TABLE review_series,review_generation_commands,progress_base_facts TO %I',rt);
+  EXECUTE format('REVOKE ALL ON FUNCTION start_review_series(uuid,uuid,integer[],text), generate_review_for_offset(uuid,integer,text) FROM PUBLIC,%I,%I,%I',rt,wk,ex);
+  EXECUTE format('GRANT EXECUTE ON FUNCTION start_review_series(uuid,uuid,integer[],text), generate_review_for_offset(uuid,integer,text) TO %I',dw);
+END $domain_grants$;
