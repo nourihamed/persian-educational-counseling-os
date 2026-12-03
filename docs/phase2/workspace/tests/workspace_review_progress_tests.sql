@@ -83,13 +83,14 @@ SELECT g15_assert('G15-12 same Activity may have distinct independent Review ide
 SELECT g15_assert('G15-13 duplicate generation created one Review per series offset',
   (SELECT count(*)=3 FROM reviews WHERE review_series_id=:'series_one'::uuid)
   AND (SELECT count(*)=4 FROM review_generation_commands WHERE review_series_id=:'series_one'::uuid));
+-- Run immutability-trigger assertions as the database owner; the NOLOGIN writer intentionally lacks UPDATE.
+RESET SESSION AUTHORIZATION;
 SELECT g15_expect_error('G15-14 generated Review history cannot be rewritten while correction semantics are open',
   format('UPDATE reviews SET result=''mastered'' WHERE review_id=%L', :'review_one'::uuid),
   '23514','immutable');
 SELECT g15_expect_error('G15-15 Review Series history cannot be edited',
   $q$UPDATE review_series SET cadence_offsets=ARRAY[1,2,3] WHERE review_series_id='d9100000-0000-0000-0000-000000000001'$q$,
   '23514','append-only');
-RESET SESSION AUTHORIZATION;
 UPDATE workspace_profile SET timezone_name='Asia/Tehran' WHERE singleton=true;
 
 -- G-17: typed Progress projection uses authoritative source rows, not opaque metrics JSON.
