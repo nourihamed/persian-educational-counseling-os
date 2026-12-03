@@ -189,7 +189,7 @@ SELECT format(
   'GRANT UPDATE(student_id) ON TABLE students TO %I',
   'ws_'||current_setting('app.workspace_key')||'_function_owner') \gexec
 SELECT format(
-  'GRANT UPDATE(state,started_at) ON TABLE enrollments TO %I',
+  'GRANT UPDATE(state,started_at) ON TABLE public.enrollments TO %I',
   'ws_'||current_setting('app.workspace_key')||'_function_owner') \gexec
 SELECT format(
   'GRANT UPDATE(current_value,updated_at) ON TABLE workspace_capacity_counters TO %I',
@@ -259,7 +259,7 @@ BEGIN
     RAISE EXCEPTION 'lifecycle containment: runtime unexpectedly has archive EXECUTE';
   END IF;
 END $archive_privilege_check$;
-SELECT format('GRANT SELECT,INSERT ON TABLE reactivation_command_log TO %I','ws_'||current_setting('app.workspace_key')||'_function_owner') \gexec
+SELECT format('GRANT SELECT,INSERT ON TABLE public.reactivation_command_log TO %I','ws_'||current_setting('app.workspace_key')||'_function_owner') \gexec
 SELECT format('GRANT SELECT ON TABLE membership_roles TO %I','ws_'||current_setting('app.workspace_key')||'_function_owner') \gexec
 -- The approved reversal-window rule is a pure policy function. The command owner evaluates it; the runtime
 -- may read the deadline to display it. Neither can change the rule: that needs a schema change.
@@ -267,11 +267,11 @@ SELECT format('GRANT EXECUTE ON FUNCTION credit_reversal_window_end(timestamptz)
   'ws_'||current_setting('app.workspace_key')||'_function_owner','ws_'||current_setting('app.workspace_key')||'_runtime') \gexec
 SELECT format('GRANT EXECUTE ON FUNCTION credit_reversal_eligible(timestamptz,timestamptz) TO %I,%I',
   'ws_'||current_setting('app.workspace_key')||'_function_owner','ws_'||current_setting('app.workspace_key')||'_runtime') \gexec
-SELECT format('GRANT UPDATE(idempotency_key) ON TABLE reactivation_command_log TO %I','ws_'||current_setting('app.workspace_key')||'_function_owner') \gexec
-SELECT format('GRANT INSERT ON TABLE enrollments,counselor_assignments TO %I','ws_'||current_setting('app.workspace_key')||'_function_owner') \gexec
+SELECT format('GRANT UPDATE(idempotency_key) ON TABLE public.reactivation_command_log TO %I','ws_'||current_setting('app.workspace_key')||'_function_owner') \gexec
+SELECT format('GRANT INSERT ON TABLE public.enrollments,public.counselor_assignments TO %I','ws_'||current_setting('app.workspace_key')||'_function_owner') \gexec
 SELECT format('GRANT UPDATE(state,started_at) ON TABLE enrollments TO %I','ws_'||current_setting('app.workspace_key')||'_function_owner') \gexec
-SELECT format('GRANT EXECUTE ON FUNCTION reactivate_student_enrollment(text,uuid,uuid,bigint,uuid,uuid) TO %I','ws_'||current_setting('app.workspace_key')||'_synth_exec') \gexec
-SELECT format('REVOKE ALL ON FUNCTION reactivate_student_enrollment(text,uuid,uuid,bigint,uuid,uuid) FROM PUBLIC,%I,%I,%I,%I',
+SELECT format('GRANT EXECUTE ON FUNCTION public.reactivate_student_enrollment(text,uuid,uuid,bigint,uuid,uuid) TO %I','ws_'||current_setting('app.workspace_key')||'_synth_exec') \gexec
+SELECT format('REVOKE ALL ON FUNCTION public.reactivate_student_enrollment(text,uuid,uuid,bigint,uuid,uuid) FROM PUBLIC,%I,%I,%I,%I',
   'ws_'||current_setting('app.workspace_key')||'_runtime','ws_'||current_setting('app.workspace_key')||'_worker',
   'ws_'||current_setting('app.workspace_key')||'_exporter','ws_'||current_setting('app.workspace_key')||'_function_owner') \gexec
 \endif
