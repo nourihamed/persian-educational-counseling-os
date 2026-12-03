@@ -580,7 +580,7 @@ Registered at the Supervisor's direction (G-16 revision 3, observation OBS-2). I
 ## 5d. Implementation follow-up — 2026-12-04
 
 ### G-15 — Review Series/Review synthetic implementation
-The branch now contains `review_series`, `review_generation_commands`, Review linkage and cadence-offset/local-date/timezone fields, separate result/method/mastery fields, idempotent start/generation functions, per-Series serialization and immutable history. Only the NOLOGIN synthetic domain writer can execute the functions. G15-01..15 passed CI run #778 before that run failed later at LE-3. Starter authority, execution-status vocabulary/authority, correction/reschedule/result history, offset configuration and midnight/DST details remain open.
+The branch now contains `review_series`, `review_generation_commands`, Review linkage and cadence-offset/local-date/timezone fields, separate result/method/mastery fields, idempotent start/generation functions, per-Series serialization and immutable history. Only the NOLOGIN synthetic domain writer can execute the functions. G15-01..15 passed CI run #797 before that run failed later at LE-3. Starter authority, execution-status vocabulary/authority, correction/reschedule/result history, offset configuration and midnight/DST details remain open.
 
 ### G-17 — Progress/Risk synthetic implementation
 A read-only `security_invoker` typed `progress_base_facts` projection now covers Study Sessions, Test Attempts, Exam Results, completed Reviews and Class Session attendance. It retains source references and effective/recorded timestamps, applies source-table RLS, and does not infer an actor from Activity authorship. Legacy `progress_snapshots.metrics` writes and all `risk_assessments` writes fail closed. G17-01..05 passed CI run #778 before the later LE-3 failure. Full fact inventory, source actor provenance, mastery scale and manual-risk permission remain open.
@@ -591,7 +591,7 @@ Both PlanItem guards now acquire K1 Student -> K2 Assignment -> K3 Membership ->
 ### LE-1/LE-2/LE-3 — Lifecycle lock order
 Archive and synthetic activation now read immutable enrollment.student_id without a lock, then lock Student before Enrollment in separate statements. The production activation wrapper no longer pre-locks Enrollment before the fail-closed entitlement resolver. LE-1 and LE-2 passed CI run #778. The LE-3 holder test had a dollar-quote syntax defect; corrected in commit `e07517bfa27d2c17416ffff75e4bd3c80cdb22b3`. Exact-head CI is pending.
 
-**Evidence boundary:** CI run #778 failed only at the LE-3 test-harness SQL syntax, after the above G-15/G-17/PlanItem/LE-1/LE-2 suites passed. Run #780 is the exact-head verification run after the LE-3 correction. Do not treat any of these results as Phase 2 approval or production authorization.
+**Evidence boundary:** CI run #778 failed only at the LE-3 test-harness SQL syntax, after the above G-15/G-17/PlanItem/LE-1/LE-2 suites passed. Run #797 is the full successful PostgreSQL 16 verification run. Do not treat any of these results as Phase 2 approval or production authorization.
 
 ## 6. Classification of every item (Supervisor reconciliation 2026-12-03)
 

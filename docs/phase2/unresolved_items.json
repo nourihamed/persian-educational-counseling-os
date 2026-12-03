@@ -954,7 +954,7 @@
       "implementation_evidence": [
         "Added review_series, review_generation_commands, Review series linkage, cadence_offset_days, scheduled_local_date/timezone, separate result/method/mastery fields.",
         "Added NOLOGIN synthetic-only start_review_series and generate_review_for_offset functions, per-series row locking, immutable history and idempotent generation.",
-        "G15-01..15 passed in CI run #778 before that run failed later at the LE-3 lock-order test."
+        "G15-01..15 passed full PostgreSQL 16 CI run #797 on commit 787ce67f40154b6a0637705118dab94c57bcce93; current-head run #799 is pending."
       ]
     },
     {
@@ -1020,7 +1020,7 @@
         "Deterministic K1 Student -> K2 Assignment -> K3 Membership -> K4 MembershipRole shared-lock sequence; student_id, assignment_id, membership_id and role-row identity columns are immutable.",
         "NOLOGIN synthetic plan writer receives only the lock privileges required for FOR SHARE; runtime remains read-only.",
         "Added concurrent assignment revocation, role revocation and membership suspension races, plus append-first serialization test.",
-        "CI run #778 passed the PlanItem and WS-AUTHZ-RACE-01 step on implementation head 52f858f; later exact-head CI is pending."
+        "CI run #797 passed the PlanItem and WS-AUTHZ-RACE-01 suites on commit 787ce67f40154b6a0637705118dab94c57bcce93; current-head run #799 is pending."
       ]
     },
     {
@@ -1069,7 +1069,7 @@
         "LE-2 activation synthetic command now reads immutable enrollment.student_id without a lock, locks Student FOR UPDATE, then Enrollment FOR UPDATE in separate statements.",
         "LE-1 archive command uses the same Student -> Enrollment lock order; enrollment_id/student_id are immutable.",
         "LE-3 production wrapper no longer pre-locks Enrollment before the fail-closed entitlement resolver.",
-        "CI run #778 passed LE-2 and LE-1 lock-order probes. LE-3 probe holder SQL had a dollar-quote test-harness syntax defect; fixed in commit e07517bfa27d2c17416ffff75e4bd3c80cdb22b3. Exact-head CI is pending."
+        "LE-1/LE-2/LE-3 lock-order probes passed full PostgreSQL 16 CI run #797 on commit 787ce67f40154b6a0637705118dab94c57bcce93; current-head run #799 is pending."
       ]
     },
     {
@@ -1101,9 +1101,9 @@
       "implementation_evidence": [
         "Added read-only security_invoker progress_base_facts view over Study Sessions, Test Attempts, Exam Results, completed Reviews and Class Session attendance.",
         "Legacy progress_snapshots.metrics and risk_assessments writes fail closed; runtime/worker/exporter DML revoked.",
-        "G17-01..05 passed in CI run #778 before that run failed later at the LE-3 lock-order test."
+        "G17-01..05 passed full PostgreSQL 16 CI run #797 on commit 787ce67f40154b6a0637705118dab94c57bcce93; current-head run #799 is pending."
       ]
     }
   ],
-  "supervisor_update_note": "Added WS-LIFECYCLE-ACTOR-01; recorded Supervisor scope decisions for WS-REV-01 (Phase 2 blocker) and WS-MIG-01 (Phase 3 entry gate); confirmed WS-AUTHZ-RACE-01 containment. No Product Owner or Platform Security decisions were invented. Immediate runtime lifecycle EXECUTE containment implemented in the Supervisor branch; CI run #709 failed at INB-16 before follow-up test fixes; final containment commit has no verified run. Added WS-PROGRESS-RISK-01: G-17 Option A is PO-approved; typed Progress implementation remains blocking; mastery scale and manual risk observation remain open. Implementation branch added G-15/G-17 synthetic slices, PlanItem K1-K4 authorization locking/race tests, and LE-1/LE-2/LE-3 student-first lifecycle lock ordering. CI run #778 passed G15/G17/PlanItem races and LE1/LE2; LE3 test harness fixed in e07517b, exact-head CI pending. Phase 2 remains NOT READY."
+  "supervisor_update_note": "Added WS-LIFECYCLE-ACTOR-01; recorded Supervisor scope decisions for WS-REV-01 (Phase 2 blocker) and WS-MIG-01 (Phase 3 entry gate); confirmed WS-AUTHZ-RACE-01 containment. No Product Owner or Platform Security decisions were invented. Immediate runtime lifecycle EXECUTE containment implemented in the Supervisor branch; CI run #709 failed at INB-16 before follow-up test fixes; final containment commit has no verified run. Added WS-PROGRESS-RISK-01: G-17 Option A is PO-approved; typed Progress implementation remains blocking; mastery scale and manual risk observation remain open. Implementation branch added G-15/G-17 synthetic slices, PlanItem K1-K4 authorization locking/race tests, and LE-1/LE-2/LE-3 student-first lifecycle lock ordering. CI run #778 passed G15/G17/PlanItem races and LE1/LE2; LE3 test harness fixed in e07517b, exact-head CI pending. Phase 2 remains NOT READY. Full PostgreSQL 16 CI run #797 succeeded on commit 787ce67f40154b6a0637705118dab94c57bcce93; implementation branch documentation commit dadc82a96c8ad5300e1f7b495edb036053065af7 has exact-head run #799 pending."
 }
