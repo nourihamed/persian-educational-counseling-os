@@ -16,6 +16,7 @@ ITEM3="d9300000-0000-0000-0000-000000000003"
 ITEM4="d9300000-0000-0000-0000-000000000004"
 
 psql -X -v ON_ERROR_STOP=1 -q -d "$DB" <<SQL || { echo "FAIL WS-AUTHZ-RACE fixture setup"; exit 2; }
+SET app.workspace_key='$KEY';
 INSERT INTO workspace_profile(singleton,workspace_id,workspace_type,timezone_name)
 VALUES(true,'a9300000-0000-0000-0000-000000000099','organization','Asia/Tehran');
 INSERT INTO workspace_memberships(membership_id,platform_user_id,status)
@@ -45,6 +46,7 @@ SQL
 psql -X -v ON_ERROR_STOP=1 -q -v workspace_key="$KEY" -d "$DB" -f "$(dirname "$0")/workspace_principal_test_harness.sql" >/dev/null || { echo "FAIL WS-AUTHZ-RACE principal harness"; exit 2; }
 
 psql -X -v ON_ERROR_STOP=1 -q -v workspace_key="$KEY" -d "$DB" <<SQL || { echo "FAIL WS-AUTHZ-RACE PlanItem fixture"; exit 2; }
+SET app.workspace_key='$KEY';
 SET SESSION AUTHORIZATION $WR;
 BEGIN;
 SELECT test_establish('counselor','$MEM');
@@ -56,6 +58,7 @@ VALUES
  ('$ITEM4','a9330000-0000-0000-0000-000000000001','a9320000-0000-0000-0000-000000000001','$STU',4,'a9310000-0000-0000-0000-000000000001',current_date,'Asia/Tehran','$MEM');
 COMMIT;
 RESET SESSION AUTHORIZATION;
+SET app.workspace_key='$KEY';
 UPDATE student_plan_versions SET status='published',published_at=clock_timestamp()
  WHERE plan_version_id='a9330000-0000-0000-0000-000000000001';
 SQL
@@ -73,6 +76,7 @@ wait_for_query() {
 write_event() {
   local item="$1" app="$2" hold_signal="$3"
   cat <<SQL
+SET app.workspace_key='$KEY';
 SET application_name='$app';
 SET SESSION AUTHORIZATION $WR;
 BEGIN;
