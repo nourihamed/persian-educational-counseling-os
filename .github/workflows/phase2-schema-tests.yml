@@ -461,7 +461,7 @@ jobs:
           PGUSER: postgres
           PGPASSWORD: postgres
 
-      - name: Workspace archive and capacity release under the runtime role (synthetic)
+      - name: Workspace archive and capacity release under NOLOGIN synthetic identity; runtime denied
         run: |
           W=docs/phase2/workspace
           K=a1000000000000000000000000000009
