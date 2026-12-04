@@ -1,7 +1,7 @@
 # Unresolved-item register — Phase 2
 
 **Date:** 2026-11-18
-**Updated:** 2026-11-28 - added WS-AUTHZ-RACE-01 (G-16 revision 3). No other item was changed.
+**Updated:** 2026-11-28 (G-16 revision 3: WS-AUTHZ-RACE-01 added); 2026-12-02 (G-16 revision 4: WS-AUTHZ-RACE-01 expanded to six paths; WS-LOCK-ORDER-01, WS-PRIV-CONTAIN-01, WS-READ-FENCE-01 and WS-OWN-CURRENCY-01 added; the item-count sentence corrected). `generated_at` in the JSON is unchanged, following the register's practice of not bumping it when items are added.
 **Written by:** the implementation agent. This is **not** a Supervisor review and **not** a Product Owner decision.
 **Machine-readable twin:** `docs/phase2/unresolved_items.json` (same items, same fields; the JSON is authoritative for tooling, this file for reading).
 
@@ -55,7 +55,11 @@ One item below is marked **FACTUALLY CORRECTED** rather than open or resolved: a
 | OPS-RETENTION-SCOPE | Disposition completeness beyond the primary row | OPEN | HIGH at pilot, as incompleteness | Yes, completeness not claimed | Product Owner + operations (after OQ-D) |
 | OPS-NOTIF-DELIVERY | Delivery-time re-check of notification authority and generation | OPEN | HIGH once delivery exists | Yes, insert-time rule only | Product Owner + Platform Security |
 | REPO-HIST-CONTACTS | Contact-shaped test fixtures remain in Git history | OPEN | LOW; not credentials | Yes, each excepted by hash | Product Owner |
-| WS-AUTHZ-RACE-01 | Unlocked authorization evaluation in the plan-item guards (G-16 observation OBS-2) | OPEN | A transition can be attributed to an actor whose authority was just revoked; not reachable by any application identity today | Yes, while plan writes stay synthetic-only | Supervisor |
+| WS-AUTHZ-RACE-01 | Authority is evaluated without locks in six write paths (G-16 observation OBS-2, scope expanded by Supervisor decision) | OPEN | A write can be attributed to, or create authority for, an actor whose authority was just revoked; exposure depends on WS-PRIV-CONTAIN-01 | Yes, while the paths stay inaccessible to application identities | Supervisor |
+| WS-LOCK-ORDER-01 | Student and enrollment lock order is not uniform across existing commands (G-16 LE-1, LE-2, LE-3) | OPEN | A deadlock aborts one transaction; the wrapper lets a runtime caller lock any enrollment row briefly | Yes, while the resolver raises and no production write path exists | Supervisor |
+| WS-PRIV-CONTAIN-01 | The runtime role holds EXECUTE on definer commands that trust a caller-supplied actor (archive, reactivation, activation wrapper) | OPEN | The runtime role can execute archive, reactivation and the wrapper, which trust a caller-supplied actor; not reachable until a login is provisioned | Yes, only while no runtime login or application layer exists | Supervisor |
+| WS-READ-FENCE-01 | Read Fencing: no read path is fenced by ownership generation or transfer state | OPEN | No read path is fenced by ownership; no production read path exists | Yes, while production reads stay fail-closed | Platform Security and the Product Owner |
+| WS-OWN-CURRENCY-01 | Ownership-currency proof: a Workspace cannot prove current ownership generation (G-16 item X-06) | OPEN | A stale source could accept writes after cutover; G-16 is synthetic-only under P-D | Yes, under gate policy P-D | Platform Security and the Supervisor |
 
 ---
 
@@ -513,34 +517,37 @@ and force-push — prohibited on this branch, so only the Product Owner can lift
 access restrictions as the compensating control. **Recommendation: A, with C recorded**: a rewrite breaks every
 clone and invalidates every SHA cited in this project's evidence trail, for values that are not secrets.
 
-## 5a. Security finding registered during the G-16 design review (2026-11-28)
+## 5a. Security findings registered during the G-16 design review
 
-### WS-AUTHZ-RACE-01 - Unlocked authorization evaluation in the plan-item guards
+Registered at the Supervisor's direction (G-16 revisions 3 and 4). These are **separate** from the G-16 design; the G-16 documents do not fix any of them. Dated 2026-11-28 (revision 3) and 2026-12-02 (revision 4). Evidence was read from the draft SQL and the contracts at commit `909b76c209b007eadcefa82d221e426befefe265`; **nothing was executed**.
 
-Registered at the Supervisor's direction (G-16 revision 3, observation OBS-2). It is a **separate** finding from G-16 and must not be read as part of, or as fixed by, the G-16 design.
+### WS-AUTHZ-RACE-01 - Authority is evaluated without locks in six write paths
 
-**Predicate evaluated.** `guard_plan_item_status_event` evaluates `counselor_is_responsible_for(NEW.actor_membership_id, NEW.student_id)` for a counselor actor (active membership, the `counselor` role, an active, accepted, `is_responsible` assignment of the student's enrollment) and only `current_principal_student() = NEW.student_id` for a student actor. `guard_plan_item` evaluates `counselor_may_access_student(...)` after locking the plan-version row `FOR SHARE`.
+**Supervisor decision SD-1.** The gate impact stays NON_BLOCKING_FAIL_CLOSED only while the affected write paths remain inaccessible to application identities; remediation is mandatory before any production plan-item write path is enabled; all six occurrences join one remediation family; a shared, reviewed authority-lock helper is preferred for the two plan-item guards, provided its lock order is compatible with plan publication; all application write paths stay fail-closed until remediation and privilege containment are independently verified. The item is **not closed**.
 
-**Rows not locked.** `students`, `enrollments`, `counselor_assignments`, `workspace_memberships` and `membership_roles`. The write barrier's `students ... FOR SHARE` is taken by a trigger that sorts after the guard, so it is taken only after the predicate has been read.
+**The six paths.** (1) `guard_plan_item_status_event`; (2) `guard_plan_item`; (3) `reactivate_student_enrollment`; (4) `archive_student_enrollment`; (5) `activate_student_enrollment` and `activate_student_enrollment_synthetic`; (6) `append_workspace_governance_event`. For each, the predicate, the rows read without a lock, the concurrent changes, the transaction boundary, the required lock-then-evaluate behavior, the lock order and the failure behavior are in G-16 design section 29.3.
 
-**Race.** A suspension, termination, role revocation, assignment end, responsibility change or student archive that commits after the predicate read but before the writer commits is not observed. The event is then committed as authorized by an actor who no longer held authority. A transfer freeze is not affected, because the barrier lock is held until commit.
+**Different paths, different orders.** The paths need different rows, modes and positions of their own locks, and path 6 has no student. A common partial order is proposed (advisory, plan-version, students, enrollments, assignments, memberships in ascending id, roles, then command-specific tails); it is **not proven deadlock-free**. In path 6 a naive actor-shared then target-exclusive lock deadlocks two events with crossed actor and target.
 
-**Why separate from G-16.** The G-16 lock protocol (design sections 8.3 and 10) applies only to G-16 commands and changes no plan object. G-16 neither fixes nor depends on this finding.
+**Condition not shown.** Archive, reactivation and the activation wrapper are granted EXECUTE to the application runtime role, so the condition "inaccessible to application identities" is not shown for them; see WS-PRIV-CONTAIN-01. The gate impact of this item is not changed by the implementation agent.
 
-**Current exposure.** Plan writes require the NOLOGIN synthetic writer identity and principal verification is disabled in production (PS-1..PS-4), so no application identity can reach the path today.
+**Regression-test requirements.** Per path: a characterization test of the defect that flips after the fix; each revoker and the four commit orders; negative controls (remove each lock, evaluate before locking); lock-order conformance with randomized interleavings and a sensitivity control; the crossed-pair governance test; the existing suites unchanged. Planned as DRC-AZR; none written or executed.
 
-**Bounded remediation proposal (not implemented).** Apply lock-then-evaluate to both guards through one shared, reviewed helper (option A in the register data): `students FOR SHARE`, the counselor's assignment rows `FOR SHARE` in primary-key order, the membership row `FOR SHARE`, the counselor role row `FOR SHARE`, then evaluate in a later statement. Lock order: the existing plan-version lock, then those four. No change to vocabularies, transitions, the identity boundary or the recorded decisions. Until accepted, containment: keep the writer closed and enable no production plan write path.
+### WS-LOCK-ORDER-01 - Student and enrollment lock order is not uniform (LE-1, LE-2, LE-3)
 
-**Regression-test requirements.**
-1. Characterization first: demonstrate the current defect for each revoker (suspension, termination, role revocation, assignment end by fixture, responsibility change by fixture, student archive).
-2. After the fix: each revoker, both guards, both actor kinds, four commit orders (append commits, append rolls back, revoker commits, revoker rolls back); the event is retained only if the append serialized first.
-3. Negative controls: remove each lock in turn, and evaluate before locking; the named race test must fail.
-4. Lock-order conformance and randomized interleavings against publication, freeze, archive and governance: no deadlock involving the plan guards.
-5. The existing plan-item suites pass unchanged; nothing refused as undecided becomes an accept.
+**Supervisor decisions SD-2 and SD-3.** LE-1 (`archive_student_enrollment`) and LE-2 (`activate_student_enrollment_synthetic`) are not accepted as permanent legacy exceptions and must be remediated. LE-3 (the activation wrapper) must be corrected before `resolve_student_entitlement_period()` can return successfully. The wrapper is granted EXECUTE to the runtime role (WS-ROLE-11 requires it); it requests no further lock after its enrollment lock today and then raises. Required correction, deadlock handling, restart and idempotency requirements, and the measurable criteria are in G-16 design section 30. Planned as DRC-LEK.
 
-**Sibling occurrences (decision for the Supervisor).** `reactivate_student_enrollment` reads the actor's and the proposed counselor's membership status and role without locks; `archive_student_enrollment`, `activate_student_enrollment` and `append_workspace_governance_event` read the actor's membership status without a lock.
+### WS-PRIV-CONTAIN-01 - Runtime EXECUTE on definer commands that trust a caller-supplied actor
 
-**Not decided here.** Gate impact and whether this finding becomes a closure criterion of WS-PLAN-01 are Supervisor decisions. The recommended gate impact is NON_BLOCKING_FAIL_CLOSED while the writer stays closed.
+A **decision request** to the Supervisor, not a Supervisor decision. The privilege matrix (G-16 design section 31) shows that the synthetic-only containment is not supported for archive, reactivation and the activation wrapper. No privilege was changed. Recommended gate impact BLOCKING, a recommendation only.
+
+### WS-READ-FENCE-01 - Read Fencing
+
+**Supervisor decision SD-5.** Read Fencing is a separate, explicit security requirement; production reads stay fail-closed until the contract is approved and implemented. Sixteen read surfaces are analysed in G-16 design section 33; the item corresponds to G-16 item X-08. RLS alone is not claimed to solve it, and revoking an already-issued signed URL is not assumed possible.
+
+### WS-OWN-CURRENCY-01 - Ownership-currency proof
+
+**Supervisor decision SD-4.** Gate policy P-D is adopted: G-16 stays synthetic-harness-only with no production write path; runtime enablement requires an independently approved and implemented P-A or P-B; P-C is not accepted for production. The mechanism is not selected; the item corresponds to G-16 item X-06 and stays open.
 
 ## 6. Classification of every item (2026-11-18)
 
@@ -549,7 +556,7 @@ recommended gate impact is the implementation agent's **recommendation** to the 
 `BLOCKING` items keep the Phase 2 gate closed; `NON_BLOCKING_FAIL_CLOSED` items are held by a database
 behaviour that refuses rather than guesses; `LATER_PHASE` items belong to a phase that has not started;
 `NON_BLOCKING_TECHNICAL_DEBT` items are Supervisor-defined hardening that does not block the gate.
-**Not every item is a decision only.** `code_can_resolve` is `partly` or `yes` for 13 of the 32: after the
+**Not every item is a decision only.** `code_can_resolve` is `partly` or `yes` for 22 of the 39: after the
 named decision, the remaining work is ordinary implementation with tests.
 
 | ID | Kind | Code can resolve | Recommended gate impact | Closure evidence |
@@ -588,7 +595,11 @@ named decision, the remaining work is ordinary implementation with tests.
 | OPS-RETENTION-SCOPE | LATER_OPERATIONAL_DEPENDENCY | partly | LATER_PHASE | An implemented suppression ledger, a restore drill that re-applies suppression, and a verification report per disposition. |
 | OPS-NOTIF-DELIVERY | LATER_OPERATIONAL_DEPENDENCY | yes | LATER_PHASE | A notification worker that re-checks authority and ownership generation in the delivery transaction, with tests for revocation and transfer between queueing and delivery. |
 | REPO-HIST-CONTACTS | PRODUCT_OWNER_DECISION | no | NON_BLOCKING_FAIL_CLOSED | A recorded Product Owner decision; if B, a post-rewrite scan with zero history exceptions. |
-| WS-AUTHZ-RACE-01 | IMPLEMENTATION_DEFECT, SUPERVISOR_FINDING | yes | NON_BLOCKING_FAIL_CLOSED | Both guards lock the authority rows before evaluating; a characterization test flips to a refusal; race tests pass in all four commit orders with negative controls; lock-order conformance shown; existing plan suites unchanged. |
+| WS-AUTHZ-RACE-01 | IMPLEMENTATION_DEFECT, SUPERVISOR_FINDING | yes | NON_BLOCKING_FAIL_CLOSED | Every path locks its authority rows before evaluating; characterization tests flip; race tests pass in all four commit orders with negative controls; no deadlock in the declared runs with a sensitivity control; existing suites unchanged; WS-PRIV-CONTAIN-01 verified. |
+| WS-LOCK-ORDER-01 | IMPLEMENTATION_DEFECT, SUPERVISOR_FINDING | yes | NON_BLOCKING_FAIL_CLOSED | The three commands lock the student before the enrollment, shown by a lock trace; paired interleavings show zero deadlocks with a sensitivity control; forced deadlock leaves no partial effect. |
+| WS-PRIV-CONTAIN-01 | PLATFORM_SECURITY_DECISION, SUPERVISOR_FINDING | partly | BLOCKING | A recorded Supervisor decision; the effective-privilege catalog equals the documented matrix; negative privilege tests pass. |
+| WS-READ-FENCE-01 | PLATFORM_SECURITY_DECISION, PRODUCT_OWNER_DECISION | partly | NON_BLOCKING_FAIL_CLOSED | An approved Read Fencing contract implemented for every surface; the planned read-fencing tests pass. |
+| WS-OWN-CURRENCY-01 | PLATFORM_SECURITY_DECISION, SUPERVISOR_FINDING | partly | NON_BLOCKING_FAIL_CLOSED | An approved and implemented P-A or P-B mechanism, independently verified; the proof-dependent tests pass. |
 
 ## What this register deliberately does not do
 

@@ -968,28 +968,133 @@
     },
     {
       "id": "WS-AUTHZ-RACE-01",
-      "title": "Unlocked authorization evaluation in the plan-item guards (G-16 observation OBS-2)",
+      "title": "Authority is evaluated without locks in six write paths (G-16 observation OBS-2, scope expanded by Supervisor decision)",
       "status": "OPEN",
-      "why_unresolved": "guard_plan_item_status_event (BEFORE INSERT on plan_item_status_events) evaluates, for a counselor actor, counselor_is_responsible_for(NEW.actor_membership_id, NEW.student_id): an active membership, the counselor role, and an active, accepted, is_responsible assignment of the student's enrollment. It does so as a plain read, after the writer-identity, principal-binding, published-version, sequence and vocabulary checks. For a student actor it checks only current_principal_student() = NEW.student_id. guard_plan_item (item insert) evaluates counselor_may_access_student(NEW.created_by_membership_id, NEW.student_id) after taking the plan-version row FOR SHARE. None of these reads locks the students, enrollments, counselor_assignments, workspace_memberships or membership_roles rows it depends on, and the transfer write barrier's students FOR SHARE (a trigger whose name sorts last) is taken only after the predicate has been read. A suspension, termination, role revocation, assignment end, responsibility change or student archive that commits after the predicate read but before the writer commits is therefore not observed, and an event can be committed as authorized by an actor who no longer held authority at commit time. A transfer freeze is not affected: the barrier lock, held until commit, makes the freeze wait. This is separate from G-16: the G-16 K0-K7 protocol applies only to G-16 commands and changes no plan object, so G-16 does not fix this finding and must not be presented as fixing it. Sibling occurrences of the same class, outside this item unless the Supervisor expands it: reactivate_student_enrollment reads the actor's and the proposed counselor's membership status and counselor role without locks; archive_student_enrollment and activate_student_enrollment read the actor's membership status without a lock; append_workspace_governance_event reads the actor's membership status without a lock. Read at commit fb192b339ff9b53a85bc7df2202d8c923882d6f4; nothing was executed.",
-      "security_impact": "A plan-item transition can be attributed to an actor whose authority had already been revoked. Not reachable by any application identity today: plan writes require the NOLOGIN synthetic writer identity, and principal verification is disabled in production (PS-1..PS-4), so exposure is limited to the synthetic harness. It becomes reachable when a production write path or caller binding exists.",
+      "why_unresolved": "Six write paths evaluate an actor's authority as a plain read and do not lock the membership, role or assignment rows they depend on, so a suspension, termination, role revocation, assignment end, responsibility change or student archive that commits after the read but before the writer commits is not observed. The paths: (1) guard_plan_item_status_event - for a membership actor counselor_is_responsible_for(actor, student), for a student actor only current_principal_student() = NEW.student_id; (2) guard_plan_item - counselor_may_access_student(author, student) after locking the plan-version row FOR SHARE; (3) reactivate_student_enrollment - caller-supplied actor and counselor memberships must be active and the counselor must hold the counselor role, with the student row locked exclusively but no membership or role row locked, so the effect is a persistent responsible assignment for a member who lost the role; (4) archive_student_enrollment - the caller-supplied actor membership must be active, nothing else; (5) activate_student_enrollment and activate_student_enrollment_synthetic - the synthetic function checks an active actor membership and counts the responsible assignment without a lock, the wrapper makes no authorization decision; (6) append_workspace_governance_event - the actor membership, if supplied, must be active and is read without a lock while the target membership is locked FOR UPDATE. A naive fix in the sixth path, locking the actor shared and the target exclusive, would deadlock two events with crossed actor and target, so the membership rows must be locked in ascending id. The six paths do not share one lock order; a common partial order is proposed (G-16 design section 29.4) and is not proven deadlock-free. Read at commit 909b76c209b007eadcefa82d221e426befefe265; nothing was executed. This finding is separate from G-16: the G-16 protocol changes none of the six paths and must not be presented as fixing them.",
+      "security_impact": "A write can be attributed to, or can create authority for, an actor who no longer held authority at commit time. Paths 3 and 5 create persistent state (a responsible assignment; a consumed credit and an activated enrollment). Exposure depends on who can reach each path (see WS-PRIV-CONTAIN-01): paths 1, 2 and 6 and the synthetic function of path 5 are reachable only by NOLOGIN roles with no members; paths 3 and 4 and the activation wrapper are granted EXECUTE to the application runtime role by the roles bootstrap draft.",
       "implementation_may_continue": true,
-      "continue_conditions": "Only while plan-item and status-event writes stay restricted to the NOLOGIN synthetic writer identity, no production role is granted a plan write path, and no document presents the G-16 protocol as a fix for this finding. Closure (option A or B) is required before any production write path to plan items is enabled; whether it becomes a closure criterion of WS-PLAN-01's runtime acceptance is a Supervisor decision and is not made here.",
-      "decision_owner": "Supervisor (classification, gate impact, and whether sibling occurrences join); the implementation agent performs the remediation once it is approved",
+      "continue_conditions": "Supervisor decision (revision 4): NON_BLOCKING_FAIL_CLOSED is kept only while the affected write paths remain inaccessible to application identities. That condition is NOT shown for archive_student_enrollment and reactivate_student_enrollment, which the roles bootstrap grants to the runtime role; this is raised as WS-PRIV-CONTAIN-01 and the gate impact of this item is not changed by the implementation agent. Remediation is mandatory before any production plan-item write path is enabled, all six paths join one remediation family, and all application write paths stay fail-closed until the remediation and the privilege containment are independently verified. No document may present G-16 as fixing this item.",
+      "decision_owner": "Supervisor (gate impact and scope, already decided in part); the implementation agent performs the remediation once the design is approved",
       "options": [
-        "A. Apply lock-then-evaluate (G-16 design section 8.3) inside both guards through one shared, reviewed authority-lock helper: lock the students row FOR SHARE, the counselor's assignment rows for the student FOR SHARE in primary-key order, the membership row FOR SHARE and the counselor role row FOR SHARE, then evaluate the predicate in a later statement; for a student actor lock the student row and re-read its lifecycle. Lock order: the plan-version row the item guard already locks, then students, assignments, membership, role - which matches plan-version publication's order of plan-version row then student. No change to vocabularies, transitions, the identity boundary or decisions A2, B1, C1, D1 and E1; no new privilege.",
-        "B. The same locks written inline in each guard, without a shared helper (duplicated logic; risk of divergence).",
-        "C. Containment only: keep the writer closed, which is the current state, and forbid enabling any production plan-item write path until A or B is accepted."
+        "A. Lock-then-evaluate in all six paths, each with a path-specific sequence drawn from one common partial order: advisory, plan-version, students, enrollments, assignments, memberships in ascending id, roles, then command-specific tails. For the two plan-item guards use one shared, reviewed authority-lock helper, provided its order is compatible with plan publication (plan-version before student). Governance locks actor and target membership rows in ascending id with shared mode for the actor and exclusive for the target.",
+        "B. The same locks written inline in each path without a shared helper (duplicated logic, risk of divergence).",
+        "C. Containment only: keep every application write path closed until A is implemented and independently verified."
       ],
-      "recommended_option": "C now, because it is the current state, with A as the remediation",
-      "rationale": "One shared helper keeps G-16 and the plan guards on a single reviewed protocol and a single lock order. B duplicates it. C alone leaves the defect in place and is acceptable only while no production write path exists.",
+      "recommended_option": "A, with C in force until A is verified (Supervisor decision SD-1)",
+      "rationale": "The six paths need different rows, different modes and different positions of their own locks, so one literal order for all of them is not safe; a common partial order with path-specific subsequences is the proposal, and it must be measured, not assumed.",
+      "supervisor_decision": "SD-1: gate impact NON_BLOCKING_FAIL_CLOSED only while the paths stay inaccessible to application identities; remediation mandatory before any production plan-item write path; all six occurrences join the family; shared helper preferred for the plan-item guards; fail-closed until verified.",
       "item_class": [
         "IMPLEMENTATION_DEFECT",
         "SUPERVISOR_FINDING"
       ],
       "code_can_resolve": "yes",
-      "code_resolution_note": "Code can close it once approved: add the lock-then-evaluate step to guard_plan_item_status_event and guard_plan_item (options A or B). Nothing is implemented by the registration.",
+      "code_resolution_note": "Code can close it once the design is approved: add lock-then-evaluate to the six paths. Nothing is implemented by this registration or by the G-16 documents.",
       "recommended_gate_impact": "NON_BLOCKING_FAIL_CLOSED",
-      "closure_evidence": "Both guards acquire the authority locks in the stated order before evaluating the predicate. A characterization test first demonstrates the current defect (an event committed after a concurrent suspension, role revocation, assignment end or student archive) and then flips to a refusal after the fix. For each revoker and each of the four commit orders (append commits, append rolls back, revoker commits, revoker rolls back) the event is retained only when the append serialized first. Negative controls (remove each lock; evaluate before locking) make the named race tests fail. Lock-order conformance, with randomized interleavings against publication, freeze, archive and governance, shows no deadlock involving the plan guards. The existing plan-item test suites pass unchanged and no currently refused-as-undecided behavior becomes an accept."
+      "closure_evidence": "For each of the six paths: a characterization test that first demonstrates the defect and then flips to a refusal; for each applicable revoker and the four commit orders (writer commits, writer rolls back, revoker commits, revoker rolls back) the write is retained only when the writer serialized first; negative controls (remove each lock, evaluate before locking) make the named race test fail; lock-order conformance with randomized interleavings against publication, freeze, archive, activation and governance shows no deadlock in the declared number of runs, with a sensitivity control; the crossed actor and target governance pair does not deadlock; the existing plan-item, archive, activation and governance suites pass unchanged. The privilege containment of WS-PRIV-CONTAIN-01 is independently verified. Planned as DRC-AZR in the G-16 acceptance test plan; none is written or executed."
+    },
+    {
+      "id": "WS-LOCK-ORDER-01",
+      "title": "Student and enrollment lock order is not uniform across existing commands (G-16 LE-1, LE-2, LE-3)",
+      "status": "OPEN",
+      "why_unresolved": "The freeze, the inbox projection and reactivation lock the student row before any enrollment row in separate statements. archive_student_enrollment and activate_student_enrollment_synthetic lock enrollments and students in one FOR UPDATE OF e, s statement, whose acquisition order SQL does not specify and which was not measured (LE-1, LE-2). The production-intended wrapper activate_student_enrollment locks the enrollment row alone, before any student lock and before any authority check, for any enrollment id the caller passes, and then raises at the entitlement resolver (LE-3). The wrapper is granted EXECUTE to the runtime role by the roles bootstrap draft and WS-ROLE-11 requires that grant, so it is reachable by the application role at the privilege level and held fail-closed only by the resolver that always raises; today it requests no further lock after the enrollment lock, so it cannot form a cycle. If the resolver returned, the wrapper would hold the enrollment and request the student while the freeze holds the student and requests the enrollment. The bootstrap also revokes EXECUTE on the synthetic function from function_owner, the role the wrapper runs as, so the wrapper's eventual call would be refused unless re-granted (derived by reading, not executed). Read at commit 909b76c209b007eadcefa82d221e426befefe265.",
+      "security_impact": "A deadlock aborts one transaction (SQLSTATE 40P01): an availability and retry problem, not silent corruption. LE-3 additionally lets any runtime caller take an exclusive lock on any enrollment row for the duration of the call.",
+      "implementation_may_continue": true,
+      "continue_conditions": "Only while the entitlement resolver keeps raising and no production write path exists. LE-3 must be corrected before the resolver can return successfully (Supervisor decision SD-3). LE-1 and LE-2 are not accepted as permanent legacy exceptions (SD-2).",
+      "decision_owner": "Supervisor (decided: remediation required); the implementation agent performs it once approved",
+      "options": [
+        "A. Lock the student row first in its own statement, then the enrollment row (ascending id when several), for archive and synthetic activation; for the wrapper read the student id without a lock and let the inner function take every lock, or lock the student first in a separate statement. Repeat the replay lookup after the locks. Callers restart the whole transaction on SQLSTATE 40P01 with the same idempotency key, with attempt and back-off parameters not chosen here.",
+        "B. Accept any of the three as a permanent legacy exception. NOT ACCEPTED by the Supervisor; an unavoidable exception may only be submitted as a separate decision request with measured evidence and residual risk."
+      ],
+      "recommended_option": "A",
+      "rationale": "The intended order is documented, but documentation is not proof; acceptance needs paired-interleaving measurements with a sensitivity control.",
+      "supervisor_decision": "SD-2: LE-1 and LE-2 are not accepted as permanent exceptions. SD-3: LE-3 is corrected before resolve_student_entitlement_period() can return successfully.",
+      "item_class": [
+        "IMPLEMENTATION_DEFECT",
+        "SUPERVISOR_FINDING"
+      ],
+      "code_can_resolve": "yes",
+      "code_resolution_note": "Code can close it once approved. Nothing is implemented by this registration.",
+      "recommended_gate_impact": "NON_BLOCKING_FAIL_CLOSED",
+      "closure_evidence": "The three commands lock the student before the enrollment in separate statements, shown by a recorded lock trace in every run; paired interleavings against the freeze, the inbox projection, G-16 and plan-item writes show zero deadlocks in the declared number of runs, and with the pre-remediation statement restored the test demonstrates the inversion at least once; a forced deadlock leaves no partial effect and the retried key completes exactly once; the wrapper's privilege path is defined. Planned as DRC-LEK in the G-16 acceptance test plan; none is written or executed."
+    },
+    {
+      "id": "WS-PRIV-CONTAIN-01",
+      "title": "The runtime role holds EXECUTE on definer commands that trust a caller-supplied actor (archive, reactivation, activation wrapper)",
+      "status": "OPEN",
+      "why_unresolved": "The roles bootstrap draft grants EXECUTE on archive_student_enrollment, reactivate_student_enrollment and activate_student_enrollment (the wrapper) to the runtime role, which the login role runtime_login inherits; the archive tests call archive as runtime and WS-ROLE-11 requires the wrapper grant. All three take the actor as a parameter and accept any membership whose status is active; none binds the actor to the verified principal, and archive and reactivation require no role. No test asserts that a non-counselor active member is refused. The synthetic-only containment is supported by grants and named tests for the synthetic activation, the resolver and the governance function, and by CI step names only for the plan writer, but it is not supported for these three. Containment today is the absence of any application layer and login roles created with no password, which is a deployment fact the repository cannot show. The activation draft states that the caller must first validate the current Control Plane owner and generation and the actor's permission; no such caller exists in the repository. Read at commit 909b76c209b007eadcefa82d221e426befefe265; nothing was executed and the freeze and inbox tests were not read.",
+      "security_impact": "If an application runtime login existed, it could archive or reactivate any enrollment while naming any active membership as the actor, with no database-level authorization beyond that. This overlaps the caller-binding topic of WS-ISO-01 and is recorded here so that the privilege matrix is verified, not assumed.",
+      "implementation_may_continue": true,
+      "continue_conditions": "Only while no application runtime login is provisioned and no application layer exists, and while all application write paths stay fail-closed. This is a deployment condition, not a database boundary.",
+      "decision_owner": "Supervisor (decision request) with Platform Security",
+      "options": [
+        "A. Keep the grants and require the authorization contract (caller binding and an approved actor predicate) to be implemented and independently verified before any runtime login is provisioned; pin the grant set with privilege tests.",
+        "B. Remove the runtime grants from the three commands until the authorization layer exists (a future change to the bootstrap, not made here).",
+        "C. Accept the current posture explicitly as a recorded Supervisor decision with its residual risk."
+      ],
+      "recommended_option": "A and B are alternatives for the Supervisor; C only as an explicit recorded acceptance. No option is selected by the implementation agent.",
+      "rationale": "The Supervisor's condition for keeping NON_BLOCKING_FAIL_CLOSED on WS-AUTHZ-RACE-01 (paths inaccessible to application identities) is not shown for these three commands.",
+      "item_class": [
+        "PLATFORM_SECURITY_DECISION",
+        "SUPERVISOR_FINDING"
+      ],
+      "code_can_resolve": "partly",
+      "code_resolution_note": "After the Supervisor and Platform Security decide the posture, the bootstrap grants and the privilege tests are ordinary implementation. The actor predicate itself is a decision.",
+      "recommended_gate_impact": "BLOCKING",
+      "closure_evidence": "A recorded Supervisor decision on options A, B or C; the effective-privilege catalog (aclexplode, role-membership closure, has_function_privilege for each login role) equals the documented matrix; negative privilege tests pass for every role and function; the authorization contract is implemented where option A is chosen. Planned as DRC-PVL; none is written or executed."
+    },
+    {
+      "id": "WS-READ-FENCE-01",
+      "title": "Read Fencing: no read path is fenced by ownership generation or transfer state",
+      "status": "OPEN",
+      "why_unresolved": "The transfer contracts require that, after the ownership switch, the source rejects reads that need current ownership, that every file access, export and notification is fenced by current owner and generation, and that destination staging is unreadable before activation. No draft implements this. Row-level security consults the verified principal and counselor_may_access_student and never the freeze, a fence or a generation, and it cannot call the Control Plane; it does not bind definer functions, caches, materialized projections, exports, files, signed URLs, background jobs or notification delivery, none of which exist in the repository except queue rows and file metadata. Unresolved: the reads each transfer state permits (including during a freeze and who may read history after a transfer), how ownership is proven for a read, the freshness bound of any cached proof, the signed-URL lifetime and the provider's revocation semantics (a URL already issued is not assumed revocable), the notification re-check at delivery, and the audit content. The per-surface analysis covers sixteen surfaces (G-16 design section 33; G-16 item X-08).",
+      "security_impact": "A stale source serving reads after cutover discloses data of a student who now belongs to another Workspace, and an artifact already issued cannot be assumed revocable. No production read path exists today, so there is no current exposure.",
+      "implementation_may_continue": true,
+      "continue_conditions": "Only while no production read path exists; production reads stay fail-closed until the Read Fencing contract is approved and implemented (Supervisor decision SD-5). RLS alone is not claimed to solve it.",
+      "decision_owner": "Platform Security and the Product Owner (which reads each state permits; who may read history), with the Supervisor",
+      "options": [
+        "A. A service-layer proof gate: every protected read obtains the ownership proof (WS-OWN-CURRENCY-01) and is refused otherwise.",
+        "B. A plus a database-side fence consulted by row-level security and definer read functions for the locally known freeze and fence states (defence in depth; it cannot prove currency).",
+        "C. Write fencing and RLS only. Insufficient; listed for completeness.",
+        "D. A bounded-staleness cache of the proof, which needs a freshness bound that is not chosen here."
+      ],
+      "recommended_option": "A as the baseline requirement with B additive; D only if the ownership-currency mechanism and the bound make it safe. Not a decision.",
+      "rationale": "The contracts imply a proof at read time; the choice depends on the ownership-currency mechanism, which is open.",
+      "supervisor_decision": "SD-5: Read Fencing is a separate, explicit security requirement and unresolved item; production reads stay fail-closed until the contract is approved and implemented.",
+      "item_class": [
+        "PLATFORM_SECURITY_DECISION",
+        "PRODUCT_OWNER_DECISION"
+      ],
+      "code_can_resolve": "partly",
+      "code_resolution_note": "After the contract is approved, the gate, the fence signal and the audit are implementation; the contract itself is a decision.",
+      "recommended_gate_impact": "NON_BLOCKING_FAIL_CLOSED",
+      "closure_evidence": "An approved Read Fencing contract; for every surface the ownership proof, the transfer-state behavior, the freshness rule, the handling of already-issued artifacts and the audit are implemented; the planned DRC-RDF tests pass, including source reads after cutover, destination reads before activation, stale or unavailable proof, cache and projection reads, exports, files and signed URLs, jobs and notifications. None is written or executed."
+    },
+    {
+      "id": "WS-OWN-CURRENCY-01",
+      "title": "Ownership-currency proof: a Workspace cannot prove current ownership generation (G-16 item X-06)",
+      "status": "OPEN",
+      "why_unresolved": "The Saga and recovery contracts require a Workspace to verify the current Control Plane owner and generation from a trusted decision or a bounded-freshness proof, failing closed when it cannot. No draft implements that: the write barrier reads only the freeze record; no write command carries a generation; the inbox compares an event with the local projection and its production entry point always raises; the freeze compares a caller-supplied generation with the local one; reactivate_student_enrollment inserts an enrollment at a caller-supplied generation without comparing it. The local projection (enrollments.ownership_generation and the freeze record) is not an authoritative proof. The mechanism (P-A, a synchronous Control Plane consult; or P-B, a verifiable bounded-freshness assertion) is undecided.",
+      "security_impact": "A stale source that never recorded the freeze, or has not observed the switch, could accept writes after cutover and diverge the student's record between two Workspaces.",
+      "implementation_may_continue": true,
+      "continue_conditions": "Only under gate policy P-D (Supervisor decision SD-4): G-16 stays synthetic-harness-only with no production write path; runtime enablement requires an independently approved and implemented P-A or P-B; P-C (freeze-before-switch discipline alone) is not accepted for production.",
+      "decision_owner": "Platform Security and the Supervisor",
+      "options": [
+        "P-A. A synchronous Control Plane consult at command time; unavailable or ambiguous means deny.",
+        "P-B. A cryptographically verifiable ownership assertion with bounded freshness; stale or unverifiable means deny.",
+        "P-C. No command-level proof; rely on the freeze before the switch. NOT ACCEPTED for production.",
+        "P-D. Gate runtime enablement on P-A or P-B; synthetic harness only until then. ADOPTED as the gate policy."
+      ],
+      "recommended_option": "P-D as the gate policy (adopted); the choice between P-A and P-B is not made by the implementation agent.",
+      "rationale": "The mechanism depends on the production principal verification and key decisions (PS-1..PS-4) and on availability trade-offs the Product Owner should acknowledge.",
+      "supervisor_decision": "SD-4: P-D adopted as the gate policy; P-C not accepted for production; X-06 stays open until Platform Security and the Supervisor approve a mechanism.",
+      "item_class": [
+        "PLATFORM_SECURITY_DECISION",
+        "SUPERVISOR_FINDING"
+      ],
+      "code_can_resolve": "partly",
+      "code_resolution_note": "After the mechanism is approved, the proof check in the commands and the barrier is implementation; the mechanism is a decision.",
+      "recommended_gate_impact": "NON_BLOCKING_FAIL_CLOSED",
+      "closure_evidence": "An approved and implemented P-A or P-B mechanism, independently verified; the planned DRC-OWN tests that need the proof (stale source writes, delayed commands, unavailable or stale proof, a proof naming another owner) pass; no command accepts a caller-supplied generation as proof. None is written or executed."
     }
   ]
 }

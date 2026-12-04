@@ -1,7 +1,8 @@
 # G-16 — Unresolved Decisions: Options, Consequences, Recommendations
 
 **Status:** DESIGN INPUT — recommendations are **not** decisions. READY FOR ANOTHER INDEPENDENT SUPERVISOR REVIEW — **NOT APPROVED**
-**Revision:** 3 — adds two open items raised by the remaining Supervisor findings, **X-06** (ownership-generation currency proof) and **X-07** (G-16 data in a transfer), and updates the references to the lock-order requirements and interpretation I-2. Revision 2 added **X-05** and **T-09**. No other decision item was changed in either revision.
+**Revision:** 4 — records the Supervisor's decisions on revision 3 (section 1.3), adds the open item **X-08** (Read Fencing), records the Supervisor's adoption of gate policy **P-D** under X-06 without selecting a mechanism, adds technical parameters T-10..T-14, and updates the dependency rows. Revision 3 added **X-06** and **X-07**; revision 2 added **X-05** and **T-09**. No Product Owner decision was made in any revision.
+**Base (revision 4):** branch `design/g16-daily-routine-counters-2026-11-24` @ `909b76c209b007eadcefa82d221e426befefe265`, parent `fb192b339ff9b53a85bc7df2202d8c923882d6f4`
 **Base (revision 3):** branch `design/g16-daily-routine-counters-2026-11-24` @ `fb192b339ff9b53a85bc7df2202d8c923882d6f4`
 **Base (revision 1):** branch `design/g16-daily-routine-counters-2026-11-24` @ `49c5b48207c34d77ccd7d221eb270e7ccb6b997c`, parent `64fc9b19d97dd460b9a10a7ef964c5568bc8a226` on `supervisor/phase2-final-reconciliation-2026-11-22`
 **Companions:** `G16_TECHNICAL_DESIGN.md`, `G16_ACCEPTANCE_TEST_PLAN.md`
@@ -13,7 +14,7 @@ Tags: **[APPROVED]** = PO decision record `PO_DECISION_G16_DAILY_ROUTINE_COUNTER
 
 ## 1. Index
 
-The eleven requested items are **U-01 … U-11**. While analysing them, seven further gaps surfaced that the eleven cannot be answered without; they are **X-01 … X-07** (X-05 was added in revision 2 for Supervisor finding H-01; X-06 and X-07 in revision 3). They are listed first where they gate other items.
+The eleven requested items are **U-01 … U-11**. While analysing them, eight further gaps surfaced that the eleven cannot be answered without; they are **X-01 … X-08** (X-05 was added in revision 2 for Supervisor finding H-01; X-06 and X-07 in revision 3; X-08 in revision 4). They are listed first where they gate other items.
 
 | ID | Topic | PO approval needed? | Recommendation (short) | Blocks |
 |---|---|---|---|---|
@@ -33,8 +34,9 @@ The eleven requested items are **U-01 … U-11**. While analysing them, seven fu
 | **X-03** | Distribution of Platform reference data into Workspace databases | No (Platform Security / architecture); PO informed | Dedicated verified, versioned, one-way projection channel | everything (fail-closed until present) |
 | **X-04** | Workspace timezone storage/authority; `daily_routines.timezone_name`; routine lifecycle vs counters | **Yes** (authority, default) | Append-only Workspace tz versions; leave routine column untouched; refuse events on inactive routine | TZ, AUT tests |
 | **X-05** | Enrollment-state / student-lifecycle conjuncts of **write** authority (responsible counselor and student) | **Yes** (shared with WS-ISO-01) | Provisional fail-closed fallback: writes require `students.lifecycle_state='active'` and an `active` enrollment; adopt whatever WS-ISO-01 decides | PRD, AUT tests |
-| **X-06** | Currency proof of the ownership generation a command relies on (saga §5.4 / recovery §3.1 are not implemented in the Workspace drafts) | No PO decision — Platform Security and Supervisor; the PO should acknowledge the availability trade-off of P-A | Gate G-16 **runtime** on an approved proof (P-D); never accept a caller-supplied generation | OWN tests |
+| **X-06** | Currency proof of the ownership generation a command relies on (saga §5.4 / recovery §3.1 are not implemented in the Workspace drafts) | No PO decision — Platform Security and Supervisor; the PO should acknowledge the availability trade-off of P-A | **Gate policy P-D adopted by the Supervisor (revision 4)**; the mechanism (P-A or P-B) is still open; P-C is not accepted for production; a caller-supplied generation is never accepted | OWN tests |
 | **X-07** | Whether G-16 counters, versions and events enter a transfer manifest, and how actors and idempotency keys map across Workspaces | **Yes** (with Platform Security) | Fail-closed: exclude G-16 data from every manifest until decided | OWN-24 |
+| **X-08** | **Read Fencing** — which reads are permitted in each transfer state, how ownership is proven for a read, and how caches, exports, files, signed URLs, jobs and notifications are fenced | **Yes** (with Platform Security) | No selection here; production reads stay fail-closed until a contract is approved and implemented; RLS alone is not claimed to suffice | RDF, TLM tests |
 
 ### 1.1 Recommended decision order
 
@@ -50,6 +52,22 @@ X-03                                          (parallel, Platform Security)
 ### 1.2 Per-item layout
 
 Each item gives: **What is unresolved** · **Options** · **Consequences** · **Security / data-integrity implications** · **Recommendation** · **PO approval required** · **Fail-closed behavior until decided** · **Tests affected**.
+
+### 1.3 Supervisor decisions recorded in revision 4
+
+These are decisions **of the Supervisor**, recorded here accurately by the implementation agent. They are not Product Owner decisions, and recording them does not close any open item.
+
+| ID | Supervisor decision | Applies to | Effect in these documents |
+|---|---|---|---|
+| SD-1 | `NON_BLOCKING_FAIL_CLOSED` is kept **only while the affected write paths remain inaccessible to application identities**; remediation is **mandatory before any production plan-item write path is enabled**; **all six** sibling occurrences join one remediation family; a **shared, reviewed authority-lock helper** is preferred for the two plan-item guards, provided its lock order is compatible with plan publication; all application write paths stay fail-closed until remediation and privilege containment are independently verified | `WS-AUTHZ-RACE-01` | design §29; register item updated; **not closed** |
+| SD-2 | **LE-1 and LE-2 are not accepted as permanent legacy exceptions**; remediation is required | `archive_student_enrollment`, `activate_student_enrollment_synthetic` | design §10.4.3, §30; register `WS-LOCK-ORDER-01` |
+| SD-3 | **LE-3** must be corrected **before `resolve_student_entitlement_period()` can return successfully** | `activate_student_enrollment` (wrapper) | design §30.3; register `WS-LOCK-ORDER-01` |
+| SD-4 | **P-D is adopted as the gate policy**: G-16 stays synthetic-harness-only, no production write path, runtime enablement requires an independently approved and implemented P-A or P-B; **P-C is not accepted for production**; **X-06 stays open** | ownership currency | design §32; X-06; register `WS-OWN-CURRENCY-01` |
+| SD-5 | **Read Fencing** is a separate, explicit security requirement and unresolved item; production reads stay fail-closed until the contract is approved and implemented | read surfaces | design §33; **X-08**; register `WS-READ-FENCE-01` |
+| SD-6 | **X-05, X-06, X-07** and unrelated open decisions are not closed; `WS-AUTHZ-RACE-01` is not closed until closure evidence exists | — | unchanged |
+| SD-7 | CI and secret-scan evidence must be for the exact final commit; otherwise `NOT RUN` or `UNVERIFIED` with the reason; no workflow change to make the branch appear green | evidence | design §35; test plan ledger |
+
+A privilege-containment finding raised by the verification the Supervisor required is **not** a Supervisor decision and is registered as a **decision request**: `WS-PRIV-CONTAIN-01` (design §31).
 
 ---
 
@@ -206,6 +224,7 @@ Recommendation **T1**: keeps "prohibited ⇒ no negative bucket" a universal inv
 **Sub-questions, also open:** (1) whether the G-16 ledger should record the **locally projected** generation as *evidence* (it would help reconciliation but would not prove currency — design §26.2 OG-F); (2) the Workspace-side protection of `unfreeze_student_after_abort` after a switch the Workspace cannot observe (GAP-OG-3a), which belongs to the transfer owner.
 
 **Recommendation to the decision owner (not a decision).** **P-D.** Choosing between P-A and P-B is a Platform Security decision and depends on the PS items, so this document does not pre-empt it.
+**Supervisor decision (revision 4; recorded here, not made by the implementation agent).** **P-D is adopted as the gate policy.** G-16 remains synthetic-harness-only; there is no production write path; runtime enablement requires an **independently approved and implemented** P-A or P-B mechanism; **P-C is not accepted for production**. **X-06 stays open** until Platform Security and the Supervisor approve the mechanism; this document does **not** select P-A or P-B. The local projection (`enrollments.ownership_generation` and the freeze record) continues to be distinguished from an authoritative proof of current ownership.
 **PO approval required: No for the mechanism** (security architecture: Platform Security with the Supervisor). **The Product Owner should acknowledge** that under P-A writes are denied while the Control Plane is unreachable.
 **Fail-closed until decided:** G-16 runtime enablement is blocked (design §10.4.5 item 1); the synthetic harness only; DRC-OWN-07 is **blocked** and no pass is claimed for it.
 **Tests affected:** OWN-06, OWN-07, OWN-GAP-01..03.
@@ -233,6 +252,30 @@ Recommendation **T1**: keeps "prohibited ⇒ no negative bucket" a universal inv
 **PO approval required: Yes** (with Platform Security for the identity mapping).
 **Fail-closed until decided:** **T-C by absence** — the manifest is allowlist-based, so G-16 data is excluded from every transfer, and no document claims that the history survives a transfer.
 **Tests affected:** OWN-24 (blocked).
+
+---
+
+### X-08 — Read Fencing (added in revision 4; Supervisor decision SD-5)
+
+**What is unresolved.** The contracts require that, after the switch, the source rejects "reads requiring current ownership", that every "file access, export and notification action" is fenced by current owner and generation, and that destination staging is unreadable before activation. **No draft implements read fencing**: row-level security consults the verified principal and `counselor_may_access_student`, never the freeze, a fence or a generation (DRC-OWN-GAP-02); no export, file-access, signed-URL, cache, job or notification-delivery code exists. Unresolved: which reads each transfer state permits (including source reads **during** a freeze and who may read **history** after a transfer); how ownership is proven for a read (X-06); the freshness bound for any cached proof (T-13); the signed-URL lifetime and the provider's revocation semantics (T-14, unverified); how notifications are re-checked at delivery (PS-8); the audit content for protected reads. The per-surface analysis is design §33.
+
+**Options** (not exclusive; none is selected here)
+
+| | Description |
+|---|---|
+| R-A | **Service-layer proof gate:** every protected read obtains the ownership proof of X-06 and is refused otherwise; RLS stays as it is. |
+| R-B | R-A **plus a database-side fence** consulted by row-level security and by definer read functions for the *locally known* freeze and fence states: defence in depth; it cannot prove current ownership. |
+| R-C | Rely on write fencing and RLS only (the status quo). **Insufficient**: RLS cannot call the Control Plane and does not bind definer functions, caches, projections, exports, files, signed URLs, jobs or notifications. Listed for completeness. |
+| R-D | A **bounded-staleness cache of the proof** to avoid a Control Plane consult per read; requires the bound T-13. |
+
+**Consequences.** R-A is the baseline the contracts imply and couples reads to the availability of X-06's mechanism. R-B adds a local safety net but can only ever say "no"; it cannot say "yes, currently owned". R-C leaves every non-database surface unfenced. R-D reduces load at the price of a staleness window that the contracts require to be bounded and proven.
+
+**Security / integrity.** A read served by a stale source after cutover discloses data of a student who now belongs to another Workspace; an artifact already issued (a signed URL, an export, a delivered notification) cannot be assumed revocable. Controls therefore sit before issuance. Revoking a signed URL is **not** assumed possible.
+
+**Recommendation to the decision owner (not a decision).** R-A as the baseline requirement with R-B as an additive local control; R-D only if X-06's mechanism and T-13 make it safe. The choice depends on X-06.
+**PO approval required: Yes** (the reads permitted in each transfer state, and who may read history after a transfer) **with Platform Security** (the mechanism, freshness, TTL).
+**Fail-closed until decided:** production reads are denied; no production read path is approved; the database `SELECT` grants of the `runtime` role under RLS are intended for an application that does not exist.
+**Tests affected:** RDF-01..20, TLM-01..14 (most are **BLOCKED** on this item and on X-06).
 
 ---
 
@@ -547,16 +590,21 @@ Not product decisions, but values that need setting in implementation review. **
 | T-07 | `display_name` length |
 | T-08 | maximum tolerated staleness of Platform projections (Platform Security) |
 | T-09 | `lock_timeout` applied to every G-16 command (design §8.7); a blocked command must fail retryably and leave no row, `event_seq` or key |
+| T-10 | maximum attempts for the restart of a transaction aborted by a deadlock (SQLSTATE `40P01`) (design §30.4) |
+| T-11 | back-off between those attempts |
+| T-12 | number of paired interleaving runs for each lock-order measurement (design §30.5) |
+| T-13 | freshness bound of an ownership proof or a cached projection (X-06, X-08) |
+| T-14 | signed-URL time to live (X-08) |
 
 ---
 
 ## 6. Summary for the Product Owner
 
-**Yes — decision requested (14):** X-01, U-01 (shape), U-02, U-03, U-04, U-06, U-07, U-08, U-09, U-10, X-02, X-04, X-05, X-07, plus confirmation of interpretation notes I-1 … I-7.
+**Yes — decision requested (15):** X-01, U-01 (shape), U-02, U-03, U-04, U-06, U-07, U-08, U-09, U-10, X-02, X-04, X-05, X-07, X-08, plus confirmation of interpretation notes I-1 … I-7.
 **Clarification only (1):** U-05 (I-2).
 **No PO decision (3):** U-11 (unless eventual consistency becomes user-visible as authoritative), X-03 (Platform Security / architecture), X-06 (Platform Security and Supervisor; the PO should acknowledge the availability trade-off of P-A).
 
-If the PO wants the smallest first slice, the minimum set that unblocks a coherent v1 is **X-01, U-03, U-04, U-07, U-08, U-09, X-04** (what a value is, how it is corrected, when an entry is valid); the rest can follow with the fallbacks above. X-05 does not block that slice because it has a fail-closed fallback (E-B). X-06 and X-07 do not block it either: they gate G-16 **runtime** enablement and transfer eligibility, both of which stay fail-closed.
+If the PO wants the smallest first slice, the minimum set that unblocks a coherent v1 is **X-01, U-03, U-04, U-07, U-08, U-09, X-04** (what a value is, how it is corrected, when an entry is valid); the rest can follow with the fallbacks above. X-05 does not block that slice because it has a fail-closed fallback (E-B). X-06, X-07 and X-08 do not block it either: they gate G-16 **runtime** enablement, transfer eligibility and reads, all of which stay fail-closed.
 
 ### 6.1 Authorization dependencies that are **not** G-16 decisions
 
@@ -564,8 +612,11 @@ If the PO wants the smallest first slice, the minimum set that unblocks a cohere
 |---|---|---|
 | WS-ISO-01 **student read scope** | WS-ISO-01 / Product Owner | **fail-closed:** student principals read nothing; G-16 adds no student policy (design §8.6) |
 | PS-1..PS-8 production principal verifier, keys, channel | Platform Security | commands runnable only in the synthetic harness |
-| Legacy exceptions LE-1..LE-3 to the student-before-enrollment lock order (R-ORD-1b), and the other R-ORD obligations (design §10.4) | Supervisor | G-16's lock-order argument (design §10.3.1) holds only if R-ORD-1a, R-ORD-2, R-ORD-3 and R-ORD-4 hold; LE-3 must be remediated before OQ-CRD-3 closes; nothing is changed here |
-| `WS-AUTHZ-RACE-01` — unlocked authorization evaluation in the plan-item guards (OBS-2) | Supervisor, in the existing unresolved-item register | **separate** from G-16; G-16 does not fix it and must not be presented as fixing it |
+| Lock-order defects LE-1..LE-3 (design §10.4.3, §30; register `WS-LOCK-ORDER-01`) | Supervisor | **decision SD-2/SD-3: remediation required; not accepted as permanent exceptions**; LE-3 before the resolver can return; G-16's lock-order argument (design §10.3.1) holds only if R-ORD-1a, R-ORD-2, R-ORD-3 and R-ORD-4 hold; nothing is changed here |
+| `WS-AUTHZ-RACE-01` — unlocked authorization evaluation, now **six paths** (design §29) | Supervisor, in the existing unresolved-item register | **separate** from G-16; G-16 does not fix it; remediation mandatory before any production plan-item write path (SD-1); **open until closure evidence exists** |
+| `WS-PRIV-CONTAIN-01` — the `runtime` role holds EXECUTE on archive, reactivation and the activation wrapper, which trust a caller-supplied actor (design §31) | Supervisor (decision request) | no privilege changed; synthetic-only containment **not supported** for those three; the matrix is pinned by DRC-PVL |
+| X-08 / `WS-READ-FENCE-01` — Read Fencing (design §33) | Platform Security and Product Owner | **no production read path**; production reads fail-closed |
+| X-06 / `WS-OWN-CURRENCY-01` — ownership currency (design §32) | Platform Security and Supervisor | gate policy **P-D** adopted (SD-4); mechanism open; P-C not accepted for production |
 | X-03 distribution channel | Platform Security / Supervisor | Platform projections **unusable for writes**; every event command fails closed |
 
 ---
@@ -575,5 +626,5 @@ If the PO wants the smallest first slice, the minimum set that unblocks a cohere
 * No decision is made here; no numeric default, unit of measure or product semantic is invented.
 * Where a fallback is stated, it is the strictest fail-closed behavior, not an approved default.
 * No file other than the three G-16 design documents is produced; the unresolved-item register and `PHASE2_OPEN_DECISIONS.md` are **not** modified by this document.
-* Revision 2 adds **X-05** and **T-09**, and revision 3 adds **X-06** and **X-07**, as open items. Nothing is decided; U-03, U-04, U-07, U-08, U-09, U-10, X-01, X-02 and X-04 are unchanged.
+* Revision 2 adds **X-05** and **T-09**, revision 3 adds **X-06** and **X-07**, and revision 4 adds **X-08** and T-10..T-14, as open items; the Supervisor's decisions SD-1..SD-7 are recorded in section 1.3. No Product Owner or Platform Security decision is made; U-03, U-04, U-07, U-08, U-09, U-10, X-01, X-02 and X-04 are unchanged.
 * Final status: **READY FOR ANOTHER INDEPENDENT SUPERVISOR REVIEW — NOT APPROVED.**

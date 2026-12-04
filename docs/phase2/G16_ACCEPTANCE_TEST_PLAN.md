@@ -1,7 +1,8 @@
 # G-16 — DailyRoutine Counters: Acceptance and Regression Test Plan
 
 **Status:** PLAN ONLY — no test is written, run or passing. READY FOR ANOTHER INDEPENDENT SUPERVISOR REVIEW — **NOT APPROVED**
-**Revision:** 3 — adds the ownership-generation and transfer-fencing group **DRC-OWN** (29 IDs) and two lock-order items (LCK-07, LCK-08) required by the remaining Supervisor findings. Revision 2 added the authority-race, predicate and lock-order groups for finding **H-01** (DRC-PRD, DRC-RAUTH, DRC-LCK), plus PLT-09..11, AUT-25..26 and ISO-13..15.
+**Revision:** 4 — adds the groups required by the Supervisor's decisions on revision 3: **DRC-AZR** (the six-path authorization-race family), **DRC-LEK** (lock-order defects LE-1..LE-3, deadlock handling), **DRC-PVL** (privilege catalog), **DRC-RDF** (Read Fencing), **DRC-TLM** (transfer lifecycle), and DRC-OWN-27..32. Every new row states its **prerequisites** and a **status**; a ledger (3.33) keeps planned, written, executed, passed, failed and blocked counts separate. Revision 3 added DRC-OWN and LCK-07/08; revision 2 added DRC-PRD, DRC-RAUTH, DRC-LCK.
+**Base (revision 4):** branch `design/g16-daily-routine-counters-2026-11-24` @ `909b76c209b007eadcefa82d221e426befefe265`
 **Base (revision 3):** branch `design/g16-daily-routine-counters-2026-11-24` @ `fb192b339ff9b53a85bc7df2202d8c923882d6f4`
 **Base (revision 1):** branch `design/g16-daily-routine-counters-2026-11-24` @ `49c5b48207c34d77ccd7d221eb270e7ccb6b997c`, parent `64fc9b19d97dd460b9a10a7ef964c5568bc8a226`
 **Companions:** `G16_TECHNICAL_DESIGN.md`, `G16_UNRESOLVED_DECISIONS.md`
@@ -32,6 +33,26 @@ Tags: **[APPROVED]** rule IDs `A-xx`/`N-xx` from the PO decision record. **[PROP
 * Platform projection rows are inserted by a **test-only projector identity**; no production projector exists.
 * Fixtures that must bypass guards (e.g. a prior event with a future `recorded_at`) use a superuser fixture session with `session_replication_role = replica`, documented as fixture-only.
 * DST/timezone fixtures: at least one zone that observes DST and Asia/Tehran; verify against the tzdata shipped in the test image before fixing expected values (Iranian rules changed in recent years).
+
+
+### 2.1 Prerequisite codes used by the revision 4 groups
+
+Unless a row names different prerequisites, a test in §3.1 to §3.24 has the prerequisites **Q0** plus the decision tags in its row.
+
+| Code | Prerequisite |
+|---|---|
+| **Q0** | a disposable PostgreSQL 16 cluster, a fresh database per race test, synthetic fixtures only (D-014), the test-only principal harness (§2) |
+| **Q1** | the plan-item drafts loaded in the order of the CI workflow, the synthetic writer identity, and a **test-only transition edge seeded in the disposable database** (the shipped transition table is empty) |
+| **Q2** | the command drafts and the roles bootstrap loaded in workflow order; each command invoked **as the role that holds EXECUTE** (`runtime`, `synth_exec`, `governance_owner`, `transfer_ctl`) through the harness |
+| **Q3** | the **remediation of the named path implemented** — **not present today**; the test can run only after it exists |
+| **Q4** | the two-session harness with explicit go-signals, one fresh database per ID, and lock-trace capture; the run count is the parameter **T-12**, recorded with the result |
+| **Q5** | a negative-control variant of the code (the pre-remediation statement, or one lock removed) |
+| **Q6** | a test-only ownership-proof stub — its interface exists only after **X-06**; **not available** |
+| **Q7** | a catalog session (superuser harness) able to read `pg_proc`, `pg_roles`, `pg_auth_members`, `aclexplode` |
+| **Q8** | two Workspace databases (source and destination) seeded with the same synthetic student |
+| **Q9** | a read-surface implementation (service layer, cache, export, file access, job runner or notification worker) — **none exists** |
+
+**Status tokens.** `RUNNABLE-NOW` — specified against the existing drafts, not written; `SPECIFIED` — needs the remediation or implementation named in the prerequisites; `OPEN-LINE` — asserts a known residual as the current behavior, **never a pass**, and fails the suite if the measurement changes; `MEASUREMENT` — reported, no pass or fail; `BLOCKED: <id>` — depends on an unresolved decision or parameter and has **no pass criterion** until it is resolved.
 
 ## 3. Catalog by group
 
@@ -434,7 +455,7 @@ Each row is evaluated with every **other** conjunct satisfied, so a failure isol
 | LCK-04 | the isolation-level guard is the first statement of every command; in event commands the K0 advisory lock precedes every row lock, and the authority-evaluation statement follows the last authority lock (K4) | pass | design §8.3, §10.2 |
 | LCK-05 | the ledger and definition guard triggers take **no** lock and refuse any insert lacking the transaction-scoped command marker (§10.7) | pass | design §10.7 |
 | LCK-06 | **drift tripwire:** a pinned fingerprint of the observed lock sequences of `freeze_student_for_transfer`, `archive_student_enrollment`, `activate_student_enrollment` (wrapper) and `activate_student_enrollment_synthetic`, `reactivate_student_enrollment`, `apply_inbox_event_synthetic` and `append_workspace_governance_event`; a change in any of them fails the test and requires a recorded re-review of design §10.3 and §10.4 | pass | design §10.3 |
-| LCK-07 | **activation-wrapper characterization:** `activate_student_enrollment()` takes `enrollments … FOR UPDATE` before any `students` lock, and `resolve_student_entitlement_period()` raises. The test also catalogs the EXECUTE grants on the wrapper. It **fails** if the resolver stops raising while the wrapper still violates R-ORD-1b, or if any role other than the synthetic executor can execute the wrapper | **OPEN** line (characterization) plus a pass on the grant catalog | design §10.4.4 (LE-3) |
+| LCK-07 | **activation-wrapper characterization:** `activate_student_enrollment()` takes `enrollments … FOR UPDATE` before any `students` lock, and `resolve_student_entitlement_period()` raises. The test also catalogs the EXECUTE set on the wrapper, which the roles bootstrap grants to `runtime` (pinned by WS-ROLE-11). It **fails** if the resolver stops raising while the wrapper still violates R-ORD-1b, or if the EXECUTE set changes without a recorded decision | **OPEN** line (characterization) plus a pass on the grant catalog | design §10.4.4, §30.3 (LE-3), §31 |
 | LCK-08 | **OBS-1 measurement — reported, not asserted:** paired interleavings freeze × archive, freeze × `activate_student_enrollment_synthetic`, and archive × G-16 append; the number of `deadlock_detected` outcomes per pairing is recorded and reported to the Supervisor | measurement (no pass or fail) | design §10.4.3 (LE-1, LE-2), §10.5 |
 
 ### 3.24 DRC-OWN — ownership generation and transfer fencing (29)
@@ -473,11 +494,162 @@ Scenario labels S1..S5 are those of design §26.4. **Whenever current ownership 
 | OWN-GAP-02 | **OPEN line:** no function, view or policy consults `student_transfer_freezes` for **reads** (row-level security ignores freeze and fence state) | OPEN | GAP-OG-3(b) |
 | OWN-GAP-03 | **OPEN line:** no write command in any draft compares a caller-supplied generation in the barrier; the bodies of `assert_student_not_frozen` and `student_write_barrier` contain no reference to `ownership_generation`; no G-16 command has a generation parameter | OPEN | GAP-OG-1 |
 
-**Planned IDs:** SCH 14 · UNT 8 · PLT 11 · AUT 26 · LED 12 · IDM 14 · NUM 12 · TIM 14 · CFG 8 · TZ 12 · NEG 10 · COR 14 · ARC 10 · AGG 10 · RACE 14 · ISO 15 · FRZ 6 · PRV 10 · RET 4 · REG 10 · PRD 14 · RAUTH 14 · LCK 8 · OWN 29 = **299** (revision 1: 226; revision 2: 268; revision 3 adds 31: OWN 29, LCK 2). RAUTH-01..09 each run 8 executions (2 commands × 4 commit orders), so the executed assertion count will exceed the ID count. These are planning IDs; the executed suite will report its own counts and any difference is recorded.
+**Planned IDs:** SCH 14 · UNT 8 · PLT 11 · AUT 26 · LED 12 · IDM 14 · NUM 12 · TIM 14 · CFG 8 · TZ 12 · NEG 10 · COR 14 · ARC 10 · AGG 10 · RACE 14 · ISO 15 · FRZ 6 · PRV 10 · RET 4 · REG 10 · PRD 14 · RAUTH 14 · LCK 8 · OWN 32 · OWN-GAP 3 · AZR 28 · LEK 17 · PVL 13 · RDF 20 · TLM 14 = **397** unique IDs (revision 1: 226; revision 2: 268; revision 3: 299; revision 4 adds 98). RAUTH-01..09 and the DRC-AZR race rows each run several executions (commands × the four commit orders), so the executed assertion count will exceed the ID count. These are planning IDs; **none is written, executed, passed or failed** (ledger 3.33).
 
-## 3.25 Tests deliberately not counted here
+## 3.25 Relationship to WS-AUTHZ-RACE-01
 
-The regression-test requirements for the separate finding **WS-AUTHZ-RACE-01** (unlocked authorization evaluation in `guard_plan_item_status_event`, observation OBS-2) are tracked in that register item, in `docs/phase2/UNRESOLVED_ITEM_REGISTER.md` and `unresolved_items.json`. They are **not** counted in the 299 IDs above, because G-16 does not change or fix the plan-item guards.
+By Supervisor decision the finding **WS-AUTHZ-RACE-01** now covers six paths (design §29). Its regression tests are specified in **DRC-AZR** and **are counted** in this plan; the ledger (3.33) shows them as a separate line so that they can be read apart from the G-16 tests. G-16 does not change or fix any of the six paths, and passing DRC-AZR would close nothing by itself: the finding stays open until closure evidence exists in the register.
+
+### 3.26 DRC-AZR — authorization-race family WS-AUTHZ-RACE-01 (28)
+
+Revokers: membership suspension, membership termination, counselor-role revocation (existing governance events), assignment end and responsibility change (**fixtures**: no command exists), student archive. The four orders are those of §3.22. Paths AZ-1..AZ-6 are those of design §29. "Characterization" rows assert the **current** defect as an OPEN line; they must flip to refusals after the remediation.
+
+| ID | Prerequisites | Scenario | Expected | Status |
+|---|---|---|---|---|
+| AZR-01 | Q0 Q1 Q4 | **AZ-1** `guard_plan_item_status_event`, characterization: a membership suspension (the existing governance event) commits between the guard's authority read and the writer's `COMMIT` | today the status event **commits**, attributed to the suspended counselor — asserted as the **current behavior** (demonstrates the finding) | OPEN-LINE |
+| AZR-02 | Q0 Q1 Q3 Q4 | AZ-1 after remediation: each revoker (suspension, termination, role revocation, assignment end by fixture, responsibility change by fixture, student archive) × both actor kinds × the four orders (A-commit, A-rollback, R-commit, R-rollback) | the event is retained only if the append serialized first; R-commit: refused, no row, no sequence number | SPECIFIED |
+| AZR-03 | Q3 Q4 Q5 | AZ-1 negative controls: remove each of K1..K4 in turn; evaluate before locking | the AZR-02 test named for that lock fails every time; a control that still passes is invalid | SPECIFIED |
+| AZR-04 | Q3 Q4 | AZ-1 lock order: annotated order K1 < K2 < K3 < K4 and randomized interleavings against publication, freeze, archive, governance and G-16 | no `deadlock_detected` involving the guard in the declared runs (T-12); the order trace is recorded; zero is evidence for those runs only | SPECIFIED |
+| AZR-05 | Q0 Q1 Q4 | **AZ-2** `guard_plan_item`, characterization: a membership suspension commits between the read and the writer's `COMMIT` | today the item **commits** under a suspended author — asserted as the current behavior | OPEN-LINE |
+| AZR-06 | Q0 Q1 Q3 Q4 | AZ-2 after remediation: each revoker × the four orders, **plus** a plan-version publication racing the item insert | retained only if serialized first; publication outcomes unchanged from the existing publish-race tests | SPECIFIED |
+| AZR-07 | Q3 Q4 Q5 | AZ-2 negative controls | as AZR-03 | SPECIFIED |
+| AZR-08 | Q3 Q4 | AZ-2 lock order P < K1 < K2 < K3 < K4 and interleavings against publication | no `deadlock_detected` involving the guard; order trace recorded | SPECIFIED |
+| AZR-09 | Q0 Q2 Q4 | **AZ-3** `reactivate_student_enrollment`, characterization: the proposed counselor's `counselor` role is revoked between the check and the commit | today the reactivation **creates a responsible assignment** for the member who lost the role — asserted as the current behavior | OPEN-LINE |
+| AZR-10 | Q0 Q2 Q3 Q4 | AZ-3 after remediation: revokers (actor suspension, actor termination, counselor suspension, counselor termination, counselor role revocation) × four orders | commits only if it serialized first; otherwise refused with no log row, no enrollment and no assignment | SPECIFIED |
+| AZR-11 | Q3 Q4 Q5 | AZ-3 negative controls: remove the actor lock, the counselor lock, the role lock; evaluate before locking | the named AZR-10 test fails each time | SPECIFIED |
+| AZR-12 | Q3 Q4 | AZ-3 lock order S, then memberships in ascending id, then role, then entitlement; the two membership rows taken in id order including the equal-id case | no deadlock against governance, archive, freeze in the declared runs | SPECIFIED |
+| AZR-13 | Q0 Q2 Q4 | **AZ-4** `archive_student_enrollment`, characterization: the actor is suspended after the check | today the archive **commits** audited under a suspended actor — asserted as the current behavior | OPEN-LINE |
+| AZR-14 | Q0 Q2 Q3 Q4 | AZ-4 after remediation: revokers (actor suspension, actor termination) × four orders | commits only if serialized first; otherwise refused with no log row, no ledger or capacity change | SPECIFIED |
+| AZR-15 | Q3 Q4 Q5 | AZ-4 negative controls | the named AZR-14 test fails | SPECIFIED |
+| AZR-16 | Q3 Q4 | AZ-4 lock order S, E, actor membership, entitlement, wallet, capacity | no deadlock in the declared runs; order trace shows the student before the enrollment (also DRC-LEK-07) | SPECIFIED |
+| AZR-17 | Q0 Q2 Q4 | **AZ-5** `activate_student_enrollment_synthetic`, characterization: the responsible assignment is ended (fixture) after the count | today the activation **commits**, consumes credit and activates an enrollment with no responsible counselor — asserted as the current behavior | OPEN-LINE |
+| AZR-18 | Q0 Q2 Q3 Q4 | AZ-5 after remediation: revokers (actor suspension, actor termination, assignment end, responsibility change) × four orders | commits only if serialized first; otherwise refused with no credit, entitlement or capacity change | SPECIFIED |
+| AZR-19 | Q3 Q4 Q5 | AZ-5 negative controls | the named AZR-18 test fails | SPECIFIED |
+| AZR-20 | Q3 Q4 | AZ-5 lock order S, E, assignments ascending, actor membership, wallet, capacity | no deadlock in the declared runs; archive and activation of one enrollment serialize first | SPECIFIED |
+| AZR-21 | Q0 Q2 Q4 | **AZ-6** `append_workspace_governance_event`, characterization: another governance event suspends the **actor** between the check and the commit | today the event is **recorded under a non-active actor** — asserted as the current behavior | OPEN-LINE |
+| AZR-22 | Q0 Q2 Q3 Q4 | AZ-6 after remediation: actor suspension and termination × four orders | the event exists only if it serialized first; otherwise refused, no event row | SPECIFIED |
+| AZR-23 | Q3 Q4 Q5 | AZ-6 negative controls | the named AZR-22 test fails | SPECIFIED |
+| AZR-24 | Q0 Q2 Q3 Q4 Q5 | AZ-6 **crossed pair**: event A (actor X, target Y) against event B (actor Y, target X); also the actor-equals-target case | with ascending-id locking: no deadlock; with naive actor-then-target locking the test **must demonstrate** the deadlock (sensitivity control); the equal-id case takes one exclusive lock | SPECIFIED |
+| AZR-25 | Q0 Q1 Q3 Q4 | the shared helper in both plan guards: item-first and publisher-first publication races (the existing harness) | no deadlock; outcomes identical to the existing publish-race tests | SPECIFIED |
+| AZR-26 | Q0 Q3 Q4 | **membership suspension** across every applicable path (AZ-1..AZ-6 and G-16) × four orders | every path retains the write only if it serialized first; none commits after the suspension | SPECIFIED |
+| AZR-27 | Q0 Q3 Q4 | **role revocation** across AZ-1, AZ-2, AZ-3 and G-16 × four orders | as AZR-26 | SPECIFIED |
+| AZR-28 | Q0 Q3 Q4 | **assignment termination** (by fixture and by the archive command) across AZ-1, AZ-2, AZ-5 and G-16 × four orders | as AZR-26 | SPECIFIED |
+
+### 3.27 DRC-LEK — lock-order defects LE-1..LE-3, deadlock handling (17)
+
+| ID | Prerequisites | Scenario | Expected | Status |
+|---|---|---|---|---|
+| LEK-01 | Q0 Q7 | **LE-1** characterization: `archive_student_enrollment` locks `enrollments` and `students` with one `FOR UPDATE OF e, s` statement | asserted as the current text of the function; fails if the statement changes without updating design §30.1 | OPEN-LINE |
+| LEK-02 | Q0 Q7 | **LE-2** characterization: `activate_student_enrollment_synthetic` uses the same single statement | as LEK-01 for design §30.2 | OPEN-LINE |
+| LEK-03 | Q0 Q2 Q4 | freeze × archive, both start orders: record the number of `deadlock_detected` outcomes, the run count, the seed, the PostgreSQL version and the lock trace | reported to the Supervisor; no pass or fail; the run count is T-12 | MEASUREMENT |
+| LEK-04 | Q0 Q2 Q4 | freeze × synthetic activation, both start orders | as LEK-03 | MEASUREMENT |
+| LEK-05 | Q0 Q3 Q4 | archive × a G-16 append for the same student (needs the G-16 synthetic commands) | no cycle; the append waits, then validates | SPECIFIED |
+| LEK-06 | Q0 Q1 Q4 | archive × a plan-item status event for the same student | as LEK-03 | MEASUREMENT |
+| LEK-07 | Q3 Q4 Q5 | **LE-1 after correction:** `students` is locked before `enrollments` in two separate statements; the replay lookup is repeated after the locks | the recorded lock trace shows the student before the enrollment in **every** run; with the pre-remediation statement restored the paired test **demonstrates the inversion at least once**, otherwise the harness is void | SPECIFIED |
+| LEK-08 | Q3 Q4 Q5 | **LE-2 after correction:** the same | as LEK-07 | SPECIFIED |
+| LEK-09 | Q0 Q2 Q4 | a forced `40P01` during archive and during synthetic activation (the existing code and a freeze provide the forcing fixture) | no ledger, entitlement, capacity, log or audit row remains; state unchanged | RUNNABLE-NOW |
+| LEK-10 | Q0 Q2 Q3 Q4 | bounded retry: the caller restarts the **whole transaction** with the same key, re-establishes the principal, and stops at the cap | no retry beyond the cap; no success reported after exhaustion | BLOCKED: T-10 and T-11 are unset and no service layer exists |
+| LEK-11 | Q0 Q2 Q4 | idempotency after a deadlock abort: the same key retried | exactly one reversal, one capacity delta and one audit row | RUNNABLE-NOW |
+| LEK-12 | Q0 Q2 Q3 Q4 | two concurrent identical requests (same key) for archive, and for synthetic activation | after correction the second returns the first's result; **today** the second raises "only active" — characterized | SPECIFIED |
+| LEK-13 | Q0 Q2 | **LE-3** characterization: the wrapper takes `enrollments … FOR UPDATE` before any `students` lock and the resolver raises | asserted as the current behavior | OPEN-LINE |
+| LEK-14 | Q0 Q7 | **LE-3** privilege characterization: `runtime` and `runtime_login` hold EXECUTE on the wrapper (pinned by WS-ROLE-11) and no other role does | asserted as the current privilege set; stays open until `WS-PRIV-CONTAIN-01` is decided | OPEN-LINE |
+| LEK-15 | Q3 Q4 Q5 and a test-only resolver stub in the disposable database | **LE-3 after correction:** with the resolver stubbed to return, the wrapper takes the student before the enrollment, or no enrollment lock before the inner function | fails if an enrollment lock precedes a student lock in the trace | SPECIFIED |
+| LEK-16 | Q0 Q2 | the wrapper called as `runtime` with arbitrary enrollment ids, including another student's | no lock survives the call; a concurrent freeze is delayed only for the duration of the call; no persistent change | RUNNABLE-NOW |
+| LEK-17 | Q0 Q2 and the resolver stub | the wrapper's call to the synthetic function, which the bootstrap revokes from `function_owner` | characterizes whether the call is refused for lack of privilege; confirms or refutes PRIV-F4 | OPEN-LINE |
+
+### 3.28 DRC-PVL — privilege catalog and negative privilege tests (13)
+
+| ID | Prerequisites | Scenario | Expected | Status |
+|---|---|---|---|---|
+| PVL-01 | Q0 Q7 | the EXECUTE set of the eleven functions in design §31.2 (via `aclexplode`, including PUBLIC, grantors and grant options) | equals the documented matrix exactly | RUNNABLE-NOW |
+| PVL-02 | Q0 Q7 | inheritance: `runtime_login` is a member of `runtime` with INHERIT; `worker_login` of `worker`; `has_function_privilege` for each login role | the inherited EXECUTE on the wrapper, archive and reactivation (runtime) and on `apply_inbox_event` (worker) is exactly as documented | RUNNABLE-NOW |
+| PVL-03 | Q0 Q7 | the transitive membership closure (`pg_has_role` and `pg_auth_members`) reaching archive, reactivation and the wrapper | only the runtime family and superusers | RUNNABLE-NOW |
+| PVL-04 | Q0 Q7 | PUBLIC EXECUTE on archive, reactivation, wrapper, synthetic activation, governance, freeze, inbox and every G-16 function | none | RUNNABLE-NOW |
+| PVL-05 | Q0 Q7 | the NOLOGIN privileged roles (`synth_exec`, `transfer_ctl`, `governance_owner`, `freeze_owner`, `inbox_owner`, `synth_inbox`, `synth_plan_writer`, `plan_migrator`) | no members, no login path, not reachable from any application role | RUNNABLE-NOW |
+| PVL-06 | Q0 Q7 | the owner of each definer function and `function_owner`'s table and column privileges | equal the documented matrix; no application role owns an object | RUNNABLE-NOW |
+| PVL-07 | Q0 Q2 | negative: `runtime_login` attempts governance, freeze, unfreeze, synthetic activation, synthetic inbox, the resolver | each refused with SQLSTATE `42501` | RUNNABLE-NOW |
+| PVL-08 | Q0 Q2 | negative: `worker_login` attempts archive, reactivation, the wrapper; and calls `apply_inbox_event` | the first three refused (`42501`); the last raises `feature_not_supported` (documented) | RUNNABLE-NOW |
+| PVL-09 | Q0 Q2 | `runtime` calls archive and reactivation with an arbitrary `active` membership id, including a non-counselor member | accepted at the database boundary — asserted as the **current behavior**; evidence for `WS-PRIV-CONTAIN-01` | OPEN-LINE |
+| PVL-10 | Q0 Q7 | the login roles' credentials (`rolpassword`) and the absence of any `pg_hba.conf` in the repository | `rolpassword` is NULL; production reachability stays **UNVERIFIED**; documented, no pass line | OPEN-LINE |
+| PVL-11 | Q0 Q7 | default privileges: a new function in `public` is not executable by PUBLIC | holds (SEC-07 extension) | RUNNABLE-NOW |
+| PVL-12 | Q0 Q7 | the proposed G-16 objects | no application role holds EXECUTE or DML; the synthetic writer only (cross-reference DRC-PRV, DRC-OWN-31) | SPECIFIED |
+| PVL-13 | Q0 Q7 | the existing WS-ROLE and SEC tests on the loaded drafts | unchanged and green | RUNNABLE-NOW |
+
+### 3.29 DRC-RDF — Read Fencing (20)
+
+Surfaces RF-01..RF-16 are those of design §33. Most rows are **BLOCKED**: no read-surface implementation exists and the contract (X-08) and the mechanism (X-06) are open. **No blocked row has a pass criterion.**
+
+| ID | Prerequisites | Scenario | Expected | Status |
+|---|---|---|---|---|
+| RDF-01 | Q0 Q2 | **RF-01** a counselor and the `runtime` role read a **fenced** student's enrollment and plan rows under RLS | the read **succeeds** today — asserted as the current behavior (the same measurement as DRC-OWN-GAP-02) | OPEN-LINE |
+| RDF-02 | Q6 Q8 Q9 | **RF-01** direct reads: source after cutover; destination before activation | denied in both | BLOCKED: X-08, X-06 |
+| RDF-03 | Q6 Q9 | **RF-02** plans and DailyRoutine history, including G-16 counters, events, versions and totals | denied as RDF-02 | BLOCKED: X-08, X-06 |
+| RDF-04 | Q6 Q9 | **RF-03** dashboards and reports: generation for a fenced student; re-service of a report generated before the switch | refused; no re-service from the stale source | BLOCKED: X-08 |
+| RDF-05 | Q6 Q9 | **RF-04** search and filtering: counts, facets and existence for fenced or non-owned students | no disclosure | BLOCKED: X-08 |
+| RDF-06 | Q6 Q9 | **RF-05** exports: request and file generation for a fenced student; during a freeze | refused after the switch; the during-freeze behavior is **undecided** | BLOCKED: X-08 |
+| RDF-07 | Q6 Q9 | **RF-06** private files: metadata and object access for a fenced student | denied after the switch | BLOCKED: X-08 |
+| RDF-08 | Q6 Q9 | **RF-07** signed URLs: minting without proof; the behavior of an already-issued URL | no URL minted at a stale source; an issued URL is **not assumed revocable** and is limited only by its TTL; the provider's semantics are unverified | BLOCKED: X-08, T-14 |
+| RDF-09 | Q6 Q9 | **RF-08** caches: a cached entry for a fenced or non-owned student | not served; the freshness bound is respected | BLOCKED: X-08, X-06, T-13 |
+| RDF-10 | Q6 Q9 | **RF-09** materialized projections and stored totals: a snapshot older than the freeze | not served after the switch; a refresh requires proof | BLOCKED: X-08 |
+| RDF-11 | Q6 Q9 | **RF-10** background jobs: a job for a frozen or fenced student; an in-flight job at its next batch | does not start; stops at the next batch | BLOCKED: X-08 |
+| RDF-12 | Q6 Q9 | **RF-11** notification delivery: a notification queued before the freeze or the switch | not delivered after it (re-check at delivery, PS-8) | BLOCKED: X-08, PS-8 |
+| RDF-13 | Q0 Q2 | **RF-12** inbox and replay responses: the outcome of a stale, duplicate or future event | carries identifiers only, no student data (cross-reference DRC-OWN-19, -20) | RUNNABLE-NOW |
+| RDF-14 | Q6 Q9 | **RF-13** historical and archived records after a transfer | per the approved rule | BLOCKED: X-08 (Product Owner) |
+| RDF-15 | Q6 Q8 | **RF-14** source Workspace reads after cutover with the destination projection delayed | denied; no fallback | BLOCKED: X-08, X-06 |
+| RDF-16 | Q8 Q9 | **RF-15** destination reads before activation; staging access by users, counselors, parents, exports, notifications | denied; staging inaccessible (staging is not implemented) | BLOCKED: X-08 |
+| RDF-17 | Q6 | **RF-16** the Control Plane unavailable or inconsistent | reads denied; no fallback to the local projection or the source | BLOCKED: X-06 |
+| RDF-18 | Q6 | **RF-16** a stale or delayed projection beyond the freshness bound | reads denied | BLOCKED: X-06, T-13 |
+| RDF-19 | Q6 Q9 | audit of protected reads, allowed and denied | an entry with identifiers, the decision and the proof reference, and **no payload data** | BLOCKED: X-08 |
+| RDF-20 | Q0 Q7 | inventory of every `SECURITY DEFINER` function and view that reads student data, and of every role with `SELECT` on student-scoped tables | recorded as the list of read paths that need a fence; no pass line; RLS is shown not to bind definer reads | RUNNABLE-NOW |
+
+### 3.30 DRC-TLM — transfer lifecycle and unfreeze proof (14)
+
+States are those of design §34. X-07 stays open; G-16 transfer behavior is fail-closed and unimplemented.
+
+| ID | Prerequisites | Scenario | Expected | Status |
+|---|---|---|---|---|
+| TLM-01 | Q0 Q2 | freeze is idempotent for the same case and token; a different token is rejected | as stated | RUNNABLE-NOW |
+| TLM-02 | Q0 Q2 | freeze with a caller-supplied generation different from the local maximum | rejected | RUNNABLE-NOW |
+| TLM-03 | Q0 Q2 | unfreeze with a wrong token or case | refused | RUNNABLE-NOW |
+| TLM-04 | Q0 Q2 Q6 | **unfreeze without a valid abort proof:** no authenticated abort command for the same case and token, **or** no Control Plane confirmation that the case is still pre-switch | refused; **today** the Workspace draft accepts it without the confirmation (DRC-OWN-GAP-01) | BLOCKED: X-06 and the transfer owner's decision |
+| TLM-05 | Q0 Q7 | no command exists that cancels, rolls back or reverses a fence after the switch | catalog shows none | RUNNABLE-NOW |
+| TLM-06 | Q0 Q2 | the inbox accepts exactly N+1, ignores a stale event, quarantines a future one | as stated | RUNNABLE-NOW |
+| TLM-07 | Q0 Q2 | a duplicate event, by event id and generation | deduplicated | RUNNABLE-NOW |
+| TLM-08 | Q0 Q2 Q8 | a delayed inbox event arriving after the destination activation | ignored as stale; no state change | RUNNABLE-NOW |
+| TLM-09 | Q0 Q2 | an impossible future generation | quarantined **and an alert raised** | BLOCKED: alerting contract and thresholds not defined (recovery §9) |
+| TLM-10 | Q8 | the states requested, approvals pending, approved, preflight ok | source normal, destination none | BLOCKED: the workflow engine is not implemented |
+| TLM-11 | Q0 | contract ambiguity CA-1: the contracts state both freeze-before-staging and staging-before-freeze | recorded as an open documentation finding; no pass | OPEN-LINE |
+| TLM-12 | Q8 | the crash-matrix rows: before freeze, during freeze, before the switch, during the switch, after the switch before outbox delivery, after activation with the source writable | per the workflow contract | BLOCKED: dispatcher and recovery are not implemented |
+| TLM-13 | Q8 | manual intervention keeps the owner: the source pre-switch, the destination post-switch | as stated | BLOCKED: Control Plane and operations not implemented |
+| TLM-14 | Q0 Q2 | source cleanup: the destructive disposition gate | refuses (no approved retention policy, Q-020) | RUNNABLE-NOW |
+
+### 3.31 DRC-OWN additions (6)
+
+| ID | Prerequisites | Scenario | Expected | Status |
+|---|---|---|---|---|
+| OWN-27 | Q6 | an ownership proof that is unavailable (the stub returns UNAVAILABLE) | refuse; no event, `event_seq` or key | BLOCKED: X-06 |
+| OWN-28 | Q6 | a proof older than the freshness bound | refuse | BLOCKED: X-06, T-13 |
+| OWN-29 | Q6 | a proof that names another owner or another generation | refuse | BLOCKED: X-06 |
+| OWN-30 | Q0 Q2 | `reactivate_student_enrollment` inserts an enrollment at a **caller-supplied** generation without comparing it to an existing one (GAP-OG-8) | accepted today — asserted as the current behavior | OPEN-LINE |
+| OWN-31 | Q0 Q7 | gate policy P-D: outside the synthetic harness no role can execute a G-16 command; the default is fail-closed | catalog shows only the synthetic writer | SPECIFIED |
+| OWN-32 | Q6 | gate policy P-D: a production-mode bootstrap refuses to enable G-16 runtime without an approved and implemented P-A or P-B | refuses | BLOCKED: X-06 |
+
+### 3.33 Test status ledger (kept separate on purpose)
+
+| Count | Value | Meaning |
+|---|---|---|
+| **Planned** (unique IDs in this plan) | **397** | specified in this document |
+| of which added in revision 4 | 98 | DRC-AZR 28, DRC-LEK 17, DRC-PVL 13, DRC-RDF 20, DRC-TLM 14, DRC-OWN-27..32 6 |
+| of which the WS-AUTHZ-RACE-01 family (DRC-AZR) | 28 | listed apart so they can be read separately from the G-16 tests |
+| **Written** (a test script exists) | **0** | no test has been written |
+| **Executed** | **0** | nothing has been run |
+| **Passed** | **0** | no pass is claimed |
+| **Failed** | **0** | no failure is claimed |
+| **Blocked** (an unresolved decision, parameter or missing implementation named in the row) | **65** | no pass criterion exists for these |
+| of which blocked among the revision 4 additions | 27 | |
+| Status tokens among the revision 4 additions | BLOCKED 27, MEASUREMENT 3, OPEN-LINE 16, RUNNABLE-NOW 23, SPECIFIED 29 | `OPEN-LINE` rows are never passes |
+
+A planned ID is not a test result. Existing CI evidence for the drafts is **not** counted here, and no CI run for the final commit is claimed (design §35).
 
 ## 4. API-phase contract tests (not Phase 2)
 
@@ -501,7 +673,11 @@ When an API exists (G-27): schema validation; decimals only as strings; RFC 3339
 | N-01 | SCH, ISO |
 | N-15 | AGG, REG |
 | Saga contract invariants 3, 5, 9, 10 (not PO rules) | OWN |
-| R-ORD-1a/1b, LE-1..LE-3 | LCK |
+| R-ORD-1a/1b, LE-1..LE-3 | LCK, LEK |
+| Supervisor decisions, revision 4: six-path family | AZR |
+| privilege containment | PVL |
+| Read Fencing | RDF |
+| transfer lifecycle | TLM, OWN-27..32 |
 
 ## 6. Decision-dependent tests
 
@@ -510,6 +686,8 @@ Every **[BLOCKED]** row must be resolved before implementation review. For each,
 Revision 2 adds two blocked groups of expectations that depend on **X-05**: PRD-11, PRD-12 and RAUTH-10. Their fallback expectation (E-B: deny) is stated, but a test is not to be written against it as if approved.
 
 Revision 3 adds blocked expectations for **X-06** (OWN-07), **X-05** (OWN-09, OWN-10) and **X-07** (OWN-24). OWN-07 and OWN-24 can carry **no pass line** until those decisions exist.
+
+Revision 4 adds blocked expectations for **X-08** (most of DRC-RDF), **X-06** (OWN-27..29, OWN-32, RDF-17, RDF-18, TLM-04), unset parameters (**T-10, T-11, T-13, T-14**) and unimplemented components (alerting, workflow engine, dispatcher, Control Plane operations). **None has an invented pass criterion.**
 
 ## 7. Acceptance criteria for G-16 (all required)
 
@@ -523,4 +701,4 @@ Revision 3 adds blocked expectations for **X-06** (OWN-07), **X-05** (OWN-09, OW
 
 No test exists or has run. This plan does not approve G-16, Phase 2, Phase 3, a production write path, a production key or real-data use. D-014 remains in force.
 
-**Final status: READY FOR ANOTHER INDEPENDENT SUPERVISOR REVIEW — NOT APPROVED.** No test has been written or run, and no CI run is claimed. Revision 3 is documentation only.
+**Final status: READY FOR ANOTHER INDEPENDENT SUPERVISOR REVIEW — NOT APPROVED.** No test has been written or run, and no CI run is claimed. Revision 4 is documentation only.
