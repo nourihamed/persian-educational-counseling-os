@@ -179,13 +179,20 @@ BEGIN
     RAISE EXCEPTION 'FAIL WS-ROLE-10 worker/exporter privileges exceed their scopes';
   END IF;
 
-  IF NOT has_function_privilege(runtime_role,
-       'public.activate_student_enrollment(text,uuid,uuid,bigint,bigint,uuid)','EXECUTE')
-     OR has_function_privilege(runtime_role,
-       'public.adjust_workspace_capacity(text,integer,text,uuid,uuid,text)','EXECUTE')
-     OR NOT has_function_privilege(function_owner,
-       'public.adjust_workspace_capacity(text,integer,text,uuid,uuid,text)','EXECUTE') THEN
-    RAISE EXCEPTION 'FAIL WS-ROLE-11 activation/capacity function grants are incorrect';
+  -- WS-PRIV-CONTAIN-01 (Supervisor decision, G-16 revision 4). This REVERSES the previous H-02 assertion that the
+  -- Runtime MUST hold EXECUTE on the production-intended activation wrapper. No application role - runtime, worker,
+  -- exporter, or any of their INHERIT login roles - may execute it; only the dedicated NOLOGIN synthetic identity
+  -- holds it. The capacity-function assertions are unchanged. Effective-privilege proof: workspace_lifecycle_containment_tests.sql.
+  IF has_function_privilege(runtime_role, 'public.activate_student_enrollment(text,uuid,uuid,bigint,bigint,uuid)', 'EXECUTE')
+     OR has_function_privilege(replace(runtime_role,'_runtime','_worker'), 'public.activate_student_enrollment(text,uuid,uuid,bigint,bigint,uuid)', 'EXECUTE')
+     OR has_function_privilege(replace(runtime_role,'_runtime','_exporter'), 'public.activate_student_enrollment(text,uuid,uuid,bigint,bigint,uuid)', 'EXECUTE')
+     OR has_function_privilege(runtime_role||'_login', 'public.activate_student_enrollment(text,uuid,uuid,bigint,bigint,uuid)', 'EXECUTE')
+     OR has_function_privilege(replace(runtime_role,'_runtime','_worker')||'_login', 'public.activate_student_enrollment(text,uuid,uuid,bigint,bigint,uuid)', 'EXECUTE')
+     OR has_function_privilege(replace(runtime_role,'_runtime','_exporter')||'_login', 'public.activate_student_enrollment(text,uuid,uuid,bigint,bigint,uuid)', 'EXECUTE')
+     OR NOT has_function_privilege(replace(runtime_role,'_runtime','_synth_exec'), 'public.activate_student_enrollment(text,uuid,uuid,bigint,bigint,uuid)', 'EXECUTE')
+     OR has_function_privilege(runtime_role, 'public.adjust_workspace_capacity(text,integer,text,uuid,uuid,text)', 'EXECUTE')
+     OR NOT has_function_privilege(function_owner, 'public.adjust_workspace_capacity(text,integer,text,uuid,uuid,text)', 'EXECUTE') THEN
+    RAISE EXCEPTION 'FAIL WS-ROLE-11 lifecycle containment: an application role can execute the activation wrapper, the synthetic identity cannot, or the capacity function grants are incorrect';
   END IF;
 
   IF NOT has_database_privilege(runtime_login,current_database(),'CONNECT')

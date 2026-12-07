@@ -295,14 +295,23 @@ INSERT INTO enrollments(enrollment_id,student_id,ownership_generation,state)
 VALUES ('a7600000-0000-0000-0000-00000000000f','e7500000-0000-0000-0000-00000000000f',1,'requested');
 INSERT INTO counselor_assignments(assignment_id,enrollment_id,counselor_membership_id,is_responsible,state,accepted_at)
 VALUES (gen_random_uuid(),'a7600000-0000-0000-0000-00000000000f','b7500000-0000-0000-0000-000000000001',true,'active',now());
+-- WS-PRIV-CONTAIN-01 (G-16 revision 4): the Runtime can no longer execute the production-intended wrapper at all (CRD-28a).
+-- The original CRD-28 assertion - the wrapper fails closed with 0A000 / OQ-CRD-3 and leaves no state - is KEPT UNCHANGED
+-- below and runs as the dedicated synthetic identity, the only role that can execute the wrapper.
 SET SESSION AUTHORIZATION :"runtime_role";
-SELECT cr_err('CRD-28 the production-intended activation path fails closed: no approved entitlement period source',
- $q$SELECT activate_student_enrollment('cr-act-f','a7600000-0000-0000-0000-00000000000f','c7600000-0000-0000-0000-000000000001',1,1,'b7500000-0000-0000-0000-000000000001')$q$,'0A000','OQ-CRD-3');
+SELECT cr_err('CRD-28a the Runtime cannot execute the production-intended activation command (lifecycle containment)',
+ $q$SELECT activate_student_enrollment('cr-act-f-runtime','a7600000-0000-0000-0000-00000000000f','c7600000-0000-0000-0000-000000000001',1,1,'b7500000-0000-0000-0000-000000000001')$q$,'42501');
+
 SELECT cr_err('CRD-29 the Runtime cannot reach the synthetic caller-supplied-period command',
  $q$SELECT activate_student_enrollment_synthetic('cr-act-f2','a7600000-0000-0000-0000-00000000000f','c7600000-0000-0000-0000-000000000001',1,1,'b7500000-0000-0000-0000-000000000001',now()+interval '30 days')$q$,'42501');
 SELECT cr_err('CRD-30 the Runtime cannot reach the entitlement period resolver directly',
- $q$SELECT resolve_student_entitlement_period('e7500000-0000-0000-0000-00000000000f',1,now())$q$,'42501');
+  $q$SELECT resolve_student_entitlement_period('e7500000-0000-0000-0000-00000000000f',1,now())$q$,'42501');
 RESET SESSION AUTHORIZATION;
+SET SESSION AUTHORIZATION :"synth_role";
+SELECT cr_err('CRD-28 the production-intended activation path fails closed: no approved entitlement period source',
+ $q$SELECT activate_student_enrollment('cr-act-f','a7600000-0000-0000-0000-00000000000f','c7600000-0000-0000-0000-000000000001',1,1,'b7500000-0000-0000-0000-000000000001')$q$,'0A000','OQ-CRD-3');
+RESET SESSION AUTHORIZATION;
+
 DO $t$ BEGIN
   IF (SELECT state FROM enrollments WHERE enrollment_id='a7600000-0000-0000-0000-00000000000f')<>'requested'
      OR EXISTS (SELECT 1 FROM student_entitlements WHERE student_id='e7500000-0000-0000-0000-00000000000f')

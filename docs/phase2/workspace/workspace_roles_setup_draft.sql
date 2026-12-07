@@ -210,17 +210,48 @@ SELECT format('GRANT UPDATE(idempotency_key) ON TABLE activation_command_log TO 
   'ws_'||current_setting('app.workspace_key')||'_function_owner') \gexec
 SELECT format('GRANT EXECUTE ON FUNCTION adjust_workspace_capacity(text,integer,text,uuid,uuid,text) TO %I',
   'ws_'||current_setting('app.workspace_key')||'_function_owner') \gexec
--- H-02: the Runtime gets ONLY the production-intended path, which fails closed while OQ-CRD-3 is open.
-SELECT format('GRANT EXECUTE ON FUNCTION activate_student_enrollment(text,uuid,uuid,bigint,bigint,uuid) TO %I',
-  'ws_'||current_setting('app.workspace_key')||'_runtime') \gexec
--- The caller-supplied-period command is synthetic (D-014) and belongs to one dedicated test identity.
+-- Lifecycle containment (Supervisor decision recorded in G-16 revision 4; register item WS-PRIV-CONTAIN-01).
+-- NO application role may execute ANY lifecycle command: not the production-intended activation wrapper, not the
+-- synthetic activation, not archive, not reactivation. These commands take the ACTOR as a parameter and trust it;
+-- until authenticated-principal binding (WS-ISO-01) and object-level authorization are implemented and independently
+-- reviewed, an application identity must not reach them. This REPLACES the former H-02 grant that let the Runtime
+-- execute the production-intended wrapper. The wrapper still fails closed while OQ-CRD-3 is open; it is now
+-- executable only by the dedicated NOLOGIN synthetic identity below (D-014).
+-- NOLOGIN is NOT proof that no application path can assume a role. A pre-existing role of this name (roles are
+-- cluster-wide) is therefore validated - attributes AND memberships - and never trusted or repaired, and the
+-- lifecycle containment verification further down proves the EFFECTIVE privileges.
 DO $synth_role$
-DECLARE r text := 'ws_'||current_setting('app.workspace_key')||'_synth_exec';
+DECLARE
+  r text := 'ws_'||current_setting('app.workspace_key')||'_synth_exec';
+  bad text;
 BEGIN
   IF NOT EXISTS (SELECT 1 FROM pg_roles WHERE rolname=r) THEN
-    EXECUTE format('CREATE ROLE %I NOLOGIN NOSUPERUSER NOCREATEDB NOCREATEROLE NOINHERIT NOBYPASSRLS', r);
+    EXECUTE format('CREATE ROLE %I NOLOGIN NOSUPERUSER NOCREATEDB NOCREATEROLE NOINHERIT NOBYPASSRLS NOREPLICATION', r);
+  ELSE
+    SELECT string_agg(x, ', ') INTO bad FROM (
+      SELECT unnest(ARRAY[
+        CASE WHEN r0.rolcanlogin    THEN 'LOGIN' END,
+        CASE WHEN r0.rolinherit     THEN 'INHERIT' END,
+        CASE WHEN r0.rolsuper       THEN 'SUPERUSER' END,
+        CASE WHEN r0.rolcreatedb    THEN 'CREATEDB' END,
+        CASE WHEN r0.rolcreaterole  THEN 'CREATEROLE' END,
+        CASE WHEN r0.rolreplication THEN 'REPLICATION' END,
+        CASE WHEN r0.rolbypassrls   THEN 'BYPASSRLS' END]) AS x
+        FROM pg_roles r0 WHERE r0.rolname = r
+      UNION ALL
+      SELECT 'held by ' || m.member::regrole::text FROM pg_auth_members m WHERE m.roleid = r::regrole
+      UNION ALL
+      SELECT 'member of ' || m.roleid::regrole::text FROM pg_auth_members m WHERE m.member = r::regrole
+    ) z WHERE x IS NOT NULL;
+    IF bad IS NOT NULL THEN
+      RAISE EXCEPTION 'lifecycle containment: pre-existing synthetic identity % is unsafe (%); bootstrap aborted, nothing repaired', r, bad
+        USING ERRCODE = 'insufficient_privilege';
+    END IF;
   END IF;
 END $synth_role$;
+SELECT format('GRANT EXECUTE ON FUNCTION activate_student_enrollment(text,uuid,uuid,bigint,bigint,uuid) TO %I',
+  'ws_'||current_setting('app.workspace_key')||'_synth_exec') \gexec
+
 SELECT format('GRANT EXECUTE ON FUNCTION activate_student_enrollment_synthetic(text,uuid,uuid,bigint,bigint,uuid,timestamptz) TO %I',
   'ws_'||current_setting('app.workspace_key')||'_synth_exec') \gexec
 SELECT format('REVOKE ALL ON FUNCTION activate_student_enrollment_synthetic(text,uuid,uuid,bigint,bigint,uuid,timestamptz) FROM PUBLIC,%I,%I,%I,%I',
@@ -232,7 +263,8 @@ SELECT format('REVOKE ALL ON FUNCTION adjust_workspace_capacity(text,integer,tex
   'ws_'||current_setting('app.workspace_key')||'_runtime',
   'ws_'||current_setting('app.workspace_key')||'_worker',
   'ws_'||current_setting('app.workspace_key')||'_exporter') \gexec
-SELECT format('REVOKE ALL ON FUNCTION activate_student_enrollment(text,uuid,uuid,bigint,bigint,uuid) FROM PUBLIC,%I,%I,%I',
+SELECT format('REVOKE ALL ON FUNCTION activate_student_enrollment(text,uuid,uuid,bigint,bigint,uuid) FROM PUBLIC,%I,%I,%I,%I',
+  'ws_'||current_setting('app.workspace_key')||'_runtime',
   'ws_'||current_setting('app.workspace_key')||'_worker',
   'ws_'||current_setting('app.workspace_key')||'_exporter',
   'ws_'||current_setting('app.workspace_key')||'_function_owner') \gexec
@@ -275,6 +307,72 @@ SELECT format('REVOKE ALL ON FUNCTION public.reactivate_student_enrollment(text,
   'ws_'||current_setting('app.workspace_key')||'_runtime','ws_'||current_setting('app.workspace_key')||'_worker',
   'ws_'||current_setting('app.workspace_key')||'_exporter','ws_'||current_setting('app.workspace_key')||'_function_owner') \gexec
 \endif
+
+-- Lifecycle containment verification (fail closed). It proves the EFFECTIVE privileges, not merely the grants that
+-- were issued: the exact EXECUTE grantee set (PUBLIC shows as grantee 0), inheritance through the login roles,
+-- SECURITY DEFINER ownership, and that the one identity allowed to execute cannot be assumed by anything. It runs
+-- after every grant above and aborts the bootstrap on any difference. A command of a draft that is not loaded in
+-- this database is skipped; a skip is not a pass for that command (the test file asserts all four are present).
+DO $lifecycle_containment$
+DECLARE
+  k   text := current_setting('app.workspace_key');
+  syn text := 'ws_'||k||'_synth_exec';
+  fo  text := 'ws_'||k||'_function_owner';
+  app text[] := ARRAY['ws_'||k||'_runtime','ws_'||k||'_worker','ws_'||k||'_exporter',
+                      'ws_'||k||'_runtime_login','ws_'||k||'_worker_login','ws_'||k||'_exporter_login'];
+  sigs text[] := ARRAY[
+    'public.activate_student_enrollment(text,uuid,uuid,bigint,bigint,uuid)',
+    'public.activate_student_enrollment_synthetic(text,uuid,uuid,bigint,bigint,uuid,timestamptz)',
+    'public.archive_student_enrollment(text,uuid,bigint,uuid,text)',
+    'public.reactivate_student_enrollment(text,uuid,uuid,bigint,uuid,uuid)'];
+  s text; a text; grantees text; bad text; checked integer := 0;
+BEGIN
+  FOREACH s IN ARRAY sigs LOOP
+    CONTINUE WHEN to_regprocedure(s) IS NULL;
+    SELECT string_agg(CASE WHEN x.grantee = 0 THEN 'PUBLIC' ELSE x.grantee::regrole::text END, ',' ORDER BY x.grantee)
+      INTO grantees
+      FROM pg_proc p, LATERAL aclexplode(coalesce(p.proacl, acldefault('f', p.proowner))) x
+     WHERE p.oid = to_regprocedure(s) AND x.privilege_type = 'EXECUTE';
+    IF grantees IS DISTINCT FROM syn THEN
+      RAISE EXCEPTION 'lifecycle containment: % has EXECUTE grantees [%], expected only [%]', s, coalesce(grantees,'none'), syn
+        USING ERRCODE = 'insufficient_privilege';
+    END IF;
+    FOREACH a IN ARRAY app LOOP
+      IF has_function_privilege(a, s, 'EXECUTE') THEN
+        RAISE EXCEPTION 'lifecycle containment: % can execute %', a, s USING ERRCODE = 'insufficient_privilege';
+      END IF;
+    END LOOP;
+    IF NOT EXISTS (SELECT 1 FROM pg_proc p WHERE p.oid = to_regprocedure(s) AND p.prosecdef AND p.proowner = fo::regrole) THEN
+      RAISE EXCEPTION 'lifecycle containment: % is not SECURITY DEFINER owned by %', s, fo USING ERRCODE = 'insufficient_privilege';
+    END IF;
+    checked := checked + 1;
+  END LOOP;
+  -- The identity itself: NOLOGIN is not enough; nothing may be able to become it.
+  SELECT string_agg(x, ', ') INTO bad FROM (
+    SELECT unnest(ARRAY[
+      CASE WHEN r0.rolcanlogin    THEN 'LOGIN' END,
+      CASE WHEN r0.rolinherit     THEN 'INHERIT' END,
+      CASE WHEN r0.rolsuper       THEN 'SUPERUSER' END,
+      CASE WHEN r0.rolcreatedb    THEN 'CREATEDB' END,
+      CASE WHEN r0.rolcreaterole  THEN 'CREATEROLE' END,
+      CASE WHEN r0.rolreplication THEN 'REPLICATION' END,
+      CASE WHEN r0.rolbypassrls   THEN 'BYPASSRLS' END]) AS x
+      FROM pg_roles r0 WHERE r0.rolname = syn
+    UNION ALL
+    SELECT 'held by ' || m.member::regrole::text FROM pg_auth_members m WHERE m.roleid = syn::regrole
+    UNION ALL
+    SELECT 'member of ' || m.roleid::regrole::text FROM pg_auth_members m WHERE m.member = syn::regrole
+  ) z WHERE x IS NOT NULL;
+  IF bad IS NOT NULL THEN
+    RAISE EXCEPTION 'lifecycle containment: synthetic identity % is unsafe (%)', syn, bad USING ERRCODE = 'insufficient_privilege';
+  END IF;
+  FOREACH a IN ARRAY app LOOP
+    IF pg_has_role(a, syn, 'MEMBER') OR pg_has_role(a, syn, 'USAGE') THEN
+      RAISE EXCEPTION 'lifecycle containment: % can assume the synthetic identity %', a, syn USING ERRCODE = 'insufficient_privilege';
+    END IF;
+  END LOOP;
+  RAISE NOTICE 'lifecycle containment verified for % lifecycle command(s): only % may execute them and no application role can assume it', checked, syn;
+END $lifecycle_containment$;
 
 -- Source transfer freeze and write barrier (workspace_transfer_freeze.sql). Applied only when loaded.
 SELECT to_regprocedure('freeze_student_for_transfer(uuid,text,uuid,uuid,bigint,text,integer,timestamptz)') IS NOT NULL AS has_freeze \gset
