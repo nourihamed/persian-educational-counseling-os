@@ -1,0 +1,152 @@
+# Phase 2 Remaining Execution Plan — 2026-12-10
+
+**Repository:** `nourihamed/persian-educational-counseling-os`  
+**Review target:** PR #15, branch `implementation/phase2-supervisor-remediation-2026-12-04`  
+**Verified review head before this document:** `74eefb725701d6f69d1a353365012af5dd9e73fd`  
+**Base:** `supervisor/phase2-independent-review-2026-12-03` at `421b4f04e6a3478d735af094d13f21ba322384d1`  
+**Purpose:** executable backlog and acceptance contract for the remaining Phase 2 work. This document does not claim that any item below is implemented or accepted.
+
+## 1. Gate and safety boundary
+
+- Phase 2 remains **NOT READY**.
+- Phase 3 remains **NOT AUTHORIZED**.
+- D-014 synthetic-only remains in force. No real student/customer data, production write path, production verifier key, or deployment is authorized.
+- PR #15 remains Draft and unmerged. This plan does not authorize merge, rebase, force-push, or changes to `main`.
+- A green CI run applies only to the exact commit SHA tested. The previously reported run #804 applies to `74eefb725701d6f69d1a353365012af5dd9e73fd`, not to later commits.
+- SQL drafts and synthetic tests are not production/API/worker authorization evidence.
+
+## 2. Verified implementation facts at the review head
+
+The following statements were checked against the PR #15 branch files before this plan was written:
+
+1. Lifecycle commands are deliberately contained: `workspace_lifecycle_containment_tests.sql` documents that the synthetic identity is the only EXECUTE grantee and that the test proves effective privilege containment, not actor policy.
+2. `archive_student_enrollment(..., p_actor_membership_id, ...)` accepts an actor membership identifier as a caller-supplied argument. Its function body does not bind that identifier to `current_principal_membership()` and does not establish that the actor is authorized for the target student.
+3. `reactivate_student_enrollment(..., p_actor_membership_id, ...)` likewise accepts a caller-supplied actor identifier. Its body must be independently checked and amended to bind the actor to the verified principal and the approved target-student authorization predicate.
+4. The role setup contains conditional, scoped grants for the lifecycle function owner. Therefore, a blanket assertion that lifecycle function-owner grants are absent is not supported. Exact execution under the intended owner and a privilege matrix are still required.
+5. `progress_base_facts` currently projects five source families: Study Session, Test Attempt, Exam Result, completed Review, and Class Session Attendance.
+6. Each of those five projection branches currently emits `NULL::uuid` for `source_actor_membership_id`. This is safer than inventing an actor, but it is not complete actor attribution.
+7. The current projection does not include Assignment completion or Activity completion facts.
+8. The Workspace schema has `assignments.state` and `activities.state/completed_at`, but the reviewed definitions do not provide a complete append-only transition history with both effective and recorded timestamps for Assignment status changes.
+9. G-17 tests currently exercise assigned-student visibility, typed source fields, and denial of runtime writes to legacy Progress snapshots and Risk Assessments. They do not establish the missing Assignment/Activity completion event history.
+10. G-16 Rev4 remains a design/acceptance artifact, not an implemented SQL/API/runtime feature. Ownership proof cases and read-fencing cases remain open in that design branch.
+
+## 3. Work that can proceed without a new Product Owner or Platform Security decision
+
+### Batch L1 — Lifecycle actor binding and object authorization
+
+**Files in scope**
+- `docs/phase2/workspace/workspace_archive_transactions.sql`
+- `docs/phase2/workspace/workspace_activation_transactions.sql`
+- `docs/phase2/workspace/workspace_roles_setup_draft.sql`
+- `docs/phase2/workspace/tests/workspace_lifecycle_containment_tests.sql`
+- New lifecycle authorization regression tests.
+
+**Required implementation**
+1. Resolve the authenticated actor only from the verified database principal contract (the same trusted principal established by `establish_principal` / `current_principal_membership()`). Do not treat a function parameter, custom GUC, or caller-selected membership UUID as proof of identity.
+2. Require the supplied actor identifier, if retained for audit/API compatibility, to equal the verified principal; otherwise reject.
+3. Apply the approved object-level predicate for the target student. The responsible counselor restriction must be enforced against the exact student and current assignment state, not merely active Workspace membership.
+4. Do not silently grant Workspace managers, generic counselors, workers, or exporters student lifecycle authority. If the approved role/actor matrix does not authorize the caller, deny.
+5. Keep all lifecycle command EXECUTE privileges restricted to the synthetic execution identity until independent review explicitly authorizes a later change.
+6. Preserve idempotency, canonical student → enrollment lock order, ownership-generation checks, atomic audit/ledger writes, and rollback behavior.
+
+**Required tests**
+- Valid verified responsible counselor can execute the synthetic test path.
+- Caller supplies a different membership UUID from the verified principal → denied.
+- Verified active counselor is not responsible for the target student → denied.
+- Ended/revoked assignment → denied.
+- Membership revoked between authorization and mutation → denied or safely serialized according to the existing lock protocol.
+- Manager, worker, exporter, runtime, and PUBLIC cannot execute lifecycle commands.
+- Exact replay with same key/payload returns the original result; changed payload with same key is rejected.
+- Archive/reactivation success path executes under the intended function owner without permission errors.
+- Every failure leaves no partial command-log, enrollment, assignment, student, credit, capacity, or audit mutation.
+
+**Acceptance:** all positive/negative tests pass on PostgreSQL 16; effective privilege catalog assertions pass; no Runtime/Worker/Exporter EXECUTE grant is introduced; independent review confirms actor and object authorization.
+
+### Batch G17-1 — Complete the auditable raw-fact contract
+
+**Files in scope**
+- `docs/phase2/workspace/workspace_schema_draft.sql`
+- `docs/phase2/workspace/workspace_review_progress_draft.sql`
+- `docs/phase2/workspace/tests/workspace_review_progress_tests.sql`
+
+**Required implementation**
+1. Add append-only Assignment state-transition facts. Each event must identify the assignment and student, prior/new state, effective time, recorded time, authenticated actor (when known), and an idempotency/correlation identity.
+2. Enforce valid state transitions and student/assignment composite integrity. A caller must not be able to attach an event to a different student or Workspace.
+3. Record Activity completion as an auditable event if Activity Completion is part of the Phase 2 Progress source contract. Do not infer the actor from `created_by_membership_id`; the creator is not necessarily the completer.
+4. Extend `progress_base_facts` with typed Assignment/Activity completion facts only after authoritative event sources exist.
+5. Populate `source_actor_membership_id` only from a source field/event that was recorded under a verified principal. Continue returning NULL for historical source rows that have no reliable actor evidence.
+6. Preserve source-specific effective and recorded timestamps. Do not substitute `now()` for an unknown historical completion time.
+7. Keep this layer as raw structured facts only. Do not add composite scores, mastery formulas, weights, thresholds, or Risk Engine behavior; those belong to the separately governed later phase.
+
+**Required tests**
+- Valid Assignment transition creates one immutable event.
+- Invalid transition and cross-student event are rejected.
+- Same idempotency key and same payload returns the original event; same key/different payload is rejected.
+- Concurrent duplicate transition attempts produce one authoritative result.
+- UPDATE/DELETE of event history is rejected for application roles.
+- Effective and recorded timestamps remain distinct.
+- Missing historical actor/time remains NULL/unknown rather than being fabricated.
+- Assigned counselor can read only facts for assigned students; unassigned counselor and other Workspace remain invisible.
+- Progress projection contains exactly one row per source event and no aggregate/formula fields.
+- Runtime cannot write the projection or bypass the authoritative event path.
+
+**Acceptance:** PostgreSQL 16 schema and regression tests pass, RLS/tenant-isolation negatives pass, and the view is demonstrably a read-only typed projection.
+
+### Batch G17-2 — Evidence and test coverage
+
+1. Update the test plan and gap matrix with exact test IDs for every new event and authorization invariant.
+2. Ensure the CI workflow loads the new schema objects in dependency order and executes the new tests.
+3. Add a clean-database test path; do not rely on manual state left by earlier suites.
+4. Add a concurrent-session test for duplicate Assignment transition/idempotency and authorization revocation races.
+5. Report test count as planned / written / executed / passed / failed / skipped. Never report planned tests as implemented or passed.
+
+## 4. G-16 — explicitly gated, not silently implemented
+
+G-16 may proceed only as design clarification and synthetic-only implementation after the following security prerequisites are supplied by Platform Security / the independent Supervisor:
+
+- Approved proof channel for current student ownership generation.
+- Approved freshness and revocation semantics for that proof.
+- Read-fencing contract for stale ownership after transfer, including X-05..X-08.
+- Closure evidence for blocked ownership cases OWN-07, OWN-09, OWN-10, OWN-24.
+
+Do not invent a Control Plane proof channel, freshness duration, default backdating threshold, numeric counter bounds, precision, or a new role/actor permission. Keep the agreed G-16 semantics intact. Production verification and all real-data paths remain disabled.
+
+## 5. Other Phase 2 gates that this execution batch does not close
+
+The implementation agent must reconcile these against the current branch and authoritative decision log before Phase 2 can pass:
+
+- WS-PLAN-01: implement and exhaustively test only the Product Owner-approved 21 transition tuples; no inferred edges.
+- WS-ISO-01 / PS-1..PS-8: Platform Security owns production verifier, key custody, authenticated channel, freshness/revocation, and deployment separation. Test-only key remains test-only.
+- Q-007: guardian legal authority and age/permission matrix requires Product Owner and qualified Iranian legal review; parent-facing access remains fail-closed.
+- Q-020: retention durations, legal hold and disposition authorities require named decision owners; do not invent retention periods.
+- G-15: execution authority, correction/history semantics and timezone/midnight/DST edge behavior must be explicitly closed or kept fail-closed.
+- G-26: migration implementation, upgrade/recovery evidence and lock/volume measurement remain separate acceptance work.
+- Project-state, changelog, unresolved-item register, exit criteria, test plan and supervisor review must be reconciled to the exact reviewed SHA. Historical snapshot headers must not be presented as current evidence.
+
+## 6. Required delivery protocol
+
+For every implementation batch:
+
+1. State exact base SHA and changed paths.
+2. Make one coherent, reviewable commit.
+3. Run static checks and SQL parsing where available.
+4. Run PostgreSQL 16 tests in a disposable database.
+5. Run concurrency scripts and verify deterministic outcomes.
+6. Run the GitHub Actions workflow on the exact new SHA.
+7. Record results with exact SHA and run URL.
+8. Request independent Supervisor review; do not self-approve.
+9. Keep PR Draft and unmerged until Product Owner and Supervisor authorize otherwise.
+
+If a test could not be run, report **NOT RUN** with the reason. Do not convert a design review or a successful earlier CI run into implementation evidence.
+
+## 7. Immediate next execution order
+
+1. Inspect and patch Lifecycle principal binding and target-student authorization (L1); add positive/negative regression tests.
+2. Run the lifecycle suite on PostgreSQL 16, including function-owner privileges and failure rollback.
+3. Implement Assignment transition event ledger and Activity completion event source (G17-1).
+4. Extend the typed Progress view and its tests.
+5. Wire all new suites into CI and verify the exact head.
+6. Return to G-16 only after Platform Security supplies the proof/read-fencing decisions.
+7. Reconcile all remaining Phase 2 exit gates; only then request independent gate review.
+
+**Current status after this document:** this file records a work plan only. No Lifecycle actor fix, G-17 event ledger, G-16 implementation, or Phase 2 acceptance is claimed.
