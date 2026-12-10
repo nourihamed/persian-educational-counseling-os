@@ -1333,3 +1333,12 @@ PR #15 exact HEAD `8843aa16953d4c7dda4fb98dea6b328c7b9f1db8` passed GitHub Actio
 ## 2026-12-10 — Post-G15/G17 exact-head verification update
 
 PR #15 exact HEAD `cb87f22522167223df71fa047b9411114651b507` passed PostgreSQL 16 Actions run #1061 (`48623682156`). G15-M01/M02 are closed for the tested scenarios. G17-01a..05 also passed: the existing five-family typed read-only Progress projection respects the tested assigned-student boundary, hides an unassigned student's source session through RLS, and keeps Runtime writes to legacy Progress/Risk disabled. This is not an Assignment/Activity event ledger and does not resolve G-17 overdue schema reconciliation, transition matrices, actor/worker authority, effective-time policy, or historical provenance. G-16 remains design-only. Lifecycle trusted command boundary and actor authorization remain blocked. PR #15 remains Draft/unmerged; Phase 2 NOT READY; Phase 3 NOT AUTHORIZED; D-014 synthetic-only.
+
+
+## 2026-12-10 — G-17 overdue schema Option A execution
+
+The Product Owner explicitly selected Option A for the G-17 overdue schema reconciliation. The canonical Workspace draft schema now excludes `overdue` from persisted `activities.state` and `assignments.state`; `activities_student_due_idx` now covers only `planned` and `in_progress`. Regression assertions G17-OVERDUE-01..03 were added to `docs/phase2/workspace/tests/workspace_activity_source_tests.sql`.
+
+The implementation is schema/test draft work only. Exact-head PostgreSQL 16 CI is pending; historical run #946 applies to a withdrawn experiment and is not evidence for this branch. G17-H01 is remediated at draft-schema level pending CI and independent review. Transition matrices, actor/worker authority, overdue boundary/timezone/eligible-state/as_of semantics, Assignment/Activity event history, and Progress source provenance remain open. No production migration, runtime write path, worker, production verifier, or real student data is authorized.
+
+**Current gate:** Phase 2 NOT READY; Phase 3 NOT AUTHORIZED; PR #15 Open/Draft/Unmerged; D-014 synthetic-only.
