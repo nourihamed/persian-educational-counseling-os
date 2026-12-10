@@ -296,3 +296,11 @@ The existing `MIGRATION_G26_ACCEPTANCE_CONTRACT.md` is an acceptance specificati
 - Added `LIFECYCLE_AUTHORIZATION_INDEPENDENT_REVIEW_2026-12-10.md`: existing synthetic NOLOGIN privilege containment is retained, but trusted principal equality, Archive responsible-counselor authorization, Reactivation authority and actual authenticated caller test path are not proven. Do not grant Runtime EXECUTE.
 - CI run #1011 (`48601546231`) failed only at the unresolved-register documentation consistency check. Local structural comparison identified the cause: G-16 was present in `unresolved_items.json` but absent from the Markdown classification table. The table now includes G-16 and the item count/summary have been reconciled. This correction is documentation-only; a fresh exact-head CI run is required.
 - PR #15 remains Draft and unmerged. D-014 synthetic-only. Phase 2 NOT READY; Phase 3 NOT AUTHORIZED.
+
+
+## 23. G-15/G-16 exact-head QA follow-up — 2026-12-10
+
+- Confirmed PR #15 exact HEAD `574cf33e018f3f96de3617920b9ef9e71dbc27fb` passed Actions #1022/#1023.
+- Corrected G15-M01 scope: the global idempotency key collision is within one Workspace database across students/Activities; it is not cross-Workspace because the architecture uses one database per Workspace. PO decision A/B/C required before changing the unique boundary.
+- G15-M02 remains open: sequential G15-01..15 tests exist; no two-session race test exists. Next safe implementation task is a deterministic fresh-DB race test with observed lock wait and a measured negative control.
+- G-16 is design only: 299 planned IDs, zero executable G-16 tests and no G-16 SQL/runtime artifacts. Continue decision/security gate work only; do not implement before X-03/X-06/X-07 and PO decisions.
