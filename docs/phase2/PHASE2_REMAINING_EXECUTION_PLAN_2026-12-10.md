@@ -20,8 +20,8 @@
 The following statements were checked against the PR #15 branch files before this plan was written:
 
 1. Lifecycle commands are deliberately contained: `workspace_lifecycle_containment_tests.sql` documents that the synthetic identity is the only EXECUTE grantee and that the test proves effective privilege containment, not actor policy.
-2. `archive_student_enrollment(..., p_actor_membership_id, ...)` accepts an actor membership identifier as a caller-supplied argument. Its function body does not bind that identifier to `current_principal_membership()` and does not establish that the actor is authorized for the target student.
-3. `reactivate_student_enrollment(..., p_actor_membership_id, ...)` likewise accepts a caller-supplied actor identifier. Its body must be independently checked and amended to bind the actor to the verified principal and the approved target-student authorization predicate.
+2. `archive_student_enrollment(..., p_actor_membership_id, ...)` accepts an actor membership identifier as a caller-supplied argument. Its function body checks only active Workspace membership; it does not bind that identifier to `current_principal_membership()` or require `counselor_is_responsible_for()` for the target student.
+3. `reactivate_student_enrollment(..., p_actor_membership_id, ...)` likewise accepts a caller-supplied actor identifier. Its body checks active Workspace membership; it does not bind the actor to `current_principal_membership()`. The existing helper `counselor_is_responsible_for()` cannot authorize a reactivation after archive because the assignment has been ended. Reactivation authority therefore remains a policy gap and must not be inferred.
 4. The role setup contains conditional, scoped grants for the lifecycle function owner. Therefore, a blanket assertion that lifecycle function-owner grants are absent is not supported. Exact execution under the intended owner and a privilege matrix are still required.
 5. `progress_base_facts` currently projects five source families: Study Session, Test Attempt, Exam Result, completed Review, and Class Session Attendance.
 6. Each of those five projection branches currently emits `NULL::uuid` for `source_actor_membership_id`. This is safer than inventing an actor, but it is not complete actor attribution.
@@ -30,7 +30,13 @@ The following statements were checked against the PR #15 branch files before thi
 9. G-17 tests currently exercise assigned-student visibility, typed source fields, and denial of runtime writes to legacy Progress snapshots and Risk Assessments. They do not establish the missing Assignment/Activity completion event history.
 10. G-16 Rev4 remains a design/acceptance artifact, not an implemented SQL/API/runtime feature. Ownership proof cases and read-fencing cases remain open in that design branch.
 
-## 3. Work that can proceed without a new Product Owner or Platform Security decision
+## 3. Principal infrastructure already present (do not duplicate)
+
+The branch already contains `workspace_principal_assertion_draft.sql`, with `establish_principal()`, `current_principal_membership()`, `current_principal_student()`, and `counselor_is_responsible_for()`. The principal assertion is explicitly synthetic-test-only; verification defaults to disabled and production PS-1..PS-4 remain open. The counselor scope draft defines the responsible-counselor predicate. The defect is not absence of principal infrastructure: the Lifecycle command functions do not consume that verified principal, and the archive command does not apply the responsible predicate.
+
+The existing archive test workflow does not load the principal assertion and counselor-scope drafts into the archive test database, nor does the archive test currently establish a signed synthetic principal before invoking the command. The first implementation subtask is therefore to wire a dedicated principal-enabled test database in the correct dependency order, provision a test-only key and signed assertion in test fixtures, establish the principal in the same transaction, and test that the SECURITY DEFINER function observes the verified caller principal via `session_user`. Do not copy the test key into production configuration.
+
+## 4. Work that can proceed without a new Product Owner or Platform Security decision
 
 ### Batch L1 — Lifecycle actor binding and object authorization
 
@@ -100,7 +106,7 @@ The following statements were checked against the PR #15 branch files before thi
 4. Add a concurrent-session test for duplicate Assignment transition/idempotency and authorization revocation races.
 5. Report test count as planned / written / executed / passed / failed / skipped. Never report planned tests as implemented or passed.
 
-## 4. G-16 — explicitly gated, not silently implemented
+## 5. G-16 — explicitly gated, not silently implemented
 
 G-16 may proceed only as design clarification and synthetic-only implementation after the following security prerequisites are supplied by Platform Security / the independent Supervisor:
 
@@ -111,7 +117,7 @@ G-16 may proceed only as design clarification and synthetic-only implementation 
 
 Do not invent a Control Plane proof channel, freshness duration, default backdating threshold, numeric counter bounds, precision, or a new role/actor permission. Keep the agreed G-16 semantics intact. Production verification and all real-data paths remain disabled.
 
-## 5. Other Phase 2 gates that this execution batch does not close
+## 6. Other Phase 2 gates that this execution batch does not close
 
 The implementation agent must reconcile these against the current branch and authoritative decision log before Phase 2 can pass:
 
@@ -123,7 +129,7 @@ The implementation agent must reconcile these against the current branch and aut
 - G-26: migration implementation, upgrade/recovery evidence and lock/volume measurement remain separate acceptance work.
 - Project-state, changelog, unresolved-item register, exit criteria, test plan and supervisor review must be reconciled to the exact reviewed SHA. Historical snapshot headers must not be presented as current evidence.
 
-## 6. Required delivery protocol
+## 7. Required delivery protocol
 
 For every implementation batch:
 
@@ -139,7 +145,7 @@ For every implementation batch:
 
 If a test could not be run, report **NOT RUN** with the reason. Do not convert a design review or a successful earlier CI run into implementation evidence.
 
-## 7. Immediate next execution order
+## 8. Immediate next execution order
 
 1. Inspect and patch Lifecycle principal binding and target-student authorization (L1); add positive/negative regression tests.
 2. Run the lifecycle suite on PostgreSQL 16, including function-owner privileges and failure rollback.
@@ -150,3 +156,11 @@ If a test could not be run, report **NOT RUN** with the reason. Do not convert a
 7. Reconcile all remaining Phase 2 exit gates; only then request independent gate review.
 
 **Current status after this document:** this file records a work plan only. No Lifecycle actor fix, G-17 event ledger, G-16 implementation, or Phase 2 acceptance is claimed.
+
+
+## 9. CI reconciliation — 2026-12-10
+
+- Workflow run **#807** succeeded on commit `336260f567db409d9b689f236d16299286737568` (one PostgreSQL 16 job, 34 steps, no failed steps).
+- Workflow run **#811** succeeded on commit `eb9569b53f03aa2dd54257e2de5ab0828c9062df` (one PostgreSQL 16 job, 34 steps, no failed steps).
+- These runs validate the workflow's existing synthetic suites on their respective exact commits. They do **not** close the missing Lifecycle principal binding or authorization policy, nor the G-17 Assignment/Activity event-history gap, nor G-16 ownership/read-fencing decisions.
+- Any later commit requires its own exact-head workflow result before it can be called CI-verified.
