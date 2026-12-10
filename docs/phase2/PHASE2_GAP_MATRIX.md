@@ -221,3 +221,11 @@ Independent review: `G16_INDEPENDENT_REVIEW_2026-12-10.md`. G-16 revision 3 is d
 
 - **G-17:** `G17_INDEPENDENT_REVIEW_2026-12-10.md`. HIGH: persisted `overdue` conflicts with the PO-approved derived-only rule; transition/actor/worker authority is undefined; effective-time/timezone/DST/report `as_of` semantics are unresolved; no append-only Assignment/Activity event ledger or executable acceptance suite exists. MEDIUM: Progress source coverage and provenance are incomplete. Keep G-17 blocked; do not alter schema until the PO chooses overdue reconciliation A/B; no event SQL or runtime writes.
 - **Lifecycle:** `LIFECYCLE_AUTHORIZATION_INDEPENDENT_REVIEW_2026-12-10.md`. HIGH: actor UUID is caller-supplied and not bound to verified principal; Archive does not check responsible-counselor/approved-manager scope; Reactivation actor authority is unresolved; no true authenticated command-path test exists. Preserve current NOLOGIN synthetic-only EXECUTE containment. No Runtime grant.
+
+
+## 2026-12-10 — G-15/G-16 exact-head QA
+
+- Exact PR #15 HEAD `574cf33e018f3f96de3617920b9ef9e71dbc27fb` passed Actions runs #1022/#1023. This covers wired sequential G15-01..15 tests, not concurrent generation.
+- G15-M01: global Series-start idempotency key uniqueness is scoped to the Workspace database, but not to student/Activity. PO/architecture must choose resource namespace before SQL change.
+- G15-M02: per-Series `FOR UPDATE` has no deterministic two-session race test; add a fresh-database lock-observation test and measured negative control.
+- G-16: design only, 299 planned acceptance IDs, zero executable tests and no schema/functions/roles/API/migration implementation. X-03/X-06/X-07, PO semantics and lock findings remain open.
