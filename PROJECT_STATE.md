@@ -1307,3 +1307,8 @@ The existing schema includes `overdue` in its state enumeration. This is a known
 Product Owner selected Option A. PR #15 now removes `overdue` from persisted Assignment/Activity state checks and from the Activity due-date partial index. Tests G17-OVERDUE-01..03 reject stored overdue values and assert the index predicate. The implementation report is `docs/phase2/G17_OVERDUE_SCHEMA_IMPLEMENTATION_REPORT_2026-12-10.md`.
 
 This is a synthetic schema correction only. GitHub Actions run #946 (run ID 48582915159) passed on exact SHA 57ae0f2cabb4db19b8dc094fe5caa2f022080f50: PostgreSQL 16, all 31 workflow steps successful, including schema regression and repository consistency checks. A later documentation-only reconciliation requires its own exact-head run. G-17 event history, transition policy, actor/system trust boundaries and overdue read-model semantics remain open. Phase 2 NOT READY; Phase 3 NOT AUTHORIZED; D-014 synthetic-only. PR #15 remains Draft/unmerged; main is unchanged.
+
+
+## 2026-12-10 correction — G-17 overdue schema decision remains open
+
+The earlier Option A interpretation was too broad: the user's Option A accepted continued Phase 2 execution, not the separate G-17 overdue schema option. The temporary schema/index changes and related test assertions were reverted. Current schema again retains the existing overdue state values and due-index predicate. The proposal remains pending explicit Product Owner selection. CI run #946 belongs to the withdrawn experiment and is not evidence for the current schema. Phase 2 remains NOT READY; Phase 3 NOT AUTHORIZED; D-014 synthetic-only.
