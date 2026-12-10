@@ -742,3 +742,19 @@ This is a phase-boundary decision only. It does not authorize risk writes, Phase
 **Explicitly not decided:** Assignment and Activity transition matrices; actor permissions per transition; trusted authenticated-member command execution; worker/system identity and authority; reason-code vocabulary and requirements; whether overdue is a stored transition or derived state; and automatic-overdue effective-time semantics.
 
 **Gate:** G-17 Assignment/Activity event implementation remains BLOCKED until those remaining policy and Platform Security/Operations inputs are approved. This decision does not authorize SQL/runtime implementation, production writes, real student data, Phase 3, or Phase 2 acceptance. D-014 synthetic-only remains in force.
+
+
+---
+
+## 2026-12-10 — Product Owner decision: G-17 overdue is derived, not an event
+
+**Authority:** Explicit Product Owner confirmation in the 2026-12-10 conversation. This resolves whether the passage of a due time creates an Assignment/Activity state-transition event. It is not implementation or Phase 2 gate approval. No D-number is allocated.
+
+- `overdue` is a derived status, not an independently persisted state-transition event.
+- Merely passing the due time must not insert an Assignment or Activity event.
+- A real state change remains an explicit append-only event under the previously approved immutable-history rule. Corrections and reversals append new events; prior events are never updated or deleted.
+- The overdue result may be computed for a read/report projection from the due-time data and an explicitly supplied/evaluated reference time. It must not be written back as a synthetic transition event.
+
+**Still open:** exact due-time comparison boundary; timezone and daylight-saving interpretation; which source states are eligible to display as overdue; treatment of missing/changed due dates, pauses, deferrals and cancellations; the authoritative reference-time source for reports; and reconciliation of the existing schema's `overdue` state enumeration with this derived-only decision. These details must not be invented by implementation.
+
+**Gate:** G-17 event implementation remains BLOCKED pending the remaining transition graph, actor authority, trusted member/worker identity and time semantics. This decision does not authorize SQL/runtime writes, production data, Phase 3 or Phase 2 acceptance. D-014 synthetic-only remains in force.
