@@ -1,7 +1,7 @@
 # G-17 Assignment/Activity Independent Review — 2026-12-10
 
 **Disposition:** DOMAIN DESIGN PARTIALLY ACCEPTABLE; IMPLEMENTATION BLOCKED; Phase 2 NOT READY.  
-**Reviewed branch head:** `eae4a884b0ea1c034dde1a0f2b5ea85071398192`  
+**Initial static-review branch head:** `eae4a884b0ea1c034dde1a0f2b5ea85071398192`; later projection test evidence is recorded in §8.  
 **Scope:** Assignment/Activity lifecycle state, immutable source-event history, overdue semantics, typed Progress projection.  
 **Data boundary:** D-014 synthetic-only.
 
@@ -48,8 +48,8 @@ The set of enum values is not an allowed transition graph. Exact from→to edges
 Due instant, worker observation time, action effective time and database recorded time are distinct. No approved rule defines the due-time boundary, timezone/DST, due-date changes, missing due dates, deferral/pause/carry-forward, eligible underlying states or report `as_of` authority.  
 **Required:** explicit domain policy before overdue read-model calculation or automatic system events.
 
-**G17-H04 — No authoritative event ledger or executable acceptance suite.**  
-The current schema has no Assignment/Activity source-event tables or command functions. The current G-17 brief is design-only. Progress actor attribution cannot be populated safely until a verified source actor exists.  
+**G17-H04 — No authoritative event ledger or event-ledger acceptance suite.**  
+The current schema has no Assignment/Activity source-event tables or command functions. Existing executable tests do cover the separate five-family, typed, read-only `progress_base_facts` projection and deny Runtime writes to legacy Progress/Risk records; they do not test Assignment/Activity event semantics because no such event tables or commands exist. Exact-head run #1061 logged G17-01a..05 as PASS. Progress actor attribution remains NULL for current source families because no verified actor is recorded on those source rows.  
 **Required:** after policy/security approvals, implement typed append-only events and atomic projection commands; add PostgreSQL 16 tests for immutability, cross-student integrity, stale-state rejection, idempotency, actor binding, concurrency, RLS and exact one-row-per-event Progress projection.
 
 ### MEDIUM
@@ -76,3 +76,8 @@ A derived overdue indicator needs a caller-visible `as_of` reference and stable 
 Do not add G-17 event SQL or runtime writes yet. Preserve the current schema until the explicit schema choice is recorded; do not infer historical state or create synthetic overdue events. Keep Progress raw and read-only.
 
 **Gate:** G-17 BLOCKED; Phase 2 NOT READY; Phase 3 NOT AUTHORIZED; D-014 synthetic-only.
+
+
+## 8. Exact-head re-verification of the existing Progress projection — 2026-12-10
+
+PR #15 exact HEAD `cb87f22522167223df71fa047b9411114651b507` passed PostgreSQL 16 Actions run #1061 (`48623682156`). The run log explicitly records G17-01a (verified principal is the expected counselor), G17-01b (principal is assigned to source student), G17-01c (source-table RLS hides the unassigned student session), G17-01d (Progress view returns the assigned student's source fact only), and G17-02..05 (Runtime cannot create Review Series, write opaque Progress snapshots or Risk Assessments; typed view exposes structured fields rather than metrics JSON). This is positive evidence for the existing read-only five-family projection and its tested authorization boundary only. It does not create Assignment/Activity source events, populate historical actor provenance, approve formulas/mastery/Risk behavior, or close G17-H01..H04/M01..M02 as a whole. G-17 remains BLOCKED; D-014 synthetic-only.
