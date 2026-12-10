@@ -347,3 +347,9 @@ GitHub Actions workflow run **#1082** (run ID `48629267389`) completed with **SU
 **G17-H01:** schema-level reconciliation is now implemented and CI-verified on the exact commit; pending independent static review only. No production migration or retained legacy data conversion is covered.
 
 The earlier pending-decision statement is superseded. Phase 2 remains NOT READY because G-17 policy/event gates, G-16 and lifecycle gates remain open. Phase 3 remains NOT AUTHORIZED.
+
+## 2026-12-11 — G17-H01 closed for draft-schema scope
+
+Product Owner Option A has been implemented and independently re-reviewed. Exact-head PostgreSQL 16 Actions run #1082 (`48629267389`) on `f5e6e4937c97b2a51f8cabc6ceb83d101d0b1778` passed G17-OVERDUE-01..03, as shown in the job log. G17-H01 is closed only for the draft-schema and synthetic test scope. No production migration or retained historical-data conversion was reviewed.
+
+Phase 2 remains NOT READY because G-17 transition/actor/event/provenance/read-model gates, G-16 and lifecycle security gates remain open. Phase 3 remains NOT AUTHORIZED; D-014 synthetic-only.
