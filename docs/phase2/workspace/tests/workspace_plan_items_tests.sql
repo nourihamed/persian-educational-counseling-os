@@ -623,7 +623,7 @@ SELECT test_establish('student','e4000000-0000-0000-0000-000000000001');
 SELECT pln_err('PLN-H4-01 student deferred -> skipped is refused because student cannot skip work',
   $q$INSERT INTO plan_item_status_events(event_id,plan_item_id,student_id,seq_no,from_status,to_status,reason_note,actor_kind)
      VALUES (gen_random_uuid(),'a4600000-0000-0000-0000-000000000006','e4000000-0000-0000-0000-000000000001',3,'deferred','skipped','synthetic','student')$q$,
-  '42501','not explicitly approved');
+  '42501','a student may record only');
 COMMIT;
 BEGIN;
 SELECT test_establish('student','e4000000-0000-0000-0000-000000000001');
