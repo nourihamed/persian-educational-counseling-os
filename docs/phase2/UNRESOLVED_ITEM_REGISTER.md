@@ -701,7 +701,7 @@ The approved derived-overdue decision conflicts with the current stored `overdue
 
 ## 2026-12-10 — G-15 independent review follow-up
 
-The independent static review is recorded in `G15_INDEPENDENT_REVIEW_2026-12-10.md`. G15-M01 (MEDIUM) is resolved at the decision level: the Product Owner selected Option A `(original_activity_id, idempotency_key)`, and schema/function/sequential-test implementation is now present pending exact-head CI verification. G15-M02 (MEDIUM) is closed for the tested scenarios by exact-head run #1042 (same-key replay, alias-key generation, rollback recovery and measured no-lock negative control). G-15 remains OPEN/BLOCKING for remaining human actor and policy gates; none of this authorizes an application Review write path. D-014 synthetic-only.
+The independent static review is recorded in `G15_INDEPENDENT_REVIEW_2026-12-10.md`. G15-M01 (MEDIUM) is CLOSED: the Product Owner selected Option A `(original_activity_id, idempotency_key)`, implemented in the unique constraint, initial lookup, race recovery and sequential regression; exact-head PostgreSQL 16 run #1061 on `cb87f22522167223df71fa047b9411114651b507` explicitly passed the cross-Activity and changed-payload tests. G15-M02 (MEDIUM) is CLOSED for tested scenarios: deterministic same-key replay, alias-key generation, rollback recovery and measured no-lock negative control passed run #1042 and reran in run #1061. G-15 remains OPEN/BLOCKING for remaining human actor and policy gates; none of this authorizes an application Review write path. D-014 synthetic-only.
 
 ## 5j. G-16 DailyRoutine Counters — independent review (2026-12-10)
 
