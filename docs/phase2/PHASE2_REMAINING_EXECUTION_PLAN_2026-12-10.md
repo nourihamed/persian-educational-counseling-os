@@ -288,3 +288,11 @@ GitHub Actions workflow run **#976** (run ID `48584178315`) completed successful
 ## 21. G-26 migration work — Phase 3 entry gate, not a Phase 2 implementation task
 
 The existing `MIGRATION_G26_ACCEPTANCE_CONTRACT.md` is an acceptance specification, not migration implementation. Do not start Alembic revisions, convert the draft SQL tree into production migrations, or run destructive/upgrade experiments as part of Phase 2 remediation. The Phase 2 deliverable is to preserve the migration contract and explicitly carry G-26 as a LATER_PHASE gate. At Phase 3 entry, first inventory and reconcile the complete reviewed schema, then the Product Owner/technical authority must confirm the framework and pinned version (Alembic is a project preference, not yet a verified approved implementation choice). Only then build the clean-install/upgrade/recovery/locking/role-separation/tenant-isolation/volume evidence required by the contract. No production migration or runtime DDL is authorized now.
+
+
+## 22. Independent G-17 and Lifecycle reviews — 2026-12-10
+
+- Added `G17_INDEPENDENT_REVIEW_2026-12-10.md`: G-17 design partially acceptable, implementation blocked. No event SQL or runtime path. PO overdue schema choice A/B, transition matrices, actor/system authority, and effective-time semantics remain open.
+- Added `LIFECYCLE_AUTHORIZATION_INDEPENDENT_REVIEW_2026-12-10.md`: existing synthetic NOLOGIN privilege containment is retained, but trusted principal equality, Archive responsible-counselor authorization, Reactivation authority and actual authenticated caller test path are not proven. Do not grant Runtime EXECUTE.
+- CI run #1011 (`48601546231`) failed only at the unresolved-register documentation consistency check. Local structural comparison identified the cause: G-16 was present in `unresolved_items.json` but absent from the Markdown classification table. The table now includes G-16 and the item count/summary have been reconciled. This correction is documentation-only; a fresh exact-head CI run is required.
+- PR #15 remains Draft and unmerged. D-014 synthetic-only. Phase 2 NOT READY; Phase 3 NOT AUTHORIZED.
