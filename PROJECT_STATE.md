@@ -1328,3 +1328,8 @@ PR #15 HEAD `cb87f22522167223df71fa047b9411114651b507` passed GitHub Actions run
 ## 2026-12-10 — G15-M02 concurrency closure
 
 PR #15 exact HEAD `8843aa16953d4c7dda4fb98dea6b328c7b9f1db8` passed GitHub Actions run #1042 (`48610738567`). Four new G-15 two-session assertions passed: same-key replay, alias-key generation, rollback recovery, and a measured no-lock negative control. G15-M02 is closed for the tested scenarios. G15-M01 Option A is selected and implemented; exact-head CI verification pending. G-16 remains design-only with 299 planned acceptance IDs and zero executable G-16 tests. Phase 2 NOT READY; Phase 3 NOT AUTHORIZED; D-014 synthetic-only.
+
+
+## 2026-12-10 — Post-G15/G17 exact-head verification update
+
+PR #15 exact HEAD `cb87f22522167223df71fa047b9411114651b507` passed PostgreSQL 16 Actions run #1061 (`48623682156`). G15-M01/M02 are closed for the tested scenarios. G17-01a..05 also passed: the existing five-family typed read-only Progress projection respects the tested assigned-student boundary, hides an unassigned student's source session through RLS, and keeps Runtime writes to legacy Progress/Risk disabled. This is not an Assignment/Activity event ledger and does not resolve G-17 overdue schema reconciliation, transition matrices, actor/worker authority, effective-time policy, or historical provenance. G-16 remains design-only. Lifecycle trusted command boundary and actor authorization remain blocked. PR #15 remains Draft/unmerged; Phase 2 NOT READY; Phase 3 NOT AUTHORIZED; D-014 synthetic-only.
