@@ -198,3 +198,8 @@ G-15 synthetic Review Series, G-17 read-only typed Progress projection, PlanItem
 ## G-17 derived-overdue schema reconciliation — 2026-12-10
 
 Product Owner selected Option A. The canonical Workspace draft schema no longer permits `overdue` as a persisted Assignment/Activity lifecycle state, and the Activity due-date partial index excludes it. Regression assertions G17-OVERDUE-01..03 were added. Exact-head PostgreSQL 16 verification is tracked in `G17_OVERDUE_SCHEMA_IMPLEMENTATION_REPORT_2026-12-10.md`; run #946 (run ID 48582915159) passed on exact SHA 57ae0f2cabb4db19b8dc094fe5caa2f022080f50, including the Workspace schema regression step. A later documentation-only reconciliation requires a fresh exact-head run. Assignment/Activity event history, transition graphs, actor/system authority, and overdue read-model semantics remain open.
+
+
+## G-17 overdue schema reconciliation — decision still pending
+
+Correction: the user's Option A confirmation authorized continued Phase 2 execution, not selection of the separate overdue schema option. The temporary schema/index edits and G17-OVERDUE-01..03 assertions were reverted. The current schema remains unchanged pending explicit Product Owner selection of option A or B. CI run #946 applies only to the withdrawn experiment and is not current-schema evidence.
