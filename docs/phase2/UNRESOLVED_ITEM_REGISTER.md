@@ -57,7 +57,7 @@ One item below is marked **FACTUALLY CORRECTED** rather than open or resolved: a
 | REPO-HIST-CONTACTS | Contact-shaped test fixtures remain in Git history | OPEN | LOW; not credentials | Yes, each excepted by hash | Product Owner |
 | WS-AUTHZ-RACE-01 | K1 Student -> K2 Assignment -> K3 Membership -> K4 Role locks implemented with revocation races | OPEN | Production plan writes remain blocked; exact-head CI pending | Yes, only while plan writes stay NOLOGIN synthetic-only | Supervisor |
 | WS-LIFECYCLE-ACTOR-01 | Lifecycle actor binding incomplete; runtime EXECUTE contained; LE-1/LE-2 locks pass and LE-3 exact-head test pending | OPEN | CRITICAL: verified-principal/object-scope authorization still absent | Only NOLOGIN synthetic execution; no operational runtime use | Supervisor / Platform Security / PO |
-| WS-PROGRESS-RISK-01 | Typed read-only Progress projection implemented; source actor/provenance and policy gaps remain | PARTIALLY_DECIDED | HIGH: complete typed fact set and actor provenance incomplete; Risk writes fail closed | Synthetic read-only projection only; no Risk writes or mastery formulas | Implementation agent / Product Owner / Supervisor |
+| WS-PROGRESS-RISK-01 | Typed read-only Progress projection implemented; source actor/provenance and policy gaps remain | PARTIALLY_DECIDED | HIGH: complete typed fact set, actor provenance and G-17 event/time policy incomplete; Risk writes fail closed | Synthetic read-only projection only; no Risk writes or mastery formulas | Implementation agent / Product Owner / Supervisor |
 
 ---
 
@@ -649,3 +649,10 @@ named decision, the remaining work is ordinary implementation with tests.
 - It does not convert a recommendation into an implementation. Where the code had to behave somehow in the absence of a decision, it refuses — and the refusal names the open question.
 - It does not claim production readiness for anything held fail-closed or restricted to synthetic data under D-014.
 - It does not treat a CONDITIONAL PASS, a green CI run, or this document as approval of Phase 2.
+
+
+## 5e. G-17 Product Owner decision — overdue is derived (2026-12-10)
+
+The Product Owner approved the derived-status model: `overdue` is not a stored Assignment/Activity state-transition event; passing the due time alone must not create an event or mutate the source state. The read/report layer may derive the indication from due-time data and an explicit reference time.
+
+The current schema still enumerates `overdue` as a state. This discrepancy requires explicit schema/domain reconciliation and historical-data policy. Comparison boundary, timezone/DST, eligible states, due-date changes, deferrals/pauses/cancellations and report reference-time authority remain open. G17-1 remains BLOCKED.
