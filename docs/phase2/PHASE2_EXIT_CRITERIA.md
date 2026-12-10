@@ -283,3 +283,20 @@ PostgreSQL 16 full workflow run #797 succeeded on commit 787ce67f40154b6a0637705
 
 ### Gate blockers
 Full lifecycle principal/object authorization, G-16 ownership-generation proof and Read Fencing, production WS-ISO-01 verifier/key approval, and open G-15/G-17 PO policies remain unresolved. Keep runtime writes disabled and D-014 synthetic-only.
+
+---
+
+## 2026-12-10 current implementation evidence addendum
+
+This addendum supersedes older CI/status statements above only where they conflict. The implementation branch is PR #15 (`implementation/phase2-supervisor-remediation-2026-12-04`). PostgreSQL 16 Actions run #851 succeeded on exact implementation SHA `adf788457d8bb0350dc1d1ba696647a8acead53f`, including the Review/Progress test file, PlanItem authority-race suite, lifecycle lock-order suite and lifecycle containment tests. This is synthetic-only database evidence; it does not demonstrate a production service, trusted caller path or production data safety.
+
+### Updated blockers confirmed by the current branch
+
+1. **G-15 — OPEN/BLOCKING:** synthetic Review Series schema and idempotent generation are present and tested in run #851. Starter authority, execution vocabulary/actor authority, correction/reschedule/result history, offset configuration, midnight/DST and mastery scale remain open.
+2. **G-16 — OPEN/BLOCKING:** normalized DailyRoutine counter/event model, trusted actor path, ownership-generation proof and independent Read Fencing remain unimplemented/unapproved. No runtime path is enabled.
+3. **G-17 — OPEN/BLOCKING:** typed read-only Progress projection and fail-closed legacy Progress/Risk writes are tested. Assignment/Activity append-only event history is not implemented. Product Owner decisions require immutable event history and derived-only overdue, but transition/actor/system trust/time policies and stored-overdue schema reconciliation remain unresolved.
+4. **Lifecycle — CRITICAL/BLOCKING for runtime:** synthetic-only EXECUTE containment and LE-1/LE-2/LE-3 lock-order tests passed. Verified-principal equality, responsible-counselor scope, reactivation authority and the Platform Security command-execution boundary remain unresolved.
+5. **Production trust boundary — BLOCKING:** WS-ISO-01 production verifier/key, authenticated adapter and background identity remain fail-closed pending Platform Security decisions. D-014 synthetic-only continues.
+6. **Integration and documentation:** PR #15 is still Draft/unmerged and targets the Supervisor review branch. PR disposition/integration and final independent exact-head review remain required.
+
+**Gate decision:** Phase 2 **NOT READY**. Phase 3 **NOT AUTHORIZED**. No merge, production deployment, real student data or production write path is authorized by this evidence.
