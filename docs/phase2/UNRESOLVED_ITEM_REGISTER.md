@@ -695,6 +695,6 @@ The Product Owner selected **Option A**: remove `overdue` from persisted Assignm
 
 The canonical Workspace schema now excludes `overdue` from both state checks and from the Activity due-date partial index. Disposable synthetic databases are rebuilt from the canonical schema; no retained legacy value is mapped to a guessed prior state. If a non-disposable dataset is later identified, quarantine it with source identity and migration provenance before any migration.
 
-Regression tests `G17-OVERDUE-01..03` reject persisted overdue values for Activity and Assignment and assert the due-date index predicate excludes overdue. These tests are written but require exact-head PostgreSQL 16 CI.
+Regression tests `G17-OVERDUE-01..03` reject persisted overdue values for Activity and Assignment and assert the due-date index predicate excludes overdue. These tests passed exact-head PostgreSQL 16 CI run #946 (run ID `48582915159`) on SHA `57ae0f2cabb4db19b8dc094fe5caa2f022080f50`.
 
 Still open: due-time comparison boundary, timezone/DST, eligible underlying states, changed/missing due dates, deferrals/pauses/cancellations, report `as_of` authority and API/read-model representation. G17-1 also remains blocked on transition graphs, actor permissions, and trusted member/Worker identity. No event SQL or Worker mutation is authorized.
