@@ -1,26 +1,27 @@
 #!/usr/bin/env bash
-# G15-M02 — deterministic two-session Review generation race.
-#
-# Positive mode proves the per-Series FOR UPDATE serializes concurrent calls using the SAME
-# idempotency key and payload. The driver releases session A only after it observes session B
-# blocked inside generate_review_for_offset().
-#
-# Negative-control mode removes the Series row lock from the function in an isolated disposable
-# database. The test must detect that the second call cannot complete the same-key replay.
-#
-# Usage: bash workspace_review_generation_race.sh <fresh-db> <positive|nolock> <workspace-key>
+# G15-M02 — deterministic two-session Review generation races.
+# Each invocation runs against a separate fresh PostgreSQL database.
+# Modes:
+#   positive = same idempotency key, same payload; both calls must replay one Review.
+#   alias    = different keys, same Series/offset; both calls must return one Review.
+#   rollback = A creates then rolls back; waiting B must create the one durable Review.
+#   nolock   = measured negative control; remove FOR UPDATE and prove same-key replay breaks.
+# Usage: bash workspace_review_generation_race.sh <fresh-db> <mode> <workspace-key>
 set -euo pipefail
 DB="${1:?database name required}"
-MODE="${2:?positive or nolock required}"
+MODE="${2:?mode required}"
 KEY="${3:?workspace key required}"
-if [[ "$MODE" != "positive" && "$MODE" != "nolock" ]]; then
-  echo "FAIL G15-RACE invalid mode: $MODE"; exit 2
-fi
+case "$MODE" in positive|alias|rollback|nolock) ;; *) echo "FAIL G15-RACE invalid mode: $MODE"; exit 2 ;; esac
 W="$(mktemp -d)"
 trap 'rm -rf "$W"' EXIT
 SERIES='d9100000-0000-0000-0000-000000000002'
 OFFSET=3
 RT="$(psql -X -tA -q -d "$DB" -c "SELECT format('ws_%s_synth_domain_writer','$KEY')")"
+if [[ "$MODE" == "alias" ]]; then
+  KEY_A='g15-race-key-a'; KEY_B='g15-race-key-b'
+else
+  KEY_A='g15-race-same-key'; KEY_B='g15-race-same-key'
+fi
 
 if [[ "$MODE" == "nolock" ]]; then
   psql -X -v ON_ERROR_STOP=1 -q -d "$DB" <<'SQL'
@@ -52,20 +53,21 @@ CREATE TABLE g15_race_results(session_name text PRIMARY KEY, review_id uuid NOT 
 GRANT INSERT,SELECT ON g15_race_results TO "$RT";
 SQL
 
+if [[ "$MODE" == "rollback" ]]; then A_END='ROLLBACK;'; else A_END='COMMIT;'; fi
 cat >"$W/a.sql" <<SQL
 SET app.workspace_key='$KEY';
 SET application_name='g15-review-race-a';
 SET SESSION AUTHORIZATION $RT;
 BEGIN;
-SELECT generate_review_for_offset('$SERIES',$OFFSET,'g15-race-same-key') AS review_id \\gset
+SELECT generate_review_for_offset('$SERIES',$OFFSET,'$KEY_A') AS review_id \\gset
 INSERT INTO public.g15_race_results(session_name,review_id) VALUES('A',:'review_id');
-DO \$wait_a\$ BEGIN
+DO \\$wait_a\\$ BEGIN
   FOR i IN 1..1200 LOOP
     EXIT WHEN EXISTS (SELECT 1 FROM public.g15_race_signal WHERE name='release-a');
     PERFORM pg_sleep(0.05);
   END LOOP;
-END \$wait_a\$;
-COMMIT;
+END \\$wait_a\\$;
+$A_END
 SQL
 psql -X -v ON_ERROR_STOP=1 -q -d "$DB" -f "$W/a.sql" >"$W/a.log" 2>&1 &
 pa=$!
@@ -86,7 +88,7 @@ SET app.workspace_key='$KEY';
 SET application_name='g15-review-race-b';
 SET SESSION AUTHORIZATION $RT;
 BEGIN;
-SELECT generate_review_for_offset('$SERIES',$OFFSET,'g15-race-same-key') AS review_id \\gset
+SELECT generate_review_for_offset('$SERIES',$OFFSET,'$KEY_B') AS review_id \\gset
 INSERT INTO public.g15_race_results(session_name,review_id) VALUES('B',:'review_id');
 COMMIT;
 SQL
@@ -110,21 +112,36 @@ set -e
 rows="$(psql -X -tA -q -d "$DB" -c "SELECT count(*) FROM public.g15_race_results")"
 distinct_ids="$(psql -X -tA -q -d "$DB" -c "SELECT count(DISTINCT review_id) FROM public.g15_race_results")"
 review_rows="$(psql -X -tA -q -d "$DB" -c "SELECT count(*) FROM public.reviews WHERE review_series_id='$SERIES' AND cadence_offset_days=$OFFSET")"
-command_rows="$(psql -X -tA -q -d "$DB" -c "SELECT count(*) FROM public.review_generation_commands WHERE review_series_id='$SERIES' AND cadence_offset_days=$OFFSET AND idempotency_key='g15-race-same-key'")"
+command_rows="$(psql -X -tA -q -d "$DB" -c "SELECT count(*) FROM public.review_generation_commands WHERE review_series_id='$SERIES' AND cadence_offset_days=$OFFSET AND idempotency_key IN ('$KEY_A','$KEY_B')")"
 echo "mode=$MODE; blocked=$blocked; A=$ea; B=$eb; results=$rows; distinct_review_ids=$distinct_ids; review_rows=$review_rows; command_rows=$command_rows"
 
-if [[ "$MODE" == "positive" ]]; then
-  if [[ "$blocked" == "1" && "$ea" == "0" && "$eb" == "0" && "$rows" == "2" && "$distinct_ids" == "1" && "$review_rows" == "1" && "$command_rows" == "1" ]]; then
-    echo "PASS G15-RACE-01 concurrent same-key generation waits, replays one Review ID and persists one Review/command"
-  else
-    echo "FAIL G15-RACE-01 expected both callers to return the same Review after an observed lock wait"
-    cat "$W/a.log" "$W/b.log"; exit 1
-  fi
-else
-  if [[ "$ea" == "0" && ( "$blocked" == "0" || "$eb" != "0" ) && "$rows" == "1" && "$review_rows" == "1" && "$command_rows" == "1" ]]; then
-    echo "PASS G15-RACE-NC-01 measured negative control detected missing Series lock (second same-key caller did not complete replay)"
-  else
-    echo "FAIL G15-RACE-NC-01 negative control did not expose the missing lock"
-    cat "$W/a.log" "$W/b.log"; exit 1
-  fi
-fi
+case "$MODE" in
+  positive)
+    if [[ "$blocked" == "1" && "$ea" == "0" && "$eb" == "0" && "$rows" == "2" && "$distinct_ids" == "1" && "$review_rows" == "1" && "$command_rows" == "1" ]]; then
+      echo "PASS G15-RACE-01 same-key concurrent generation waits, replays one Review ID and persists one Review/command"
+    else
+      echo "FAIL G15-RACE-01 expected both callers to return the same Review after an observed lock wait"
+      cat "$W/a.log" "$W/b.log"; exit 1
+    fi ;;
+  alias)
+    if [[ "$blocked" == "1" && "$ea" == "0" && "$eb" == "0" && "$rows" == "2" && "$distinct_ids" == "1" && "$review_rows" == "1" && "$command_rows" == "2" ]]; then
+      echo "PASS G15-RACE-02 concurrent alias keys return one Review and preserve two command outcomes"
+    else
+      echo "FAIL G15-RACE-02 expected two successful command outcomes pointing to one Review"
+      cat "$W/a.log" "$W/b.log"; exit 1
+    fi ;;
+  rollback)
+    if [[ "$blocked" == "1" && "$ea" == "0" && "$eb" == "0" && "$rows" == "1" && "$distinct_ids" == "1" && "$review_rows" == "1" && "$command_rows" == "1" ]]; then
+      echo "PASS G15-RACE-03 waiting caller safely creates one Review after the first transaction rolls back"
+    else
+      echo "FAIL G15-RACE-03 expected rollback recovery by the waiting caller"
+      cat "$W/a.log" "$W/b.log"; exit 1
+    fi ;;
+  nolock)
+    if [[ "$ea" == "0" && ( "$blocked" == "0" || "$eb" != "0" ) && "$rows" == "1" && "$review_rows" == "1" && "$command_rows" == "1" ]]; then
+      echo "PASS G15-RACE-NC-01 measured negative control detected missing Series lock (second same-key caller did not complete replay)"
+    else
+      echo "FAIL G15-RACE-NC-01 negative control did not expose the missing lock"
+      cat "$W/a.log" "$W/b.log"; exit 1
+    fi ;;
+esac
