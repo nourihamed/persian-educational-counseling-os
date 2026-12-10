@@ -353,3 +353,11 @@ The earlier pending-decision statement is superseded. Phase 2 remains NOT READY 
 Product Owner Option A has been implemented and independently re-reviewed. Exact-head PostgreSQL 16 Actions run #1082 (`48629267389`) on `f5e6e4937c97b2a51f8cabc6ceb83d101d0b1778` passed G17-OVERDUE-01..03, as shown in the job log. G17-H01 is closed only for the draft-schema and synthetic test scope. No production migration or retained historical-data conversion was reviewed.
 
 Phase 2 remains NOT READY because G-17 transition/actor/event/provenance/read-model gates, G-16 and lifecycle security gates remain open. Phase 3 remains NOT AUTHORIZED; D-014 synthetic-only.
+
+## 2026-12-11 — G-17 exit-criteria correction after Product Owner Option A
+
+The Product Owner has now approved the Assignment/Activity MVP transition and actor matrix (Option A) in `G17_PRODUCT_OWNER_TRANSITION_MATRIX_DECISION_2026-12-11.md`. This resolves the **policy-definition** portion of the transition graph requirement; unlisted edges remain denied. Parent/guardian and Worker/system have no state-changing authority. Caller-supplied actor IDs are prohibited; actor and object scope must be derived/checked at the trusted command boundary.
+
+The G-17 exit criterion is still **NOT MET**: Platform Security has not approved the trusted command-execution boundary; overdue read-model semantics and `as_of` rules remain open; append-only Assignment/Activity event schema/commands and their PostgreSQL 16 acceptance tests are absent; actor provenance and complete typed Progress source coverage are incomplete. No runtime grant, production key, migration, API/Worker write or real data is authorized.
+
+The earlier statements that the transition matrix is still awaiting Product Owner approval are superseded by this addendum. Overall Phase 2 remains NOT READY; Phase 3 NOT AUTHORIZED; D-014 synthetic-only.
