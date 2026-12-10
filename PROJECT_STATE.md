@@ -1323,3 +1323,8 @@ Two independent reviews were added on the implementation branch: `docs/phase2/G1
 ## 2026-12-10 — Exact-head G-15/G-16 QA follow-up
 
 PR #15 HEAD `574cf33e018f3f96de3617920b9ef9e71dbc27fb` passed GitHub Actions runs #1022 and #1023. This validates the currently wired PostgreSQL 16 suite, including sequential G15-01..15 and G17-01..05 tests; it does not close the missing G-15 two-session generation race. G15-M01 is clarified as a within-Workspace cross-student/Activity idempotency collision (one database per Workspace), not a cross-Workspace collision; the Series-start idempotency namespace requires PO decision. G-16 remains documentation-only: 299 planned acceptance IDs, zero executable G-16 tests, no SQL/runtime implementation. G-15 remains open; G-16 remains not approved; Phase 2 NOT READY; Phase 3 NOT AUTHORIZED; D-014 synthetic-only.
+
+
+## 2026-12-10 — G15-M02 concurrency closure
+
+PR #15 exact HEAD `8843aa16953d4c7dda4fb98dea6b328c7b9f1db8` passed GitHub Actions run #1042 (`48610738567`). Four new G-15 two-session assertions passed: same-key replay, alias-key generation, rollback recovery, and a measured no-lock negative control. G15-M02 is closed for the tested scenarios. G15-M01 remains open pending PO decision on the Series-start idempotency namespace. G-16 remains design-only with 299 planned acceptance IDs and zero executable G-16 tests. Phase 2 NOT READY; Phase 3 NOT AUTHORIZED; D-014 synthetic-only.
