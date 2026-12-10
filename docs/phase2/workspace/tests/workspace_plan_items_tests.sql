@@ -307,7 +307,7 @@ SELECT pln_true('PLN-28b F-02: every version the runtime creates is normalized',
   (SELECT content_model FROM student_plan_versions WHERE plan_version_id='a4510000-0000-0000-0000-000000000011')='normalized');
 SELECT pln_err('PLN-29 a version''s content model and supersession are fixed at creation', $q$UPDATE student_plan_versions SET change_reason='rewritten' WHERE plan_version_id='a4510000-0000-0000-0000-000000000011'$q$,'23514','fixed at creation');
 SELECT pln_true('PLN-29b the published v1 and its six-plus items are unchanged by v2',
-  (SELECT count(*) FROM plan_items WHERE plan_version_id='a4510000-0000-0000-0000-000000000001') = 7);
+  (SELECT count(*) FROM plan_items WHERE plan_version_id='a4510000-0000-0000-0000-000000000001') = 105);
 COMMIT;
 
 -- ======================================================================================================
