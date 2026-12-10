@@ -207,3 +207,7 @@ Correction: the user's Option A confirmation authorized continued Phase 2 execut
 ## 2026-12-10 — G-15 independent review update
 
 The G-15 synthetic implementation is present, but independent review found two MEDIUM follow-ups: (1) Series-start idempotency key uniqueness and lookup are global rather than tenant/resource scoped; (2) concurrent generation behavior is not directly covered by a two-session race test. See `G15_INDEPENDENT_REVIEW_2026-12-10.md`. G-15 remains OPEN/BLOCKING; keep Review writes disabled. The previous historical matrix rows above are not current implementation claims where they conflict with the 2026-12-10 addenda.
+
+## 2026-12-10 — G-26 phase boundary clarification
+
+G-26 remains **LATER_PHASE**. The migration acceptance contract is design-only; no migration framework/version is approved as an implementation fact, and Alembic remains a preference pending explicit confirmation. Phase 2 must not be extended to implement migrations. Phase 3 must begin with framework/version confirmation and the full G-26 clean-install, supported-baseline upgrade, replay/concurrency, interruption/recovery, role-separation, RLS/grants and lock/volume evidence. Production DDL remains prohibited until the required gates pass.
