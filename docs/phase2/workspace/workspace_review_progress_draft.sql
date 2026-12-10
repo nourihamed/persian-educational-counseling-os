@@ -206,7 +206,8 @@ BEGIN
   END IF;
   v_fp := sha256(convert_to(concat_ws('|',p_original_activity_id::text,v_student::text,
                                        v_tz,array_to_string(v_offsets,',')),'UTF8'));
-  SELECT * INTO v_existing FROM public.review_series WHERE idempotency_key=p_idempotency_key;
+  SELECT * INTO v_existing FROM public.review_series
+   WHERE original_activity_id=p_original_activity_id AND idempotency_key=p_idempotency_key;
   IF FOUND THEN
     IF v_existing.payload_fingerprint IS DISTINCT FROM v_fp THEN
       RAISE EXCEPTION 'Review Series idempotency key was reused with a different payload'
@@ -220,7 +221,8 @@ BEGIN
     VALUES(p_review_series_id,v_student,p_original_activity_id,current_date,v_tz,v_offsets,
       p_idempotency_key,v_fp,current_user);
   EXCEPTION WHEN unique_violation THEN
-    SELECT * INTO v_existing FROM public.review_series WHERE idempotency_key=p_idempotency_key;
+    SELECT * INTO v_existing FROM public.review_series
+   WHERE original_activity_id=p_original_activity_id AND idempotency_key=p_idempotency_key;
     IF FOUND AND v_existing.payload_fingerprint=v_fp THEN
       RETURN v_existing.review_series_id;
     END IF;
