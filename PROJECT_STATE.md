@@ -1361,3 +1361,11 @@ Remaining G-17 blockers are transition/actor/worker authority, overdue calculati
 ## 2026-12-11 — G-17 transition policy decision prepared
 
 A non-binding Product Owner decision brief is available at `docs/phase2/G17_PRODUCT_OWNER_TRANSITION_MATRIX_DECISION_2026-12-11.md`. It proposes an MVP transition graph and actor matrix for Assignment and Activity. It is not approved and grants no runtime authority. G-17 event SQL remains blocked until Product Owner policy approval and separate Platform Security approval of the trusted command boundary. Phase 2 NOT READY; Phase 3 NOT AUTHORIZED; D-014 synthetic-only.
+
+## Product Owner decision update — 2026-12-11 (G-17 transition and actor matrix)
+
+The Product Owner explicitly approved Option A in docs/phase2/G17_PRODUCT_OWNER_TRANSITION_MATRIX_DECISION_2026-12-11.md. The exact Assignment/Activity MVP transition edges and actor permissions in §§2–4 are now accepted as policy; unlisted transitions remain denied. Parent/guardian and Worker/system have no state-changing authority in MVP. Actor identity must be derived from the verified authenticated principal, and counselor responsibility/student self-scope must be checked at command time.
+
+This approval is policy-only. It does not authorize event SQL/schema implementation, API writes, Worker writes, runtime grants, production trust keys, migrations, deployment or real student data. Platform Security must separately approve the trusted command boundary. Correction/reversal authority, review outcome vocabulary, reschedule/defer/carry-forward/pause semantics, overdue boundary/timezone/eligible-state/as_of rules, trusted principal/broker/Worker identity and historical backfill remain unresolved and fail-closed.
+
+**Current gate remains:** G-17 OPEN/BLOCKING; Phase 2 NOT READY; Phase 3 NOT AUTHORIZED; D-014 synthetic-only. PR #15 remains Open/Draft/Unmerged; no merge, rebase or main update was performed.
