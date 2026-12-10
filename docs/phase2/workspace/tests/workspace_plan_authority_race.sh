@@ -40,8 +40,7 @@ INSERT INTO student_plan_versions(plan_version_id,plan_id,version_no,input_snaps
 VALUES ('a9330000-0000-0000-0000-000000000001','a9320000-0000-0000-0000-000000000001',1,'{}','race-v1','{}','draft','$MEM');
 CREATE TABLE pln_authz_signal(name text PRIMARY KEY);
 GRANT SELECT,INSERT ON pln_authz_signal TO PUBLIC;
-INSERT INTO plan_item_transition_rules(actor_kind,from_status,to_status)
-VALUES ('membership','planned','cancelled');
+-- The schema draft already seeds the exact Product Owner-approved membership/planned/cancelled edge.
 SQL
 psql -X -v ON_ERROR_STOP=1 -q -v workspace_key="$KEY" -d "$DB" -f "$(dirname "$0")/workspace_principal_test_harness.sql" >/dev/null || { echo "FAIL WS-AUTHZ-RACE principal harness"; exit 2; }
 
