@@ -1309,3 +1309,7 @@ A temporary Option A implementation experiment removed `overdue` from persisted 
 ## 2026-12-10 correction — G-17 overdue schema decision remains open
 
 The earlier Option A interpretation was too broad: the user's Option A accepted continued Phase 2 execution, not the separate G-17 overdue schema option. The temporary schema/index changes and related test assertions were reverted. Current schema again retains the existing overdue state values and due-index predicate. The proposal remains pending explicit Product Owner selection. CI run #946 belongs to the withdrawn experiment and is not evidence for the current schema. Phase 2 remains NOT READY; Phase 3 NOT AUTHORIZED; D-014 synthetic-only.
+
+## 2026-12-10 — G-16 independent review
+
+G-16 revision 3 was independently reviewed and is DESIGN ONLY / NOT APPROVED. The review is `docs/phase2/G16_INDEPENDENT_REVIEW_2026-12-10.md`. The design is a sounder specification, but no G-16 SQL/schema, functions, roles/grants, API, migration or executable tests exist; the 299 planned test IDs have not been executed. Ownership-generation currency proof and post-switch Read Fencing (X-06), Platform projection/principal trust (X-03 / PS-1..PS-8), transfer manifest semantics (X-07), PO decisions and legacy lock-order exceptions remain open. No G-16 production read/write path or real student data is authorized. D-014 synthetic-only; Phase 2 NOT READY; Phase 3 NOT AUTHORIZED.
