@@ -33,16 +33,27 @@ GRANT EXECUTE ON FUNCTION g15_expect_error(text,text,text,text),g15_assert(text,
 -- Configure the Workspace-local timezone explicitly; no developer default is supplied.
 UPDATE workspace_profile SET timezone_name='Asia/Tehran' WHERE singleton=true;
 
+-- A second Activity for the same student proves that Series-start idempotency is Activity-scoped.
+INSERT INTO activities(activity_id,student_id,activity_kind,title,state)
+VALUES ('a4400000-0000-0000-0000-000000000002','e4000000-0000-0000-0000-000000000001',
+        'custom','G15 idempotency-scope fixture','planned');
+
 -- G-15: multiple independently-started series for one original Activity; offsets are captured per series.
 SET SESSION AUTHORIZATION :"domain_role";
 SELECT start_review_series('d9100000-0000-0000-0000-000000000001',
   'a4400000-0000-0000-0000-000000000001',ARRAY[7,1,3],'g15-series-key-1') AS series_one \gset
 SELECT g15_assert('G15-01 series creation returns an identity',
   :'series_one'::uuid='d9100000-0000-0000-0000-000000000001'::uuid);
-SELECT g15_assert('G15-02 same-key/same-payload Series retry returns original identity',
+SELECT start_review_series('d9100000-0000-0000-0000-000000000003',
+  'a4400000-0000-0000-0000-000000000002',ARRAY[1,3,7],'g15-series-key-1') AS series_other_activity \\gset
+SELECT g15_assert('G15-02 same idempotency key is reusable for a different Activity in the same Workspace',
+  :'series_other_activity'::uuid='d9100000-0000-0000-0000-000000000003'::uuid
+  AND (SELECT count(*)=2 FROM review_series WHERE idempotency_key='g15-series-key-1')
+  AND (SELECT count(DISTINCT original_activity_id)=2 FROM review_series WHERE idempotency_key='g15-series-key-1'));
+SELECT g15_assert('G15-03 same-key/same-payload retry on the same Activity returns original identity',
   start_review_series('d9100000-0000-0000-0000-000000000099',
     'a4400000-0000-0000-0000-000000000001',ARRAY[1,3,7],'g15-series-key-1')=:'series_one'::uuid);
-SELECT g15_expect_error('G15-03 same Series idempotency key with changed offsets is refused',
+SELECT g15_expect_error('G15-04 same Activity key with changed offsets is refused',
   $q$SELECT start_review_series('d9100000-0000-0000-0000-000000000099',
     'a4400000-0000-0000-0000-000000000001',ARRAY[1,3],'g15-series-key-1')$q$,'23505','different payload');
 
