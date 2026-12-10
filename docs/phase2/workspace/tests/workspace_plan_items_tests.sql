@@ -99,22 +99,39 @@ INSERT INTO student_plan_versions(plan_version_id,plan_id,version_no,input_snaps
 RESET SESSION AUTHORIZATION;
 \ir workspace_principal_test_harness.sql
 
--- TEST FIXTURES ONLY: these edges exercise the guard mechanics. They are NOT Product Owner-approved
--- production transition rules. The base draft leaves plan_item_transition_rules empty (fail-closed).
-INSERT INTO plan_item_transition_rules(actor_kind,from_status,to_status) VALUES
- ('student','planned','in_progress'),
- ('student','planned','completed'),
- ('student','planned','partially_completed'),
- ('student','partially_completed','completed'),
- ('student','deferred','in_progress'),
- ('membership','in_progress','deferred'),
- ('membership','deferred','cancelled'),
- ('membership','planned','cancelled'),
- ('membership','planned','skipped');
+-- The base schema seeds the exact 21 Product Owner-approved tuples. No test-only policy edges are inserted.
 
 -- ======================================================================================================
 -- CATALOG
 -- ======================================================================================================
+WITH expected(actor_kind,from_status,to_status) AS (VALUES
+ ('student','planned','in_progress'),
+ ('student','planned','partially_completed'),
+ ('student','planned','completed'),
+ ('student','in_progress','partially_completed'),
+ ('student','in_progress','completed'),
+ ('student','partially_completed','in_progress'),
+ ('student','partially_completed','completed'),
+ ('student','deferred','in_progress'),
+ ('student','deferred','partially_completed'),
+ ('student','deferred','completed'),
+ ('membership','planned','deferred'),
+ ('membership','planned','skipped'),
+ ('membership','planned','cancelled'),
+ ('membership','in_progress','deferred'),
+ ('membership','in_progress','skipped'),
+ ('membership','in_progress','cancelled'),
+ ('membership','partially_completed','deferred'),
+ ('membership','partially_completed','skipped'),
+ ('membership','partially_completed','cancelled'),
+ ('membership','deferred','skipped'),
+ ('membership','deferred','cancelled')),
+missing AS (SELECT * FROM expected EXCEPT SELECT actor_kind,from_status,to_status FROM plan_item_transition_rules),
+extra AS (SELECT actor_kind,from_status,to_status FROM plan_item_transition_rules EXCEPT SELECT * FROM expected)
+SELECT pln_true('PLN-H4-05 base transition catalog equals the exact 21 Product Owner-approved tuples',
+  (SELECT count(*) FROM plan_item_transition_rules)=21
+  AND NOT EXISTS (SELECT 1 FROM missing)
+  AND NOT EXISTS (SELECT 1 FROM extra));
 DO $t$
 DECLARE v_bad text;
 BEGIN
@@ -616,11 +633,10 @@ SELECT pln_ok('PLN-H4-02 test-only setup: item 7 moves planned -> partially_comp
 COMMIT;
 BEGIN;
 SELECT test_establish('counselor','b4000000-0000-0000-0000-00000000000a');
-SELECT pln_err('PLN-H4-03 responsible counselor partially_completed -> deferred is refused because the edge is unapproved',
+SELECT pln_ok('PLN-H4-03 responsible counselor partially_completed -> deferred is an approved exact edge',
   $q$INSERT INTO plan_item_status_events(event_id,plan_item_id,student_id,seq_no,from_status,to_status,deferral_reason,actor_kind,actor_membership_id)
-     VALUES (gen_random_uuid(),'a4600000-0000-0000-0000-000000000007','e4000000-0000-0000-0000-000000000001',2,'partially_completed','deferred','other','membership','b4000000-0000-0000-0000-00000000000a')$q$,
-  '42501','not explicitly approved');
+     VALUES (gen_random_uuid(),'a4600000-0000-0000-0000-000000000007','e4000000-0000-0000-0000-000000000001',2,'partially_completed','deferred','other','membership','b4000000-0000-0000-0000-00000000000a')$q$);
 COMMIT;
 RESET SESSION AUTHORIZATION;
 
-SELECT 'PLAN ITEM TESTS COMPLETED (PLN-C1..C4, PLN-01..80, PLN-A2*, PLN-D1*, PLN-E1*, PLN-H4*): actor/publication/terminal rules enforced; exact transition graph remains PO-open and base schema is empty; test-only edges used for guard mechanics; no scheduling logic exists' AS result;
+SELECT 'PLAN ITEM TESTS COMPLETED (PLN-C1..C4, PLN-01..80, PLN-A2*, PLN-D1*, PLN-E1*, PLN-H4*): actor/publication/terminal rules enforced; exact 21-tuple PO-approved transition graph is seeded in the base schema and catalog equality is asserted; no scheduling logic exists' AS result;
