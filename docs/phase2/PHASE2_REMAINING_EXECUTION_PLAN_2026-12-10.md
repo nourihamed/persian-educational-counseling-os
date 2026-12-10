@@ -262,21 +262,14 @@ GitHub Actions run **#912** (`48578751078`) passed on exact SHA `377656fdc949fce
 
 **Remaining:** production caller binding and privileged-identity provisioning/control require Platform Security / Operations; student edit authority for generated PlanItems remains a Product Owner decision. NOLOGIN synthetic writer remains the only writer. WS-PLAN-01 is not approved for production writes; Phase 2 remains NOT READY, Phase 3 NOT AUTHORIZED, and D-014 synthetic-only remains in force.
 
-## 17. G-17 overdue schema reconciliation — Product Owner Option A implemented (2026-12-10)
+## 17. G-17 overdue schema reconciliation — decision pending (2026-12-10)
 
-The Product Owner selected Option A: `overdue` is removed from persisted Assignment/Activity lifecycle states and remains a derived read-model indication only. The canonical Workspace draft now permits Activity states `planned, in_progress, completed, cancelled` and Assignment states `assigned, in_progress, submitted, reviewed, cancelled`. The Activity due-date partial index covers only persisted `planned` and `in_progress` states.
+The Product Owner approved overdue as derived-only, but the draft schema still includes `overdue` in persisted Assignment/Activity state vocabularies and in the Activity due-date partial index. The Supervisor prepared `docs/phase2/G17_OVERDUE_SCHEMA_RECONCILIATION_OPTIONS_2026-12-10.md`.
 
-Regression coverage was added to `workspace_schema_tests.sql`:
-- `G17-OVERDUE-01`: Activity rejects persisted `overdue`.
-- `G17-OVERDUE-02`: Assignment rejects persisted `overdue`.
-- `G17-OVERDUE-03`: due-date index predicate excludes `overdue` and includes both supported non-terminal states.
+**Recommendation:** Option A — remove `overdue` from persisted lifecycle state vocabularies and derive an overdue indication in read models using an explicit `as_of` reference time. If any synthetic database must be retained, quarantine legacy `overdue` values with provenance; never infer a prior lifecycle state. Option B preserves `overdue` as a deprecated legacy-only value and blocks new writes.
 
-Disposable synthetic databases are rebuilt from the canonical schema. No retained legacy row is mapped to a guessed prior state. If any non-disposable dataset is later identified, it must be quarantined with source identity and migration provenance before any migration.
+**Decision required:** Product Owner selection A or B before SQL/index changes. No event SQL, Worker transition, runtime write path, or automatic overdue mutation is authorized. All remaining overdue calculation semantics stay open. G17-1 remains BLOCKED; Phase 2 NOT READY; Phase 3 NOT AUTHORIZED; D-014 synthetic-only.
 
-**Not resolved by this decision:** due-time comparison boundary, timezone/DST, eligible underlying states, changed/missing due dates, deferrals/pauses/cancellations, report `as_of` authority and API/read-model representation. The derived overdue computation must remain disabled/unfinalized until those details are approved. No overdue Worker mutation or event is allowed.
+## 18. Correction — no G-17 overdue schema policy selected
 
-**G17-1 remains BLOCKED** pending Assignment/Activity transition graphs, actor permissions, trusted member/Worker identity and effective-time policy. Phase 2 remains NOT READY; Phase 3 NOT AUTHORIZED; D-014 synthetic-only.
-
-## 18. G-17 overdue Option A exact-head verification
-
-Schema and regression-test changes were verified by GitHub Actions run **#946** (run ID `48582915159`) on exact SHA `57ae0f2cabb4db19b8dc094fe5caa2f022080f50`: PostgreSQL 16, all 31 workflow steps successful, including Workspace schema regression step 17 and unresolved-register consistency step 31. This validates the selected Option A schema reconciliation and its three assertions. The subsequent report reconciliation is documentation-only and requires a fresh exact-head run before the branch's newest SHA is called CI-verified.
+A temporary implementation experiment removed `overdue` from the draft state checks and due index, but the user's Option A confirmation referred to continuing Phase 2 execution, not selecting the G-17 schema option. The experiment and its test assertions have been reverted. The current branch schema therefore retains the prior state vocabulary and index until the Product Owner explicitly selects A or B. CI success from the temporary experiment is not evidence for the current branch state.
