@@ -223,13 +223,13 @@ This resolves the event-history mutability question only. It does **not** approv
 
 ## 13. Product Owner decision update — G-17 overdue semantics (2026-12-10)
 
-The Product Owner approved Option A: `overdue` is derived, not a stored Assignment/Activity state-transition event. Crossing the due time alone must not append an event. The read/report layer may derive the overdue indication from due-time data and an explicit reference time; it must not mutate the source lifecycle state or fabricate a Worker event.
+**Correction — 2026-12-10:** The earlier statement that the Product Owner had selected G-17 overdue Option A was incorrect. The user's Option A confirmation authorized continuation of Phase 2 execution; it did not select either G-17 schema reconciliation option. The temporary Option A schema experiment was withdrawn and the canonical schema/test files were restored. Neither schema option is selected. See `G17_OVERDUE_SCHEMA_RECONCILIATION_OPTIONS_2026-12-10.md` and the correction in `PROJECT_STATE.md`.
 
-This decision must be reconciled with the current schema, which includes `overdue` in the Assignment/Activity state enumeration. Do not silently remove or reinterpret that stored value; specify a safe schema/domain migration and historical-data treatment first.
+The Product Owner's separate decision that overdue is a derived indication (not a persisted lifecycle event) remains a domain requirement, but its reconciliation with the existing stored `overdue` state value is still an explicit open decision. Do not change the schema, reinterpret historical rows, or add Worker events until the schema reconciliation and historical-data treatment are approved.
 
-Still unresolved: comparison boundary, timezone/DST, eligible underlying states, due-date edits/missing due dates, deferrals/pauses/cancellations, report reference-time authority and API/read-model representation. The approved derived-status choice does not settle those details.
+Still unresolved: schema reconciliation option, comparison boundary, timezone/DST, eligible underlying states, due-date edits/missing due dates, deferrals/pauses/cancellations, report reference-time authority and API/read-model representation.
 
-**Batch status:** G17-1 remains BLOCKED pending the other transition, actor and trusted-identity inputs. No SQL or runtime write path is authorized. Phase 2 NOT READY; Phase 3 NOT AUTHORIZED; D-014 synthetic-only.
+**Batch status:** G17-1 remains BLOCKED pending the schema reconciliation and transition, actor and trusted-identity inputs. No SQL or runtime write path is authorized. Phase 2 NOT READY; Phase 3 NOT AUTHORIZED; D-014 synthetic-only.
 
 ## 14. Exact-head CI reconciliation — 2026-12-10
 
