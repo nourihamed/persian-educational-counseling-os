@@ -255,7 +255,7 @@ jobs:
           psql -X -v ON_ERROR_STOP=1 -v workspace_key=$K -d workspace_plan_items_test -f $W/tests/workspace_review_progress_tests.sql
           # G15-M02: same-key Review generation from two sessions. Positive and measured no-lock
           # negative-control races each run in a separate fresh database.
-          for mode in positive nolock; do
+          for mode in positive alias rollback nolock; do
             DB=workspace_review_race_$mode
             load $DB
             psql -X -v ON_ERROR_STOP=1 -v workspace_key=$K -d $DB -f $W/tests/workspace_plan_items_tests.sql
