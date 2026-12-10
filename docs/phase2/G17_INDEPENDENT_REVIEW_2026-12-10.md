@@ -107,3 +107,19 @@ GitHub Actions workflow run **#1082** (run ID `48629267389`) completed with **SU
 **G17-H01:** schema-level reconciliation is now implemented and CI-verified on the exact commit; pending independent static review only. No production migration or retained legacy data conversion is covered.
 
 This is CI evidence, not independent review approval. G17-H02/H03/H04 and G17-M01/M02 remain open. G-17 remains OPEN/BLOCKING; Phase 2 NOT READY; Phase 3 NOT AUTHORIZED; D-014 synthetic-only.
+
+## G17-H01 independent schema re-review — closed for draft-schema scope (2026-12-11)
+
+I independently re-inspected the exact changed schema and test artifacts after CI:
+
+- `activities.state` CHECK excludes `overdue`; the remaining values are `planned`, `in_progress`, `completed`, `cancelled`.
+- `assignments.state` CHECK excludes `overdue`; the remaining values are `assigned`, `in_progress`, `submitted`, `reviewed`, `cancelled`.
+- `activities_student_due_idx` predicate is limited to `planned` and `in_progress`.
+- The source test uses the existing `av_err` helper to verify SQLSTATE 23514 for both attempted stored-overdue inserts, and checks the actual catalog predicate with `pg_get_expr`.
+- GitHub Actions run #1082, run ID `48629267389`, checked out exact commit `f5e6e4937c97b2a51f8cabc6ceb83d101d0b1778`. The job log explicitly records PASS for G17-OVERDUE-01, G17-OVERDUE-02 and G17-OVERDUE-03, followed by `ACTIVITY SOURCE INTEGRITY TESTS PASSED (ACT-01..ACT-26 + G17-OVERDUE-01..03)`. The job and full workflow completed successfully.
+
+**Disposition:** G17-H01 is **CLOSED for the canonical draft-schema and synthetic PostgreSQL regression scope**. This is not a production migration review, does not migrate retained historical data, and does not approve the overdue read-model calculation.
+
+**Residual G-17 blockers:** transition graph and actor/system authority; due-time boundary, timezone/DST, eligible states, missing/edited due dates, deferral/pause/cancellation and report `as_of`; Assignment/Activity append-only event tables and atomic commands; verified actor provenance; finalized read-model/API contract.
+
+The earlier statements in this file and the design brief that the schema choice or exact-head CI was pending are superseded by the Product Owner Option A decision, the implementation report and this addendum. G-17 remains OPEN/BLOCKING; Phase 2 NOT READY; Phase 3 NOT AUTHORIZED; D-014 synthetic-only.
