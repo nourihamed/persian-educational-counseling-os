@@ -204,3 +204,18 @@ If a test could not be run, report **NOT RUN** with the reason. Do not convert a
 - Added `docs/phase2/G17_ASSIGNMENT_ACTIVITY_SOURCE_EVENT_DESIGN_BRIEF_2026-12-10.md` with the current schema gap, proposed minimum logical event contract, required tests, and named decision inputs. This is a design brief, not an implementation or approval.
 - G-17 Assignment/Activity event implementation is therefore BLOCKED pending Product Owner / educational domain policy and Platform Security / Operations identity authority. Do not invent transition edges, reason codes, system actor, or effective-time rules.
 - CI run #823 succeeded on exact commit `8da7757e702d3789e8019fef4c7b72d358f3a632`: one PostgreSQL job, 34/34 steps, no failed steps. It validates existing suites only; it does not validate the new design brief or close G-17/Lifecycle blockers.
+
+
+## 12. Product Owner decision update — G-17 immutable event history (2026-12-10)
+
+The Product Owner explicitly approved the following rule:
+
+- Every Assignment and Activity state change is a distinct permanent append-only event.
+- A correction or reversal is recorded as a new event.
+- Existing event history must never be updated, deleted, or overwritten.
+
+This resolves the event-history mutability question only. It does **not** approve the Assignment/Activity transition graph, actor permissions, reason-code vocabulary, trusted worker/system authority, or overdue effective-time rules.
+
+**Implementation consequence:** once the remaining policy and security prerequisites are approved, the event tables and command path must enforce immutability at the database privilege/trigger boundary, not merely by application convention. Corrections must append a new event and retain the original. Projection updates and event insertion must remain atomic.
+
+**Current batch status:** G17-1 remains BLOCKED. Do not add event SQL, grants, runtime/API commands, or fabricated historical events until the remaining policy and trust-boundary inputs are supplied. Phase 2 remains NOT READY; Phase 3 remains NOT AUTHORIZED; D-014 synthetic-only remains mandatory.
