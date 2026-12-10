@@ -2,7 +2,7 @@
 
 **Review target:** `implementation/phase2-supervisor-remediation-2026-12-04` (PR #15)  
 **Review type:** static SQL/schema/test review; no database was independently executed in this review.  
-**Disposition:** PARTIAL PASS — NOT APPROVED; G-15 remains OPEN/BLOCKING for Phase 2 exit.  
+**Disposition:** PARTIAL PASS — NOT APPROVED; G15-M01 and G15-M02 CLOSED for tested scenarios; G-15 remains OPEN/BLOCKING for Phase 2 exit.  
 **Data policy:** D-014 synthetic-only. No production Review writes or real student data.
 
 ## 1. Scope inspected
@@ -15,7 +15,7 @@
 - `docs/phase2/workspace/workspace_roles_setup_draft.sql`
 - `docs/phase2/workspace/tests/workspace_review_progress_tests.sql`
 
-The G-15 SQL suite is loaded and executed by workflow step 255 (`workspace_review_progress_tests.sql`) on the reviewed implementation branch. The current PR #15 HEAD `574cf33e018f3f96de3617920b9ef9e71dbc27fb` passed GitHub Actions runs #1022 (`48605374533`) and #1023 (`48605386529`), both with conclusion `success`. This is exact-HEAD CI evidence for the existing sequential G-15 tests, not evidence for the missing two-session concurrency test in G15-M02.
+The G-15 SQL suite is loaded and executed by the PostgreSQL 16 workflow. PR #15 exact HEAD `cb87f22522167223df71fa047b9411114651b507` passed Actions run #1061 (`48623682156`). The run log explicitly records PASS for G15-01..G15-16, including cross-Activity same-key reuse and same-Activity changed-payload rejection. The same run reran the wired two-session race harness; G15-RACE-03 and G15-RACE-NC-01 are explicitly logged PASS. This closes the two review findings for the scenarios tested, but not the remaining G-15 policy/authority gates.
 
 ## 2. Passed / supported by inspected artifacts
 
@@ -33,10 +33,10 @@ The G-15 SQL suite is loaded and executed by workflow step 255 (`workspace_revie
 
 The Product Owner selected **Option A: `(original_activity_id, idempotency_key)`**. The uniqueness boundary, initial replay lookup and unique-violation race-recovery lookup now use this exact pair. The fingerprint still includes Activity and student identity plus timezone and normalized cadence offsets. Reuse on the same Activity with a changed payload remains rejected; reuse of the same opaque key on a different Activity is independent.
 
-This is Workspace-local because each Workspace has its own database. It is not a cross-Workspace idempotency namespace. The sequential suite adds a second Activity for the same student and verifies same-key reuse across Activities. Exact-head PostgreSQL 16 CI is required before closure is considered verified.
+This is Workspace-local because each Workspace has its own database. It is not a cross-Workspace idempotency namespace. The sequential suite adds a second Activity for the same student and verifies same-key reuse across Activities. Exact-head PostgreSQL 16 run #1061 on `cb87f22522167223df71fa047b9411114651b507` records PASS for G15-02 through G15-04; this verifies the Activity-scoped idempotency regression.
 ### CLOSED BY EXACT-HEAD EVIDENCE — G15-M02: concurrent generation behavior
 
-The generator takes a `FOR UPDATE` lock on the Series and the unique Series/offset constraint is a second line of defense. The inspected `workspace_review_progress_tests.sql` exercises sequential retries and alias idempotency, but does not run two concurrent sessions generating the same Series/offset with the same idempotency key. The current exact-HEAD CI success does not close this gap because no such race script is wired into the workflow.
+The generator takes a `FOR UPDATE` lock on the Series and the unique Series/offset constraint is a second line of defense. The sequential suite covers retries and alias idempotency. The separate deterministic two-session harness covers same-key replay, alias-key generation, rollback recovery and a measured no-lock negative control.
 
 **Closure evidence:** `workspace_review_generation_race.sh` now runs four isolated fresh-database scenarios: same-key/same-payload concurrent replay; different alias keys for the same cadence point; first transaction rollback with the waiting caller creating the durable Review; and a measured negative control with the Series `FOR UPDATE` removed. The driver observes the second session waiting on a PostgreSQL lock before releasing session A. Exact PR #15 HEAD `8843aa16953d4c7dda4fb98dea6b328c7b9f1db8` passed Actions run #1042 (`48610738567`); logs show G15-RACE-01, G15-RACE-02, G15-RACE-03 and G15-RACE-NC-01 all PASS. The sequential suite continues to cover same-key/different-offset rejection. This closes the identified concurrency-test gap for the reviewed scenarios.
 
@@ -59,14 +59,13 @@ The approved result vocabulary and multiple-Series semantics remain as recorded 
 
 ## 5. Required changes
 
-1. G15-M01 Option A is implemented: unique constraint, initial lookup, race recovery and sequential regression tests use `(original_activity_id, idempotency_key)` consistently.
-2. G15-M02 concurrency coverage is implemented and passed on exact-head CI run #1042; retain these race tests as mandatory regression coverage.
-3. Reconcile the remaining G15-M01 decision and evidence into the project status documents.
-4. Re-run the complete workflow on the exact final head SHA after any subsequent correction.
+1. G15-M01 Option A is implemented and exact-head CI verified on `cb87f22522167223df71fa047b9411114651b507` / run #1061.
+2. G15-M02 deterministic concurrency coverage passed run #1042 and reran in run #1061; retain all race tests as mandatory regression coverage.
+3. Remaining G-15 policy/authority decisions remain fail-closed and are not part of M01/M02 closure.
 
 ## 6. Gate recommendation
 
-The core G-15 synthetic schema slice is structurally sound enough to continue remediation, but it is not approved for production or phase exit. G15-M01 Option A is implemented pending exact-head CI verification. G15-M02 is closed by the exact-head concurrency and negative-control evidence recorded in §7. Human actor authority and remaining policy choices must either be explicitly approved or remain documented as later-phase gates with application writes disabled.
+The core G-15 synthetic schema slice is structurally sound enough to continue remediation, but it is not approved for production or phase exit. G15-M01 and G15-M02 are closed for tested scenarios by exact-head CI evidence. Human actor authority and remaining policy choices remain fail-closed.
 
 **G-15 status: OPEN/BLOCKING.**  
 **Phase 2: NOT READY. Phase 3: NOT AUTHORIZED.**
@@ -76,15 +75,15 @@ The core G-15 synthetic schema slice is structurally sound enough to continue re
 
 - Exact PR #15 HEAD `574cf33e018f3f96de3617920b9ef9e71dbc27fb` passed Actions runs #1022 and #1023. This confirms the currently wired PostgreSQL 16 workflow, including the sequential G-15 SQL tests, but does not prove a two-session Review generation race.
 - Scope clarification: Workspace tenancy is one PostgreSQL database per Workspace. The global Series idempotency key cannot collide across Workspace databases; the defect is within one Workspace database across students/Activities.
-- G15-M01: Product Owner selected Option A; implementation uses `(original_activity_id, idempotency_key)` for uniqueness, initial lookup and race recovery. Exact-head CI verification pending.
-- G15-M02 remains open pending a deterministic two-session PostgreSQL race test with observed lock wait and outcome assertions.
+- G15-M01: CLOSED — Option A `(original_activity_id, idempotency_key)` is implemented and verified by run #1061 on exact HEAD `cb87f22522167223df71fa047b9411114651b507`.
+- G15-M02: CLOSED for tested scenarios — deterministic two-session tests and measured negative control passed run #1042 and reran in run #1061.
 
 
 ## 8. G15-M02 closure — 2026-12-10
 
-The new deterministic race harness covers same-key replay, alias-key generation, rollback recovery and a measured no-lock negative control. All four assertions passed in GitHub Actions run #1042 on exact HEAD `8843aa16953d4c7dda4fb98dea6b328c7b9f1db8`. G15-M02 is therefore **CLOSED** for the tested scenarios. G15-M01 Option A is implemented pending exact-head CI verification. G-15 remains OPEN/BLOCKING and no production Review write authority is approved.
+The new deterministic race harness covers same-key replay, alias-key generation, rollback recovery and a measured no-lock negative control. All four assertions passed in GitHub Actions run #1042 on exact HEAD `8843aa16953d4c7dda4fb98dea6b328c7b9f1db8`. G15-M02 is **CLOSED** for the tested scenarios. G15-M01 Option A is also **CLOSED** by exact-head run #1061. G-15 remains OPEN/BLOCKING for other policy/authority decisions; no production Review write authority is approved.
 
 
 ## 9. Product Owner decision and implementation — 2026-12-10
 
-The Product Owner selected G15-M01 Option A: `(original_activity_id, idempotency_key)`. The schema draft declares `UNIQUE (original_activity_id, idempotency_key)`. `start_review_series` scopes both its initial replay lookup and its unique-violation recovery lookup to the same Activity + key pair. The sequential suite adds a second Activity for the same student and verifies same-key reuse there, while same-Activity changed-payload reuse remains rejected. This is implementation evidence only until the exact resulting branch HEAD passes the PostgreSQL 16 workflow. G-15 remains synthetic-only and not approved for production.
+The Product Owner selected G15-M01 Option A: `(original_activity_id, idempotency_key)`. The schema draft declares `UNIQUE (original_activity_id, idempotency_key)`. `start_review_series` scopes both its initial replay lookup and its unique-violation recovery lookup to the same Activity + key pair. The sequential suite adds a second Activity for the same student and verifies same-key reuse there, while same-Activity changed-payload reuse remains rejected. This implementation is verified on exact HEAD `cb87f22522167223df71fa047b9411114651b507` by PostgreSQL 16 run #1061. G-15 remains synthetic-only and not approved for production.
