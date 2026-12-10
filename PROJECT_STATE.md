@@ -1322,7 +1322,7 @@ Two independent reviews were added on the implementation branch: `docs/phase2/G1
 
 ## 2026-12-10 — Exact-head G-15/G-16 QA follow-up
 
-PR #15 HEAD `574cf33e018f3f96de3617920b9ef9e71dbc27fb` passed GitHub Actions runs #1022 and #1023. This validates the currently wired PostgreSQL 16 suite, including sequential G15-01..15 and G17-01..05 tests; it does not close the missing G-15 two-session generation race. G15-M01 was a within-Workspace cross-student/Activity collision (one database per Workspace); the Product Owner selected Option A `(original_activity_id, idempotency_key)`, now implemented in schema/function and sequential regression pending exact-head CI. G-16 remains documentation-only: 299 planned acceptance IDs, zero executable G-16 tests, no SQL/runtime implementation. G-15 remains open; G-16 remains not approved; Phase 2 NOT READY; Phase 3 NOT AUTHORIZED; D-014 synthetic-only.
+PR #15 HEAD `cb87f22522167223df71fa047b9411114651b507` passed GitHub Actions run #1061 (`48623682156`), PostgreSQL 16. The run log explicitly records PASS for G15-01..16, G17-01a..05, and the wired G15 race suite; G15-M01 Activity-scoped idempotency and G15-M02 tested concurrency scenarios are closed. G-15 remains open for other human actor/policy gates; no production Review write authority is approved. G-16 remains documentation-only: 299 planned acceptance IDs, zero executable G-16 tests, no SQL/runtime implementation. G-17 Assignment/Activity event history and policy remain blocked. Phase 2 NOT READY; Phase 3 NOT AUTHORIZED; D-014 synthetic-only.
 
 
 ## 2026-12-10 — G15-M02 concurrency closure
