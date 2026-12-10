@@ -279,4 +279,4 @@ Disposable synthetic databases are rebuilt from the canonical schema. No retaine
 
 ## 18. G-17 overdue Option A exact-head verification
 
-Schema and regression-test changes were committed to PR #15 after its prior exact-head CI run #929. A new exact-head Actions run is required. Until that run succeeds, these new assertions are **WRITTEN / NOT YET EXECUTED**. The earlier #929 result does not cover these commits.
+Schema and regression-test changes were verified by GitHub Actions run **#946** (run ID `48582915159`) on exact SHA `57ae0f2cabb4db19b8dc094fe5caa2f022080f50`: PostgreSQL 16, all 31 workflow steps successful, including Workspace schema regression step 17 and unresolved-register consistency step 31. This validates the selected Option A schema reconciliation and its three assertions. The subsequent report reconciliation is documentation-only and requires a fresh exact-head run before the branch's newest SHA is called CI-verified.
