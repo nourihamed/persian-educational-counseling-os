@@ -11,6 +11,7 @@ This section supersedes any conflicting historical snapshot below. It is intenti
 | PR #15 base | `supervisor/phase2-independent-review-2026-12-03` |
 | PR #15 base SHA at review | `421b4f04e6a3478d735af094d13f21ba322384d1` |
 | PR #15 head before this snapshot update | `336260f567db409d9b689f236d16299286737568` |
+| Current PR #15 head after this snapshot update | `81e905db29b8ae2e915b3851ae34a611b9656590` |
 | New execution-plan document | `docs/phase2/PHASE2_REMAINING_EXECUTION_PLAN_2026-12-10.md`, present and read back from GitHub |
 | CI for execution-plan commit | Run #807, workflow `Phase 2 draft schema tests`, PostgreSQL 16; observed in progress, not yet a pass |
 | Previous CI #804 | Applies only to `74eefb725701d6f69d1a353365012af5dd9e73fd`; it does not verify later commits |
