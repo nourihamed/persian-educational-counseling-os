@@ -38,3 +38,12 @@ The schema and regression test edits are committed on PR #15. Exact-head Postgre
 No overdue event, worker, runtime write path, API write path, or production data migration was added. D-014 synthetic-only remains mandatory.
 
 **Gate:** This closes only the stored-enum/index mismatch at draft-schema level after exact-head CI and independent review. G-17 remains OPEN/BLOCKING; Phase 2 NOT READY; Phase 3 NOT AUTHORIZED.
+
+
+## Run #1082 exact-head verification — 2026-12-11
+
+GitHub Actions workflow run **#1082** (run ID `48629267389`) completed with **SUCCESS** on exact commit `f5e6e4937c97b2a51f8cabc6ceb83d101d0b1778`. The `postgres-draft-tests` job completed successfully, including step 17, **Apply Workspace draft and run schema regression suite**. This verifies that the current Workspace draft schema and the wired schema regression suite execute successfully on PostgreSQL 16 at that exact commit. The run did not execute a separate G-17 Assignment/Activity event-ledger suite because no such event implementation exists. G17-OVERDUE-01..03 are part of the Activity source test suite wired by the schema/source test step; the workflow step passed.
+
+**G17-H01:** schema-level reconciliation is now implemented and CI-verified on the exact commit; pending independent static review only. No production migration or retained legacy data conversion is covered.
+
+**Gate:** H01 schema mismatch remediated and CI-verified. G-17 remains OPEN/BLOCKING due to policy, event ledger, provenance and read-model gaps.
