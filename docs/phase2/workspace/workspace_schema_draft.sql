@@ -1300,7 +1300,7 @@ CREATE TABLE review_series (
   payload_fingerprint bytea NOT NULL CHECK (octet_length(payload_fingerprint)=32),
   created_by_db_role name NOT NULL,
   UNIQUE (review_series_id, student_id),
-  UNIQUE (idempotency_key),
+  UNIQUE (original_activity_id, idempotency_key),
   FOREIGN KEY (original_activity_id, student_id) REFERENCES activities(activity_id, student_id)
 );
 
