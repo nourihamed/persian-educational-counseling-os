@@ -1,7 +1,7 @@
 {
   "schema_version": 1,
   "generated_for": "Phase 2 — Database & Domain Model, Independent-Supervisor-Governed Implementation",
-  "generated_at": "2026-12-04",
+  "generated_at": "2026-12-10",
   "generated_by": "Supervisor implementation follow-up — synthetic-only code and regression tests; exact-head CI pending.",
   "rules": [
     "An item is closed only by its named decision owner, never by documenting it here.",
@@ -985,7 +985,7 @@
       "id": "WS-AUTHZ-RACE-01",
       "title": "Unlocked authorization evaluation in the plan-item guards (G-16 observation OBS-2)",
       "status": "OPEN",
-      "why_unresolved": "The original guard predicates were evaluated without locking assignment/membership/role rows. A shared lock helper now acquires K1 Student -> K2 Assignment -> K3 Membership -> K4 MembershipRole before the predicate, and the synthetic concurrency suite exercises revocation-first and append-first races. The implementation is not production-enabled; the runtime role remains read-only. The latest exact-head CI after the most recent changes is pending, and any additional assignment/role mutation command must preserve the same lock contract.",
+      "why_unresolved": "The original guard predicates were evaluated without locking assignment/membership/role rows. A shared lock helper now acquires K1 Student -> K2 Assignment -> K3 Membership -> K4 MembershipRole before the predicate, and the synthetic concurrency suite exercises revocation-first and append-first races. The implementation is not production-enabled; the runtime role remains read-only. The exact PR #15 HEAD `adf788457d8bb0350dc1d1ba696647a8acead53f` passed PostgreSQL 16 workflow run #851, including the PlanItem authorization race suite. This verifies the synthetic suite at that SHA only; any additional assignment/role mutation command must preserve the same lock contract.",
       "security_impact": "A plan-item transition can be attributed to an actor whose authority had already been revoked. Not reachable by any application identity today: plan writes require the NOLOGIN synthetic writer identity, and principal verification is disabled in production (PS-1..PS-4), so exposure is limited to the synthetic harness. It becomes reachable when a production write path or caller binding exists.",
       "implementation_may_continue": true,
       "continue_conditions": "Continue unrelated work only while PlanItem and status-event writes remain restricted to the dedicated NOLOGIN synthetic writer; no application/runtime identity may write them. Track the six-path lock-order remediation family separately; do not describe G-16 as fixing these guards.",
@@ -1014,20 +1014,21 @@
         "activate_student_enrollment",
         "append_workspace_governance_event"
       ],
-      "implementation_status": "IMPLEMENTED_CI_PARTIAL_EXACT_HEAD_PENDING",
+      "implementation_status": "IMPLEMENTED_CI_VERIFIED_SYNTHETIC_ONLY",
       "implementation_evidence": [
         "Added lock_plan_item_authority() and invoked it from both plan-item and status-event guards before authorization predicates.",
         "Deterministic K1 Student -> K2 Assignment -> K3 Membership -> K4 MembershipRole shared-lock sequence; student_id, assignment_id, membership_id and role-row identity columns are immutable.",
         "NOLOGIN synthetic plan writer receives only the lock privileges required for FOR SHARE; runtime remains read-only.",
         "Added concurrent assignment revocation, role revocation and membership suspension races, plus append-first serialization test.",
-        "CI run #797 passed the PlanItem and WS-AUTHZ-RACE-01 suites on commit 787ce67f40154b6a0637705118dab94c57bcce93; current-head run #799 is pending."
+        "CI run #797 passed the PlanItem and WS-AUTHZ-RACE-01 suites on commit 787ce67f40154b6a0637705118dab94c57bcce93; current-head run #799 is pending.",
+        "Exact PR #15 HEAD adf788457d8bb0350dc1d1ba696647a8acead53f passed GitHub Actions run #851 (PostgreSQL 16); all returned job steps succeeded, including the PlanItem authority-race suite. Runtime remains read-only."
       ]
     },
     {
       "id": "WS-LIFECYCLE-ACTOR-01",
       "title": "Runtime lifecycle SECURITY DEFINER commands trust caller-supplied actor membership IDs",
       "status": "OPEN",
-      "why_unresolved": "The original actor-impersonation defect remains CRITICAL/BLOCKING for production. Runtime/application EXECUTE was removed from archive/reactivation SECURITY DEFINER functions; only a dedicated NOLOGIN synthetic identity is allowed. Verified-principal equality, responsible-counselor object scope, approved manager authority and revocation-safe actor binding remain unimplemented. LE-1/LE-2 student-first lock ordering and LE-3 wrapper pre-lock removal are implemented; LE-1 and LE-2 passed CI run #778, and the LE-3 test harness was corrected afterward. Exact-head CI is pending.",
+      "why_unresolved": "The original actor-impersonation defect remains CRITICAL/BLOCKING for production. Runtime/application EXECUTE was removed from archive/reactivation SECURITY DEFINER functions; only a dedicated NOLOGIN synthetic identity is allowed. Verified-principal equality, responsible-counselor object scope, approved manager authority and revocation-safe actor binding remain unimplemented. LE-1/LE-2 student-first lock ordering and LE-3 wrapper pre-lock removal are implemented; LE-1 and LE-2 passed CI run #778, and the LE-3 test harness was corrected afterward. Exact PR #15 HEAD `adf788457d8bb0350dc1d1ba696647a8acead53f` passed PostgreSQL 16 workflow run #851, verifying the current synthetic-only containment and LE-1/LE-2/LE-3 test suites; verified-principal equality and object-level authorization remain unimplemented.",
       "security_impact": "CRITICAL — the original runtime grant allowed potential actor impersonation and cross-counselor lifecycle mutation through SECURITY DEFINER commands. Immediate runtime containment is implemented on the Supervisor branch but not yet CI-verified. Full verified-principal binding and object-level authorization remain open; the synthetic identity is NOLOGIN and must never be exposed to an application service.",
       "implementation_may_continue": true,
       "continue_conditions": "Only unrelated synthetic-only work may continue. Do not deploy the Workspace runtime role, grant it these EXECUTE privileges in any operational database, or permit calls to either function until a verified-principal check, object-level authorization policy, revocation-safe locking and negative tests are implemented and independently reviewed. D-014 remains in force.",
@@ -1048,7 +1049,7 @@
       "recommended_gate_impact": "BLOCKING",
       "closure_evidence": "Exact-head CI green proving NOLOGIN synthetic-only EXECUTE containment and LE-1/LE-2/LE-3 lock ordering; independent effective privilege/catalog review; full authenticated-principal equality and object-level scope; revocation-race tests; audit actor equality. Runtime access must not be restored before full remediation.",
       "supervisor_decision": "Finding opened 2026-12-03. Immediate containment A is required; no production runtime use until full remediation B is independently accepted.",
-      "containment_status": "IMPLEMENTED_NOT_CI_VERIFIED",
+      "containment_status": "IMPLEMENTED_CI_VERIFIED_SYNTHETIC_ONLY",
       "containment_commit": "116b30e6918f0d82128db813defb16ca3a7f8b8e",
       "containment_changes": [
         "Revoke EXECUTE on archive_student_enrollment and reactivate_student_enrollment from PUBLIC, runtime, worker, exporter and function_owner; grant only to the dedicated NOLOGIN synth_exec role.",
@@ -1057,26 +1058,26 @@
         "Add catalog-level tests for NOLOGIN, no role membership from runtime/worker/exporter, denied application EXECUTE and allowed synthetic EXECUTE."
       ],
       "latest_ci_evidence": {
-        "run_id": 47144799374,
-        "run_number": 709,
-        "tested_commit": "91a0cd1b97204c04b13333b500ca4b7b9f854772",
-        "conclusion": "failure",
-        "failure": "Step 10 Workspace Saga inbox test INB-16 expected stale-generation SQLSTATE 23514 but received 42501 because the test still invoked archive under runtime after runtime EXECUTE was revoked.",
-        "follow_up": "The inbox and transfer-freeze test callers were changed to the NOLOGIN synthetic identity; no exact-head run has been observed after those fixes."
+        "run_id": 48532731097,
+        "run_number": 851,
+        "tested_commit": "adf788457d8bb0350dc1d1ba696647a8acead53f",
+        "conclusion": "success",
+        "scope": "One PostgreSQL 16 job; all returned steps succeeded, including lifecycle containment and lock-order tests. Synthetic-only evidence; no production principal binding or authorization closure."
       },
-      "lock_order_status": "LE1_LE2_CI_PASS_LE3_TEST_HARNESS_FIX_PENDING",
+      "lock_order_status": "LE1_LE2_LE3_CI_PASS_SYNTHETIC_ONLY",
       "lock_order_evidence": [
         "LE-2 activation synthetic command now reads immutable enrollment.student_id without a lock, locks Student FOR UPDATE, then Enrollment FOR UPDATE in separate statements.",
         "LE-1 archive command uses the same Student -> Enrollment lock order; enrollment_id/student_id are immutable.",
         "LE-3 production wrapper no longer pre-locks Enrollment before the fail-closed entitlement resolver.",
-        "LE-1/LE-2/LE-3 lock-order probes passed full PostgreSQL 16 CI run #797 on commit 787ce67f40154b6a0637705118dab94c57bcce93; current-head run #799 is pending."
+        "LE-1/LE-2/LE-3 lock-order probes passed full PostgreSQL 16 CI run #797 on commit 787ce67f40154b6a0637705118dab94c57bcce93; current-head run #799 is pending.",
+        "Exact PR #15 HEAD adf788457d8bb0350dc1d1ba696647a8acead53f passed GitHub Actions run #851; lifecycle archive/reactivation containment and LE-1/LE-2/LE-3 tests succeeded under the synthetic harness. This does not authorize runtime execution."
       ]
     },
     {
       "id": "WS-PROGRESS-RISK-01",
       "title": "G-17 typed Progress base facts and Risk write boundary",
       "status": "PARTIALLY_DECIDED",
-      "why_unresolved": "The Product Owner-approved Option A boundary is recorded. A typed, read-only Progress projection now exposes source-linked facts and timestamps with source-table RLS; no formulas, aggregation, mastery or Risk Engine are applied. Legacy opaque Progress snapshot writes and all Risk Assessment writes fail closed. Actor membership remains NULL unless the source records it; it is not inferred from Activity authorship. The Product Owner has additionally approved permanent append-only Assignment/Activity state-change events; corrections and reversals append new events and never rewrite prior events. The Product Owner also decided that overdue is derived: passing a due time alone creates no event and does not mutate the source lifecycle state. The existing overdue state enumeration requires schema/domain reconciliation and historical-data policy. The complete typed fact set, transition graph, actor/system provenance and authority, overdue comparison/timezone/eligible-state/reference-time semantics, assignment/completion facts, mastery scale and manual Risk Assessment policy remain open. The latest exact-head CI after the latest test-harness correction is pending.",
+      "why_unresolved": "The Product Owner-approved Option A boundary is recorded. A typed, read-only Progress projection now exposes source-linked facts and timestamps with source-table RLS; no formulas, aggregation, mastery or Risk Engine are applied. Legacy opaque Progress snapshot writes and all Risk Assessment writes fail closed. Actor membership remains NULL unless the source records it; it is not inferred from Activity authorship. The Product Owner has additionally approved permanent append-only Assignment/Activity state-change events; corrections and reversals append new events and never rewrite prior events. The Product Owner also decided that overdue is derived: passing a due time alone creates no event and does not mutate the source lifecycle state. The existing overdue state enumeration requires schema/domain reconciliation and historical-data policy. The complete typed fact set, transition graph, actor/system provenance and authority, overdue comparison/timezone/eligible-state/reference-time semantics, assignment/completion facts, mastery scale and manual Risk Assessment policy remain open. The exact PR #15 HEAD `adf788457d8bb0350dc1d1ba696647a8acead53f` passed PostgreSQL 16 workflow run #851, including `workspace_review_progress_tests.sql`; this verifies the current typed read-only Progress tests, not the missing Assignment/Activity event history.",
       "security_impact": "HIGH — opaque/untyped Progress data weakens validation, provenance, reportability and future auditability. Unapproved risk/mastery writes could silently create educational policy. No production data is authorized.",
       "implementation_may_continue": true,
       "continue_conditions": "Implement only typed, requirement-traceable Progress base facts and provenance. Assignment/Activity event history must be append-only and corrections must append new events; do not implement event SQL until transition, actor/system and effective-time policies are approved. Do not implement formulas, weighting, thresholds or mastery scales. Do not enable manual or automated Risk Assessment writes until the Product Owner explicitly decides whether manual observations are permitted before Phase 16.",
@@ -1101,9 +1102,17 @@
       "implementation_evidence": [
         "Added read-only security_invoker progress_base_facts view over Study Sessions, Test Attempts, Exam Results, completed Reviews and Class Session attendance.",
         "Legacy progress_snapshots.metrics and risk_assessments writes fail closed; runtime/worker/exporter DML revoked.",
-        "G17-01..05 passed full PostgreSQL 16 CI run #797 on commit 787ce67f40154b6a0637705118dab94c57bcce93; current-head run #799 is pending."
-      ]
+        "G17-01..05 passed full PostgreSQL 16 CI run #797 on commit 787ce67f40154b6a0637705118dab94c57bcce93; current-head run #799 is pending.",
+        "Exact PR #15 HEAD adf788457d8bb0350dc1d1ba696647a8acead53f passed Actions run #851; workflow step 17 loaded `workspace_review_progress_draft.sql` and executed `workspace_review_progress_tests.sql`. Assignment/Activity append-only event tables remain unimplemented and blocked by unresolved policy/security inputs."
+      ],
+      "latest_ci_evidence": {
+        "run_id": 48532731097,
+        "run_number": 851,
+        "tested_commit": "adf788457d8bb0350dc1d1ba696647a8acead53f",
+        "conclusion": "success",
+        "scope": "PostgreSQL 16 synthetic tests for the existing five-family typed read-only Progress projection; no Assignment/Activity event ledger or production write path."
+      }
     }
   ],
-  "supervisor_update_note": "Added WS-LIFECYCLE-ACTOR-01; recorded Supervisor scope decisions for WS-REV-01 (Phase 2 blocker) and WS-MIG-01 (Phase 3 entry gate); confirmed WS-AUTHZ-RACE-01 containment. No Product Owner or Platform Security decisions were invented. Immediate runtime lifecycle EXECUTE containment implemented in the Supervisor branch; CI run #709 failed at INB-16 before follow-up test fixes; final containment commit has no verified run. Added WS-PROGRESS-RISK-01: G-17 Option A is PO-approved; typed Progress implementation remains blocking; mastery scale and manual risk observation remain open. Implementation branch added G-15/G-17 synthetic slices, PlanItem K1-K4 authorization locking/race tests, and LE-1/LE-2/LE-3 student-first lifecycle lock ordering. CI run #778 passed G15/G17/PlanItem races and LE1/LE2; LE3 test harness fixed in e07517b, exact-head CI pending. Phase 2 remains NOT READY. Full PostgreSQL 16 CI run #797 succeeded on commit 787ce67f40154b6a0637705118dab94c57bcce93; implementation branch documentation commit dadc82a96c8ad5300e1f7b495edb036053065af7 has exact-head run #799 pending."
+  "supervisor_update_note": "Added WS-LIFECYCLE-ACTOR-01; recorded Supervisor scope decisions for WS-REV-01 (Phase 2 blocker) and WS-MIG-01 (Phase 3 entry gate); confirmed WS-AUTHZ-RACE-01 containment. No Product Owner or Platform Security decisions were invented. Immediate runtime lifecycle EXECUTE containment implemented in the Supervisor branch; CI run #709 failed at INB-16 before follow-up test fixes; final containment commit has no verified run. Added WS-PROGRESS-RISK-01: G-17 Option A is PO-approved; typed Progress implementation remains blocking; mastery scale and manual risk observation remain open. Implementation branch added G-15/G-17 synthetic slices, PlanItem K1-K4 authorization locking/race tests, and LE-1/LE-2/LE-3 student-first lifecycle lock ordering. CI run #778 passed G15/G17/PlanItem races and LE1/LE2; LE3 test harness fixed in e07517b, exact-head CI pending. Phase 2 remains NOT READY. Full PostgreSQL 16 CI run #797 succeeded on commit 787ce67f40154b6a0637705118dab94c57bcce93; implementation branch documentation commit dadc82a96c8ad5300e1f7b495edb036053065af7 has exact-head run #799 pending. Exact-head reconciliation: PR #15 HEAD adf788457d8bb0350dc1d1ba696647a8acead53f passed PostgreSQL 16 Actions run #851. Updated WS-AUTHZ-RACE-01, WS-LIFECYCLE-ACTOR-01 and WS-PROGRESS-RISK-01 with exact-SHA synthetic CI evidence; none of their remaining policy/trust-boundary blockers is closed."
 }
