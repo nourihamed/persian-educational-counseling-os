@@ -113,3 +113,16 @@ No decision is inferred by this brief.
 The design recommendation for separate typed Assignment and Activity event sources, stable event identity, effective/recorded timestamps, idempotency, same-student integrity, concurrency control, and immutable history remains a technical recommendation pending full policy/security approval.
 
 **Gate unchanged:** G-17 event implementation BLOCKED; Phase 2 NOT READY; Phase 3 NOT AUTHORIZED; D-014 synthetic-only.
+
+
+## 9. Product Owner decision — overdue is derived (2026-12-10)
+
+**Decision:** `overdue` is a derived status, not an independent state-transition event. Passing a due time alone must not create an Assignment or Activity event. The read/report layer may derive an overdue indication from due-time data and an explicit reference time; it must not write a synthetic overdue event or overwrite the source state.
+
+This decision is paired with §8: all actual Assignment/Activity state changes remain permanent append-only events, and corrections/reversals append new events.
+
+**Important schema reconciliation:** the currently reviewed schema enumerates `overdue` among stored Assignment/Activity states. That existing representation is not silently approved by this decision. Before implementation, the schema/domain contract must be reconciled so the persisted lifecycle state and the derived overdue indication are distinct. Do not silently drop or reinterpret existing values without a migration and historical-data policy.
+
+**Still unresolved:** exact due-time boundary; timezone/DST semantics; which underlying states may be displayed as overdue; treatment of changed/missing due dates, deferrals, pauses and cancellations; authoritative reference time for reports; and how overdue is represented in read models/API responses. These are not decided by choosing the derived-status model.
+
+**Gate unchanged:** G17-1 remains BLOCKED. No event SQL, runtime/API write path, or automatic Worker transition is authorized. Phase 2 NOT READY; Phase 3 NOT AUTHORIZED; D-014 synthetic-only.
