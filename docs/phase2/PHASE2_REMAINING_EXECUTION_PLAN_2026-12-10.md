@@ -230,3 +230,18 @@ This decision must be reconciled with the current schema, which includes `overdu
 Still unresolved: comparison boundary, timezone/DST, eligible underlying states, due-date edits/missing due dates, deferrals/pauses/cancellations, report reference-time authority and API/read-model representation. The approved derived-status choice does not settle those details.
 
 **Batch status:** G17-1 remains BLOCKED pending the other transition, actor and trusted-identity inputs. No SQL or runtime write path is authorized. Phase 2 NOT READY; Phase 3 NOT AUTHORIZED; D-014 synthetic-only.
+
+## 14. Exact-head CI reconciliation — 2026-12-10
+
+GitHub Actions workflow run **#851** (`48532731097`) completed successfully for the exact PR #15 HEAD **`adf788457d8bb0350dc1d1ba696647a8acead53f`**. The run contains one PostgreSQL 16 job (`postgres-draft-tests`); all returned job steps completed successfully, including:
+
+- Workspace draft schema and regression suite;
+- typed Review/Progress test file `workspace_review_progress_tests.sql`;
+- PlanItem authorization and authority-revocation race suite;
+- activation/archive lifecycle lock-order suite;
+- lifecycle containment catalog tests;
+- repository secret-material and unresolved-register consistency checks.
+
+**Evidence boundary:** this confirms only the synthetic PostgreSQL test suites executed by this workflow on this exact SHA. It does not prove a production principal/command execution path, close lifecycle actor/object authorization, implement G-17 Assignment/Activity event history, resolve G-16 ownership/read-fencing, approve production verifier keys, or close the Phase 2 exit criteria. The G-17 event ledger remains blocked; D-014 synthetic-only remains mandatory.
+
+The unresolved-item register was updated with this exact-SHA evidence. Keep PR #15 Draft and unmerged. Phase 2 remains **NOT READY**; Phase 3 remains **NOT AUTHORIZED**.
