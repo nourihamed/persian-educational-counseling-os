@@ -697,3 +697,7 @@ The approved derived-overdue decision conflicts with the current stored `overdue
 - **B:** retain `overdue` only as a legacy value, prohibit new writes, and add a separate derived read-model indication.
 
 **No option is selected.** Product Owner decision is required before SQL or index changes. Due-time boundary, timezone/DST, eligible states, due-date changes, deferrals/pauses/cancellations, report reference time and API representation remain separate open questions. G17-1 remains BLOCKED; no event SQL or Worker mutation is authorized.
+
+## 2026-12-10 — G-15 independent review follow-up
+
+The independent static review is recorded in `G15_INDEPENDENT_REVIEW_2026-12-10.md`. The synthetic schema slice is structurally supported, but G-15 remains OPEN/BLOCKING. New findings: **G15-M01 (MEDIUM)** — `review_series.idempotency_key` is globally unique and the start lookup is unscoped; decide the tenant/resource namespace and align uniqueness + replay lookup. **G15-M02 (MEDIUM)** — no two-session race test currently proves concurrent generation/replay for one Series cadence point. Add same-key/same-payload, different-key/same-point, changed-payload rejection and final row-count assertions. These findings do not authorize any application Review write path. Exact-head CI for the latest branch commits remains pending; D-014 synthetic-only.
