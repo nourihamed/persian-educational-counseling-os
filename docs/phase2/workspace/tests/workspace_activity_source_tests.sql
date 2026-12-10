@@ -107,4 +107,24 @@ DO $t$ DECLARE n integer; BEGIN
   IF n<>5 THEN RAISE EXCEPTION 'FAIL ACT-26: % of 5 typed source foreign keys present',n; END IF;
   RAISE NOTICE 'PASS ACT-26 all five typed source foreign keys are present on activities';
 END $t$;
-SELECT 'ACTIVITY SOURCE INTEGRITY TESTS PASSED (ACT-01..ACT-26)' AS result;
+
+-- ============================ G-17 derived overdue contract ============================
+SELECT av_err('G17-OVERDUE-01 persisted Activity state rejects derived overdue',
+ $q$INSERT INTO activities(activity_id,student_id,activity_kind,title,state)
+    VALUES (gen_random_uuid(),'e1000000-0000-0000-0000-000000000001','custom','Forbidden stored overdue','overdue')$q$,'23514');
+SELECT av_err('G17-OVERDUE-02 persisted Assignment state rejects derived overdue',
+ $q$INSERT INTO assignments(assignment_id,student_id,title,state)
+    VALUES (gen_random_uuid(),'e1000000-0000-0000-0000-000000000001','Forbidden stored overdue','overdue')$q$,'23514');
+DO $g17_overdue$
+DECLARE predicate text;
+BEGIN
+  SELECT pg_get_expr(i.indpred,i.indrelid) INTO predicate
+  FROM pg_index i JOIN pg_class c ON c.oid=i.indexrelid
+  WHERE c.relname='activities_student_due_idx';
+  IF predicate IS NULL OR predicate ILIKE '%overdue%' THEN
+    RAISE EXCEPTION 'FAIL G17-OVERDUE-03 due index predicate missing or includes overdue: %',predicate;
+  END IF;
+  RAISE NOTICE 'PASS G17-OVERDUE-03 due index is limited to persisted non-terminal states';
+END $g17_overdue$;
+
+SELECT 'ACTIVITY SOURCE INTEGRITY TESTS PASSED (ACT-01..ACT-26 + G17-OVERDUE-01..03)' AS result;
