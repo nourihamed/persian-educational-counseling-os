@@ -924,7 +924,7 @@
       "id": "WS-REV-01",
       "title": "Review records lack the approved fields and duplicate-generation prevention (master prompt section 28)",
       "status": "OPEN",
-      "why_unresolved": "The Product Owner-approved Review Series/Review data model has a synthetic-only implementation slice. Series and generated Review history are append-only; generation is idempotent and calendar-day offsets are anchored to the series start date in the Workspace timezone. Runtime write access is disabled. Still open: who may start a series, execution-status vocabulary/authority, correction/reschedule/result history, offset configuration, and local midnight/DST details. The latest exact-head CI after the latest test-harness correction is pending.",
+      "why_unresolved": "The Product Owner-approved Review Series/Review data model has a synthetic-only implementation slice. Series and generated Review history are append-only; generation is idempotent and calendar-day offsets are anchored to the series start date in the Workspace timezone. Runtime write access is disabled. Still open: who may start a series, execution-status vocabulary/authority, correction/reschedule/result history, offset configuration, and local midnight/DST details. The exact PR #15 implementation SHA `adf788457d8bb0350dc1d1ba696647a8acead53f` passed PostgreSQL 16 Actions run #851; workflow step 17 loaded the Review/Progress draft and executed `workspace_review_progress_tests.sql`. Remaining G-15 semantics and independent review are still open.",
       "security_impact": "HIGH — data integrity and educational-history correctness. Duplicate or unattributable review records corrupt progress history and downstream analysis.",
       "implementation_may_continue": true,
       "continue_conditions": "Only unrelated Phase 2 work may continue. Do not expose or generate Review records until the approved G-15 domain fields and duplicate-prevention invariant are implemented. Keep unresolved G-15 semantics fail-closed; do not add mastery formulas or infer missing values.",
@@ -950,11 +950,12 @@
         "correction and result-history semantics",
         "mastery vocabulary and nullability"
       ],
-      "implementation_status": "PARTIAL_SYNTHETIC_ONLY_CI_PARTIAL",
+      "implementation_status": "PARTIAL_SYNTHETIC_ONLY_CI_VERIFIED",
       "implementation_evidence": [
         "Added review_series, review_generation_commands, Review series linkage, cadence_offset_days, scheduled_local_date/timezone, separate result/method/mastery fields.",
         "Added NOLOGIN synthetic-only start_review_series and generate_review_for_offset functions, per-series row locking, immutable history and idempotent generation.",
-        "G15-01..15 passed full PostgreSQL 16 CI run #797 on commit 787ce67f40154b6a0637705118dab94c57bcce93; current-head run #799 is pending."
+        "G15-01..15 passed full PostgreSQL 16 CI run #797 on commit 787ce67f40154b6a0637705118dab94c57bcce93; current-head run #799 is pending.",
+        "Exact PR #15 SHA adf788457d8bb0350dc1d1ba696647a8acead53f passed Actions run #851; the Review/Progress SQL test file completed successfully. This does not resolve starter authority, execution vocabulary, correction/history, offset policy or midnight/DST."
       ]
     },
     {
