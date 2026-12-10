@@ -1280,3 +1280,9 @@ The only change after that tested commit is test-script cleanup (removing an unu
 **Gate remains Phase 2 NOT READY / Phase 3 NOT AUTHORIZED.** CI success verifies the synthetic test suite, not production readiness.
 
 Implementation branch: `implementation/phase2-supervisor-remediation-2026-12-04`. Draft PR #15 targets the Supervisor review branch; main, PR #12 and PR #14 remain untouched. The full PostgreSQL 16 suite passed as run #797 on commit `787ce67f40154b6a0637705118dab94c57bcce93`; exact-current-head run #798 is pending. Phase 2 remains NOT READY and Phase 3 NOT AUTHORIZED.
+
+## Product Owner decision update — 2026-12-10 (G-17 event history)
+
+The Product Owner approved permanent append-only event history for Assignment and Activity state changes: each state change is a distinct event; corrections and reversals append a new event; existing events are never updated, deleted, or overwritten. The decision is recorded in DECISION_LOG.md and the G-17 source-event design brief.
+
+This resolves event-history mutability only. Assignment/Activity transition edges, per-edge actor permissions, trusted member and worker/system identity, reason-code requirements, and automatic-overdue effective-time semantics remain open. G17-1 remains BLOCKED; no event SQL or runtime write path is authorized. The current five-family Progress projection remains incomplete. Phase 2 NOT READY; Phase 3 NOT AUTHORIZED; D-014 synthetic-only.
