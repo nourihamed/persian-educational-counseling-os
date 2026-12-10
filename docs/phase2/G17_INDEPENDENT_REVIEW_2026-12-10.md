@@ -81,3 +81,20 @@ Do not add G-17 event SQL or runtime writes yet. Preserve the current schema unt
 ## 8. Exact-head re-verification of the existing Progress projection — 2026-12-10
 
 PR #15 exact HEAD `cb87f22522167223df71fa047b9411114651b507` passed PostgreSQL 16 Actions run #1061 (`48623682156`). The run log explicitly records G17-01a (verified principal is the expected counselor), G17-01b (principal is assigned to source student), G17-01c (source-table RLS hides the unassigned student session), G17-01d (Progress view returns the assigned student's source fact only), and G17-02..05 (Runtime cannot create Review Series, write opaque Progress snapshots or Risk Assessments; typed view exposes structured fields rather than metrics JSON). This is positive evidence for the existing read-only five-family projection and its tested authorization boundary only. It does not create Assignment/Activity source events, populate historical actor provenance, approve formulas/mastery/Risk behavior, or close G17-H01..H04/M01..M02 as a whole. G-17 remains BLOCKED; D-014 synthetic-only.
+
+
+## 9. Product Owner decision and schema implementation addendum — 2026-12-10
+
+The Product Owner explicitly selected **Option A** for the separate overdue schema reconciliation. This selection is distinct from earlier unrelated Option A answers.
+
+The canonical Workspace draft schema and `workspace_activity_source_tests.sql` now implement the schema-level consequence:
+- `overdue` is excluded from the persisted Activity state CHECK;
+- `overdue` is excluded from the persisted Assignment state CHECK;
+- `activities_student_due_idx` indexes only `planned` and `in_progress` rows;
+- G17-OVERDUE-01..03 assert both rejected stored values and the index predicate.
+
+**G17-H01 disposition:** REMEDIATED AT DRAFT-SCHEMA LEVEL, pending exact-head PostgreSQL 16 CI and independent re-review. No production migration or legacy-state inference is authorized. Disposable synthetic fixtures must be rebuilt; any retained synthetic legacy value must be quarantined with provenance.
+
+**Remaining G-17 blockers unchanged:** G17-H02 transition/actor/worker authority; G17-H03 due-time/timezone/eligible-state/as_of semantics; G17-H04 append-only Assignment/Activity event ledger and executable acceptance suite; G17-M01 provenance/source coverage; G17-M02 finalized read-model/API contract. The five-family read-only Progress projection evidence remains limited to run #1061 and does not prove Assignment/Activity events.
+
+**Gate unchanged:** G-17 OPEN/BLOCKING; Phase 2 NOT READY; Phase 3 NOT AUTHORIZED; D-014 synthetic-only.
