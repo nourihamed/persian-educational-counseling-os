@@ -328,3 +328,9 @@ GitHub Actions workflow run **#1082** (run ID `48629267389`) completed with **SU
 **G17-H01:** schema-level reconciliation is now implemented and CI-verified on the exact commit; pending independent static review only. No production migration or retained legacy data conversion is covered.
 
 Next G-17 work must remain within approved boundaries: resolve transition/actor and overdue read semantics, then design the append-only event ledger. Do not start event SQL or grant Runtime authority until the relevant Product Owner and Platform Security decisions are recorded.
+
+## 2026-12-11 — G17-H01 closure and next decision boundary
+
+G17-H01 is closed for draft-schema scope after independent review and exact-head PostgreSQL 16 run #1082. The Activity source test log explicitly records G17-OVERDUE-01..03 PASS. The old pending-CI statements above are superseded by this evidence.
+
+Next safe G-17 work is policy clarification only: Product Owner transition matrix and actor permissions; Platform Security trusted member/Worker command boundary; overdue read-model semantics; then implementation and concurrency/RLS/idempotency tests. Do not write Assignment/Activity event SQL or grant application roles before these authorities approve the contract.
