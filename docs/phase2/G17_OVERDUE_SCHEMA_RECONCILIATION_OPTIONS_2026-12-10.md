@@ -1,8 +1,8 @@
 # G-17 — Overdue schema reconciliation options
 
-**Status:** PROPOSAL — NOT APPROVED  
+**Status:** PRODUCT OWNER DECISION RECORDED — OPTION A SELECTED  
 **Date:** 2026-12-10  
-**Decision dependency:** Product Owner approved overdue as derived, not as an independent Assignment/Activity event. This note addresses the resulting schema mismatch only; it does not decide the remaining overdue calculation semantics.
+**Decision:** Product Owner explicitly selected Option A on 2026-12-10. This document records the selected schema reconciliation only; it does not decide the remaining overdue calculation semantics.
 
 ## 1. Verified current schema
 
@@ -57,15 +57,13 @@ Do not convert a legacy `overdue` row to `assigned`, `planned`, `in_progress`, `
 
 **Recommend Option A.** The Product Owner has already decided that overdue is derived and that passing the due time must not create an event or mutate lifecycle state. Removing `overdue` from the persisted lifecycle vocabulary is the cleanest way to prevent the database from implying the opposite.
 
-This recommendation is not an approval to change SQL. Option A must be accepted by the Product Owner before schema edits are made. Any legacy-value preservation path must also be explicitly chosen if a synthetic database cannot be rebuilt.
+The Product Owner has now selected Option A. The canonical Workspace draft schema and regression tests have been updated accordingly. This does not authorize a production migration or finalize the overdue read-model semantics.
 
-## 5. Decision required
+## 5. Product Owner decision — Option A selected
 
-**A)** Remove `overdue` from persisted Assignment/Activity lifecycle states and derive it only in read models, with explicit handling of any retained synthetic legacy rows.
+**Selected:** Remove `overdue` from persisted Assignment/Activity lifecycle states and derive it only in read models against an explicit `as_of` timestamp.
 
-**B)** Keep `overdue` as a deprecated legacy-only value, prohibit new writes to it, and add a separate derived read-model indication.
-
-**Recommendation:** A.
+**Legacy synthetic data handling:** disposable synthetic databases are rebuilt from the canonical schema and fixtures. If a synthetic dataset must be retained, any legacy `overdue` value is quarantined with source identity and migration provenance; no prior state is guessed. No production migration is authorized by this Phase 2 draft-schema change.
 
 ## 6. Decisions still required after schema reconciliation
 
@@ -86,4 +84,5 @@ This note does not settle:
 - No Worker may mutate lifecycle state because a due time passed.
 - Actual lifecycle changes remain append-only events after their transition graph and actor authority are approved.
 - D-014 synthetic-only remains mandatory.
-- G17-1 remains BLOCKED; Phase 2 remains NOT READY; Phase 3 remains NOT AUTHORIZED.
+- G17 Assignment/Activity event implementation remains BLOCKED by transition and actor policy; overdue read-model calculation remains unfinalized pending the semantics in §6.
+- D-014 synthetic-only remains mandatory; Phase 2 remains NOT READY; Phase 3 remains NOT AUTHORIZED.
