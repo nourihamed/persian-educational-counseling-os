@@ -689,11 +689,12 @@ This section supersedes the earlier partial-coverage status in §5g. The Product
 
 **Still OPEN/BLOCKING for production/overall WS-PLAN-01:** Platform Security / Operations must define and verify production caller binding and provisioning/control of privileged NOLOGIN identities. Product Owner authority for student edits to generated PlanItems is also unresolved. Runtime writes remain disabled; no merge, Phase 2 approval or Phase 3 authorization is implied. D-014 synthetic-only remains mandatory.
 
-## 5i. G-17 overdue schema reconciliation options prepared — awaiting Product Owner decision (2026-12-10)
+## 5i. G-17 overdue schema reconciliation — Product Owner Option A selected and implemented (2026-12-10)
 
-The approved derived-overdue decision conflicts with the current stored `overdue` values in `assignments.state` and `activities.state`. The Supervisor recorded the verified columns/indexes and compared two options in `docs/phase2/G17_OVERDUE_SCHEMA_RECONCILIATION_OPTIONS_2026-12-10.md`:
+The Product Owner selected **Option A**: remove `overdue` from persisted Assignment/Activity lifecycle state vocabularies and derive the indication only in read models using an explicit `as_of` reference time. Option B was not selected.
 
-- **A (recommended):** remove `overdue` from persisted lifecycle state vocabularies; derive the read-model indication using an explicit `as_of`; rebuild disposable synthetic databases or quarantine retained legacy values without inferring prior state.
-- **B:** retain `overdue` only as a legacy value, prohibit new writes, and add a separate derived read-model indication.
+The canonical Workspace schema now excludes `overdue` from both state checks and from the Activity due-date partial index. Disposable synthetic databases are rebuilt from the canonical schema; no retained legacy value is mapped to a guessed prior state. If a non-disposable dataset is later identified, quarantine it with source identity and migration provenance before any migration.
 
-**No option is selected.** Product Owner decision is required before SQL or index changes. Due-time boundary, timezone/DST, eligible states, due-date changes, deferrals/pauses/cancellations, report reference time and API representation remain separate open questions. G17-1 remains BLOCKED; no event SQL or Worker mutation is authorized.
+Regression tests `G17-OVERDUE-01..03` reject persisted overdue values for Activity and Assignment and assert the due-date index predicate excludes overdue. These tests are written but require exact-head PostgreSQL 16 CI.
+
+Still open: due-time comparison boundary, timezone/DST, eligible underlying states, changed/missing due dates, deferrals/pauses/cancellations, report `as_of` authority and API/read-model representation. G17-1 also remains blocked on transition graphs, actor permissions, and trusted member/Worker identity. No event SQL or Worker mutation is authorized.
