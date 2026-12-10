@@ -338,3 +338,13 @@ Next safe G-17 work is policy clarification only: Product Owner transition matri
 ## 2026-12-11 — G-17 Product Owner transition policy prepared
 
 Prepared `docs/phase2/G17_PRODUCT_OWNER_TRANSITION_MATRIX_DECISION_2026-12-11.md` as a non-binding proposed MVP Assignment/Activity transition and actor matrix. It is not a Product Owner decision. No event SQL or command implementation is authorized until the Product Owner approves or revises the matrix and Platform Security separately approves the trusted command boundary. Correction authority, defer/carry-forward semantics and overdue read-model semantics remain open.
+
+## 26. Product Owner approval update — G-17 transition and actor matrix (2026-12-11)
+
+The Product Owner explicitly selected Option A for `G17_PRODUCT_OWNER_TRANSITION_MATRIX_DECISION_2026-12-11.md`. The exact Assignment/Activity MVP transition edges and per-edge actor permissions in §§2–4 are approved policy; unlisted edges remain denied. Parent/guardian has no state-changing authority. Worker/system has no lifecycle write authority. Actor identity must come from the verified principal, never caller-supplied actor UUID; student self-scope and responsible-counselor assignment must be checked at command time.
+
+This supersedes earlier statements in this plan that the transition matrix itself is still awaiting Product Owner approval. It does **not** close the trusted command-execution boundary or authorize SQL/event tables, API writes, Worker writes, grants, production keys, migrations or real data.
+
+**Remaining G-17 blockers:** (1) Platform Security approval of the trusted member command boundary; (2) overdue read-model semantics: due-time comparison boundary, timezone/DST, eligible source states, missing/edited due dates, deferral/pause/cancellation and explicit report `as_of`; (3) correction/reversal authority and event kinds; (4) review outcome vocabulary where applicable; (5) append-only event ledger, atomic state/event commands, actor provenance and executable PostgreSQL 16 acceptance suite after approvals. Historical backfill and unknown actor/time handling remain fail-closed.
+
+**Next safe actions:** update policy/traceability documents; prepare a Platform Security decision package for the trusted command boundary; prepare a separate Product Owner overdue read-model decision brief. Do not implement G-17 event SQL before those gates. G-17 OPEN/BLOCKING; Phase 2 NOT READY; Phase 3 NOT AUTHORIZED; D-014 synthetic-only.
