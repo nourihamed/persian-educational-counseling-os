@@ -307,9 +307,9 @@ This addendum supersedes older CI/status statements above only where they confli
 Product Owner selected Option A and the canonical schema/test change is present on PR #15. This closes only the persisted-enum/index mismatch at draft-schema level, verified by PostgreSQL 16 Actions run #946 on exact SHA 57ae0f2cabb4db19b8dc094fe5caa2f022080f50. A later documentation-only reconciliation requires a fresh exact-head run. It does not close G-17 Assignment/Activity event history, transition graph, actor/system identity, overdue calculation semantics, G-16 ownership/read-fencing, Lifecycle actor/object authorization, WS-ISO-01 production controls, G-15 remaining policy, G-26 migration evidence, or PR integration. Phase 2 remains NOT READY; Phase 3 is not authorized; D-014 synthetic-only remains mandatory.
 
 
-## 2026-12-10 correction — G-17 overdue schema choice remains open
+## 2026-12-10 — G-17 overdue schema decision and implementation
 
-The temporary Option A schema experiment was withdrawn because the user's Option A confirmation concerned continued Phase 2 execution, not the separate G-17 schema decision. The canonical schema and tests were restored. Neither overdue schema option is selected; do not count run #946 (which tested the withdrawn experiment) as current-schema evidence. Phase 2 remains NOT READY; Phase 3 NOT AUTHORIZED; D-014 synthetic-only.
+The Product Owner explicitly selected Option A for the separate G-17 overdue schema reconciliation. The canonical Workspace draft schema excludes `overdue` from persisted Assignment/Activity lifecycle states, and the Activity due-date partial index excludes it. G17-OVERDUE-01..03 were added to the Activity source regression suite. Exact-head PostgreSQL 16 CI for this implementation is pending. Historical run #946 tested a withdrawn experiment and is not current evidence. This closes only the schema-level mismatch after CI and independent review; overdue read-model semantics and Assignment/Activity event implementation remain open. Phase 2 NOT READY; Phase 3 NOT AUTHORIZED; D-014 synthetic-only.
 
 ## 2026-12-10 — G-15 independent review gate update
 
@@ -337,3 +337,4 @@ PR #15 exact HEAD `574cf33e018f3f96de3617920b9ef9e71dbc27fb` passed Actions runs
 ## 2026-12-10 — G15-M02 concurrency closure
 
 PR #15 exact HEAD `8843aa16953d4c7dda4fb98dea6b328c7b9f1db8` passed GitHub Actions run #1042 (`48610738567`). Four new G-15 two-session assertions passed: same-key replay, alias-key generation, rollback recovery, and a measured no-lock negative control. G15-M02 is closed for the tested scenarios. G15-M01 remains open pending PO decision on the Series-start idempotency namespace. G-16 remains design-only with 299 planned acceptance IDs and zero executable G-16 tests. Phase 2 NOT READY; Phase 3 NOT AUTHORIZED; D-014 synthetic-only.
+
