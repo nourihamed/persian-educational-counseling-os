@@ -245,3 +245,11 @@ GitHub Actions workflow run **#851** (`48532731097`) completed successfully for 
 **Evidence boundary:** this confirms only the synthetic PostgreSQL test suites executed by this workflow on this exact SHA. It does not prove a production principal/command execution path, close lifecycle actor/object authorization, implement G-17 Assignment/Activity event history, resolve G-16 ownership/read-fencing, approve production verifier keys, or close the Phase 2 exit criteria. The G-17 event ledger remains blocked; D-014 synthetic-only remains mandatory.
 
 The unresolved-item register was updated with this exact-SHA evidence. Keep PR #15 Draft and unmerged. Phase 2 remains **NOT READY**; Phase 3 remains **NOT AUTHORIZED**.
+
+## 15. WS-PLAN-01 approved transition graph — partial implementation and exact CI evidence (2026-12-10)
+
+The Product Owner's 2026-11-22 decision approved all and only the 21 tuples in `WS_PLAN_01_TRANSITION_GRAPH_PROPOSAL.md`. The implementation branch now seeds exactly those tuples in `plan_item_transition_rules`; `PLN-H4-05` asserts exact catalog equality. The old test-only rule inserts were removed from the PlanItem status and authority race scripts so they use the base approved graph. Representative positive/negative guard cases were aligned with the approved matrix and A2 actor restrictions.
+
+GitHub Actions run **#884** (`48535282748`) passed on exact SHA `e1919a6a53e776338a260d792398eb0ca4bd5c5e` (PostgreSQL 16, one job, 34/34 returned steps successful). The PlanItem schema/guard step and both PlanItem race scripts passed.
+
+**Remaining before WS-PLAN-01 closure:** exhaustive positive guard-path tests for all 21 tuples; exhaustive negative tests for every other actor/from/to combination; independent review of the catalog, guard ordering, privilege boundary and tests. Runtime remains NOLOGIN synthetic-only. This is a partial implementation, not a production write authorization or Phase 2 gate approval.

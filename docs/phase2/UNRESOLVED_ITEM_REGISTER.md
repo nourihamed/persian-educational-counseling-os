@@ -1,7 +1,7 @@
 # Unresolved-item register — Phase 2
 
 **Date:** 2026-11-18
-**Updated:** 2026-12-04 — Supervisor recorded G-15/G-17 synthetic implementation, WS-AUTHZ-RACE-01 K1-K4 locking/races, LE-1/LE-2 lifecycle lock-order passes and the pending LE-3 exact-head CI.
+**Updated:** 2026-12-10 — G-17 event/overdue decisions recorded; G-15/G-17 synthetic tests and WS-AUTHZ-RACE-01/Lifecycle lock-order suites pass exact-head CI; WS-PLAN-01 exact 21-tuple graph seeded and representative/race tests pass run #884.
 **Written by:** the implementation agent. This is **not** a Supervisor review and **not** a Product Owner decision.
 **Machine-readable twin:** `docs/phase2/unresolved_items.json` (same items, same fields; the JSON is authoritative for tooling, this file for reading).
 
@@ -664,3 +664,13 @@ The Product Owner approved Option A on 2026-11-22: **all and only the 21 actor/f
 The implementation branch now seeds the exact 21 tuples in `workspace_plan_items_draft.sql`. `workspace_plan_items_tests.sql` includes a symmetric-difference assertion (`PLN-H4-05`) proving the base catalog has exactly those tuples and no extras. The prior negative test that incorrectly rejected the approved counselor `partially_completed -> deferred` edge was corrected; a student `deferred -> skipped` attempt remains a negative case, while student `deferred -> completed` is now exercised as an approved edge.
 
 **Not yet closed:** exhaustive positive guard-path tests for every one of the 21 tuples and negative tests for all other actor/from/to combinations; exact-head PostgreSQL 16 CI after these changes; independent Supervisor review of the schema, grants, guard and tests. The PlanItem/status writer remains NOLOGIN synthetic-only; this does not authorize runtime writes, merge, Phase 2 exit or Phase 3. WS-PLAN-01 remains OPEN/BLOCKING pending the remaining evidence.
+
+## 5g. WS-PLAN-01 exact transition graph implementation and CI reconciliation — 2026-12-10
+
+The Product Owner approved exactly 21 actor/from/to tuples on 2026-11-22. The implementation branch now seeds those exact tuples in `workspace_plan_items_draft.sql`; `PLN-H4-05` compares the complete catalog against the canonical decision and passes only when no tuple is missing or extra. The actor key `membership` represents the responsible counselor.
+
+The representative guard tests now correctly accept counselor `partially_completed -> deferred` and student `deferred -> completed`, while refusing student `deferred -> skipped` under the earlier A2 actor restriction. Both `workspace_plan_item_status_race.sh` and `workspace_plan_authority_race.sh` now consume the base approved graph rather than inserting duplicate fixture rows.
+
+**CI evidence:** GitHub Actions run **#884** (`48535282748`) succeeded on exact commit `e1919a6a53e776338a260d792398eb0ca4bd5c5e`: one PostgreSQL 16 job, 34/34 returned steps successful. The WS-PLAN-01 step and both PlanItem race scripts passed. Runs #879 and #881 exposed test-only defects (incorrect expected error text; duplicate fixture inserts); both were corrected before #884.
+
+**Still OPEN/BLOCKING:** exhaustive positive guard-path tests for every approved edge, exhaustive negative guard-path tests for every denied actor/from/to tuple, and independent Supervisor review of the schema, trigger, grants and tests. The PlanItem/status writer remains NOLOGIN synthetic-only. No runtime write path, merge, Phase 2 approval or Phase 3 authorization is implied.
