@@ -1,6 +1,6 @@
 # CURRENT PROJECT STATE — PHASE 2 (current snapshot 2026-12-10)
 
-## Current authoritative snapshot — 2026-12-10
+## Current authoritative snapshot — 2026-12-10 (reconciled after G-17 review)
 
 This section supersedes any conflicting historical snapshot below. It is intentionally limited to evidence rechecked on GitHub on this date.
 
@@ -12,12 +12,14 @@ This section supersedes any conflicting historical snapshot below. It is intenti
 | PR #15 base SHA at review | `421b4f04e6a3478d735af094d13f21ba322384d1` |
 | PR #15 head before this snapshot update | `336260f567db409d9b689f236d16299286737568` |
 | PR #15 head at state snapshot creation | `eb9569b53f03aa2dd54257e2de5ab0828c9062df` |
-| PR #15 head after 2026-12-10 reinspection | `6624e276b78626f388e1f9ce0d9d919022fc4b40` (CI run 48516955219 was in progress when checked) |
+| PR #15 head after Lifecycle reinspection | `8da7757e702d3789e8019fef4c7b72d358f3a632` |
+| PR #15 head after G-17 design brief and plan reconciliation | `79560079f8891eb696b99d62990bd747abf85b3f` |
+| CI run #823 | Success on `8da7757e702d3789e8019fef4c7b72d358f3a632`; one PostgreSQL job, 34/34 steps, no failed steps. This does not cover later documentation-only commits or prove G-17 event implementation. |
 | Supervisor review files | `SUPERVISOR_REVIEW.md` and `docs/phase2/SUPERVISOR_REVIEW_2026-12-03.md` restored to the PR base versions on this branch |
 | New execution-plan document | `docs/phase2/PHASE2_REMAINING_EXECUTION_PLAN_2026-12-10.md`, present and read back from GitHub |
 | CI run #807 | Success on `336260f567db409d9b689f236d16299286737568`; PostgreSQL 16, 34 steps, no failed steps |
 | CI run #811 | Success on `eb9569b53f03aa2dd54257e2de5ab0828c9062df`; PostgreSQL 16, 34 steps, no failed steps |
-| Refined execution plan | `docs/phase2/PHASE2_REMAINING_EXECUTION_PLAN_2026-12-10.md`; principal infrastructure already exists, Lifecycle functions are not yet bound to it |
+| Refined execution plan | `docs/phase2/PHASE2_REMAINING_EXECUTION_PLAN_2026-12-10.md`; Lifecycle is blocked at principal/execution boundary; G-17 Assignment/Activity event implementation is blocked pending transition/actor/effective-time policy |
 | Previous CI #804 | Applies only to `74eefb725701d6f69d1a353365012af5dd9e73fd`; it does not verify later commits |
 
 **Gate:** Phase 2 **NOT READY**. Phase 3 **NOT AUTHORIZED**. D-014 synthetic-only remains mandatory.
@@ -26,7 +28,7 @@ This section supersedes any conflicting historical snapshot below. It is intenti
 
 1. **Lifecycle actor binding:** The branch already has `establish_principal()`, `current_principal_membership()`, and `counselor_is_responsible_for()` in its principal assertion draft. Archive and Reactivation do not yet consume the verified principal; Archive checks only active membership and does not enforce responsible-counselor scope. Reactivation requires an explicit approved authority rule because the archived assignment is ended; do not infer manager or delegated authority.
 2. **Lifecycle execution-boundary blocker:** principal establishment is granted to Runtime, but Archive/Reactivation EXECUTE is restricted to the NOLOGIN synthetic identity. The current design does not demonstrate a real caller path that both preserves session_user-bound principal identity and invokes the command without granting Runtime EXECUTE or membership in synth_exec. Platform Security must define and test the trusted command-execution pattern before Lifecycle SQL/grants are changed. Keep current containment intact. See §3.1 of PHASE2_REMAINING_EXECUTION_PLAN_2026-12-10.md.
-3. **G-17 raw facts:** `progress_base_facts` currently contains five source families (Study Session, Test Attempt, Exam Result, completed Review, Class Session Attendance). Its source actor is NULL in all five branches. Assignment/Activity completion event history is not yet represented in the reviewed projection.
+3. **G-17 raw facts:** `progress_base_facts` currently contains five source families (Study Session, Test Attempt, Exam Result, completed Review, Class Session Attendance). Its source actor is NULL in all five branches. Assignment/Activity completion event history is not yet represented. `ACTIVITY_CLASS_DOMAIN_CONTRACT.md` remains DRAFT / NOT APPROVED; state values exist but transition edges, actor/system authority, and automatic-overdue effective-time semantics are not approved. Design brief: `docs/phase2/G17_ASSIGNMENT_ACTIVITY_SOURCE_EVENT_DESIGN_BRIEF_2026-12-10.md`. No event SQL was added.
 4. **G-16:** the latest reviewed design remains unimplemented; ownership proof and read-fencing decisions remain open. No production verifier, key, or runtime path is authorized.
 5. **Evidence discipline:** no test result is inferred from a prior SHA. Exact-head PostgreSQL 16 CI and independent Supervisor review are required for every implementation batch.
 
