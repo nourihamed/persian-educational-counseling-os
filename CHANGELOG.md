@@ -772,3 +772,9 @@ This evidence applies only to the synthetic SQL/schema cases in the workflow. Pr
 - All 21 approved tuples were accepted; all 77 other combinations were refused. 84 approved setup transitions established non-planned source states.
 - PostgreSQL 16 Actions run #912 passed on exact SHA `377656fdc949fce20834a49aa9450da1048af4bf` (34/34 steps); WS-PLN-RACE-01..03 and WS-AUTHZ-RACE assignment/role/membership revocation races passed.
 - Independent Supervisor review passed for the synthetic DB guard, catalog immutability, principal binding, lock order, grants and tests. Production caller binding / privileged identity operations and student edit authority remain open; Phase 2 remains NOT READY.
+
+### 2026-12-10 — G-17 overdue schema reconciliation proposal (not approved)
+`docs:`
+- Added `docs/phase2/G17_OVERDUE_SCHEMA_RECONCILIATION_OPTIONS_2026-12-10.md` to reconcile the Product Owner's derived-overdue decision with the persisted `overdue` enum values in Assignment/Activity.
+- Compared Option A (remove persisted overdue and derive in read models) with Option B (retain only as deprecated legacy); recommended A, pending explicit Product Owner decision.
+- No SQL, index, event-ledger, Worker, or runtime write path changed. G17-1 remains blocked.
