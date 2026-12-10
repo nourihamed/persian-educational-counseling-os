@@ -215,3 +215,9 @@ G-26 remains **LATER_PHASE**. The migration acceptance contract is design-only; 
 ## 2026-12-10 — G-16 independent review update
 
 Independent review: `G16_INDEPENDENT_REVIEW_2026-12-10.md`. G-16 revision 3 is design-only; no G-16 schema, functions, roles/grants, API, migration or executable acceptance tests exist. The 299 planned IDs have not been executed. HIGH findings: X-06 ownership-generation currency proof and post-switch Read Fencing absent; X-03 / PS-1..PS-8 production principal and Platform projection trust channel absent; no implementation/test evidence. MEDIUM findings: PO semantics X-01/U-01..U-10/X-02/X-04/X-05 remain open; LE-1/LE-2 lock-order exceptions remain unaccepted/unmeasured and LE-3 must be remediated before resolver activation. Keep G-16 DESIGN ONLY / NOT APPROVED; no production reads/writes; D-014 synthetic-only. Phase 2 NOT READY.
+
+
+## 2026-12-10 — G-17 and Lifecycle independent review
+
+- **G-17:** `G17_INDEPENDENT_REVIEW_2026-12-10.md`. HIGH: persisted `overdue` conflicts with the PO-approved derived-only rule; transition/actor/worker authority is undefined; effective-time/timezone/DST/report `as_of` semantics are unresolved; no append-only Assignment/Activity event ledger or executable acceptance suite exists. MEDIUM: Progress source coverage and provenance are incomplete. Keep G-17 blocked; do not alter schema until the PO chooses overdue reconciliation A/B; no event SQL or runtime writes.
+- **Lifecycle:** `LIFECYCLE_AUTHORIZATION_INDEPENDENT_REVIEW_2026-12-10.md`. HIGH: actor UUID is caller-supplied and not bound to verified principal; Archive does not check responsible-counselor/approved-manager scope; Reactivation actor authority is unresolved; no true authenticated command-path test exists. Preserve current NOLOGIN synthetic-only EXECUTE containment. No Runtime grant.
