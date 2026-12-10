@@ -64,7 +64,8 @@
 --     normalized), and a legacy_json insert is accepted only from the dedicated NOLOGIN migration identity.
 --   F-03 MEDIUM — open semantics were permissive. Publishing an EMPTY normalized version and recording
 --     status on a DRAFT version's items are now refused, pending Product Owner decisions; the refusal says
---     so. No transition graph is invented.
+--     so. At that review date no transition graph was invented; the Product Owner later approved the exact
+--     21-edge graph on 2026-11-22, now seeded in plan_item_transition_rules below.
 --   F-04 MEDIUM — the backfill. Adding the column with DEFAULT 'normalized' would have classified every
 --     historical row as normalized and the empty-JSON CHECK would then have failed on any real history.
 --     Existing rows are now classified legacy_json at the moment the column is added; only rows created
