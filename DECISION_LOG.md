@@ -725,3 +725,20 @@ The Product Owner's explicit approval of Option A on 2026-11-22 is recorded in
 - Whether manual counselor Risk Assessments may be stored before Phase 16 remains open; risk writes stay fail-closed until decided.
 
 This is a phase-boundary decision only. It does not authorize risk writes, Phase 3, production deployment or real student data. D-014 synthetic-only remains in force.
+
+
+---
+
+## 2026-12-10 — Product Owner decision: G-17 immutable Assignment/Activity event history
+
+**Authority:** Explicit Product Owner confirmation in the 2026-12-10 conversation. This records the decision only; it is not implementation or Phase 2 gate approval. No D-number is allocated.
+
+- Every Assignment and Activity state change must be represented by an independent, permanent, append-only event.
+- Corrections and reversals are represented by new events.
+- Existing events must never be updated, deleted, or overwritten.
+
+**Implementation constraints:** event immutability must be enforced at the database boundary, not only by application convention. The source's current-state projection and its corresponding event must be committed atomically. Historical actor/time/state/reason data must not be rewritten during correction.
+
+**Explicitly not decided:** Assignment and Activity transition matrices; actor permissions per transition; trusted authenticated-member command execution; worker/system identity and authority; reason-code vocabulary and requirements; whether overdue is a stored transition or derived state; and automatic-overdue effective-time semantics.
+
+**Gate:** G-17 Assignment/Activity event implementation remains BLOCKED until those remaining policy and Platform Security/Operations inputs are approved. This decision does not authorize SQL/runtime implementation, production writes, real student data, Phase 3, or Phase 2 acceptance. D-014 synthetic-only remains in force.
