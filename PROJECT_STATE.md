@@ -24,7 +24,9 @@ This section supersedes any conflicting historical snapshot below. It is intenti
 | Latest implementation CI run #851 | Success on exact tested implementation SHA `adf788457d8bb0350dc1d1ba696647a8acead53f`; one PostgreSQL 16 job, all returned job steps successful. Synthetic suite evidence only. |
 | Exact-head CI scope | Includes typed Review/Progress tests, PlanItem authority races, lifecycle containment/lock-order tests and repository checks; does not close G-17 event policy, Lifecycle principal binding, G-16 ownership/read-fencing or production trust boundaries. |
 | Latest PlanItem graph CI run #884 | Success on exact tested SHA `e1919a6a53e776338a260d792398eb0ca4bd5c5e`; one PostgreSQL 16 job, 34/34 returned steps successful, including WS-PLAN-01 and both PlanItem race scripts. Synthetic-only. |
-| WS-PLAN-01 implementation state | Exact 21 PO-approved tuples seeded; exact catalog equality and representative guard cases pass. Exhaustive per-edge guard coverage and independent review remain open; runtime remains NOLOGIN synthetic-only. |
+| Latest PR #15 head | `a55267d66ad817492d3c49998f1c61f51fc98e6a` (open Draft; unmerged; this commit updates documentation only after code validation). |
+| Latest WS-PLAN-01 code-validation CI run #912 | Success on exact code SHA `377656fdc949fce20834a49aa9450da1048af4bf`; PostgreSQL 16, one job, 34/34 steps successful. The subsequent PR head change is documentation-only. |
+| WS-PLAN-01 implementation state | Exact 21 PO-approved tuples seeded; 98/98 actor/from/to cases pass (21 accepted, 77 refused; 84 setup transitions); WS-PLN-RACE-01..03 and WS-AUTHZ-RACE assignment/role/membership revocation races pass. Independent Supervisor review passed for the synthetic DB guard. Production caller binding / privileged identity operations and student edit authority remain open; runtime remains NOLOGIN synthetic-only. |
 
 **Gate:** Phase 2 **NOT READY**. Phase 3 **NOT AUTHORIZED**. D-014 synthetic-only remains mandatory.
 
