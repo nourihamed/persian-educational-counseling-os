@@ -253,3 +253,11 @@ The Product Owner's 2026-11-22 decision approved all and only the 21 tuples in `
 GitHub Actions run **#884** (`48535282748`) passed on exact SHA `e1919a6a53e776338a260d792398eb0ca4bd5c5e` (PostgreSQL 16, one job, 34/34 returned steps successful). The PlanItem schema/guard step and both PlanItem race scripts passed.
 
 **Remaining before WS-PLAN-01 closure:** exhaustive positive guard-path tests for all 21 tuples; exhaustive negative tests for every other actor/from/to combination; independent review of the catalog, guard ordering, privilege boundary and tests. Runtime remains NOLOGIN synthetic-only. This is a partial implementation, not a production write authorization or Phase 2 gate approval.
+
+## 16. WS-PLAN-01 exhaustive transition verification — exact-head pass, production boundary still open (2026-12-10)
+
+The 21 Product Owner-approved tuples are seeded exactly in `plan_item_transition_rules`; `PLN-H4-05` asserts exact catalog equality. The latest `workspace_plan_items_tests.sql` runs the full 98-combination actor/from/to matrix: 21 approved edges accepted, 77 other combinations refused, with 84 separate approved setup transitions for non-planned source states. The matrix uses an isolated synthetic PlanVersion and does not change the original seven-item rendering fixture.
+
+GitHub Actions run **#912** (`48578751078`) passed on exact SHA `377656fdc949fce20834a49aa9450da1048af4bf`: PostgreSQL 16, one job, 34/34 returned steps successful. WS-PLAN-01 step 16, WS-PLN-RACE-01..03, and WS-AUTHZ-RACE assignment/role/membership revocation races passed. Independent Supervisor review passed for the synthetic DB guard, catalog immutability, actor binding, lock order, grants and tests.
+
+**Remaining:** production caller binding and privileged-identity provisioning/control require Platform Security / Operations; student edit authority for generated PlanItems remains a Product Owner decision. NOLOGIN synthetic writer remains the only writer. WS-PLAN-01 is not approved for production writes; Phase 2 remains NOT READY, Phase 3 NOT AUTHORIZED, and D-014 synthetic-only remains in force.

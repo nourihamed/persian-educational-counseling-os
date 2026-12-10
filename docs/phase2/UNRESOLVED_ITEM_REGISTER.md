@@ -1,7 +1,7 @@
 # Unresolved-item register — Phase 2
 
 **Date:** 2026-11-18
-**Updated:** 2026-12-10 — G-17 event/overdue decisions recorded; G-15/G-17 synthetic tests and WS-AUTHZ-RACE-01/Lifecycle lock-order suites pass exact-head CI; WS-PLAN-01 exact 21-tuple graph seeded and representative/race tests pass run #884.
+**Updated:** 2026-12-10 — G-17 event/overdue decisions recorded; WS-PLAN-01 exhaustive 98-tuple transition matrix, catalog equality, status race and authorization-revocation race suites pass exact-head PostgreSQL 16 CI run #912; independent Supervisor review passed for the synthetic DB guard. Production trust boundary remains open.
 **Written by:** the implementation agent. This is **not** a Supervisor review and **not** a Product Owner decision.
 **Machine-readable twin:** `docs/phase2/unresolved_items.json` (same items, same fields; the JSON is authoritative for tooling, this file for reading).
 
@@ -674,3 +674,15 @@ The representative guard tests now correctly accept counselor `partially_complet
 **CI evidence:** GitHub Actions run **#884** (`48535282748`) succeeded on exact commit `e1919a6a53e776338a260d792398eb0ca4bd5c5e`: one PostgreSQL 16 job, 34/34 returned steps successful. The WS-PLAN-01 step and both PlanItem race scripts passed. Runs #879 and #881 exposed test-only defects (incorrect expected error text; duplicate fixture inserts); both were corrected before #884.
 
 **Still OPEN/BLOCKING:** exhaustive positive guard-path tests for every approved edge, exhaustive negative guard-path tests for every denied actor/from/to tuple, and independent Supervisor review of the schema, trigger, grants and tests. The PlanItem/status writer remains NOLOGIN synthetic-only. No runtime write path, merge, Phase 2 approval or Phase 3 authorization is implied.
+
+## 5h. WS-PLAN-01 exhaustive transition verification and independent synthetic-boundary review — 2026-12-10
+
+This section supersedes the earlier partial-coverage status in §5g. The Product Owner's exact 21-tuple graph remains the sole approved policy. The base `plan_item_transition_rules` catalog contains exactly those 21 tuples; runtime/application and synthetic writer identities cannot mutate the catalog.
+
+`workspace_plan_items_tests.sql` now executes the full 2 actor × 7 from-status × 7 to-status matrix: **98 cases total**, with all **21 approved** edges accepted and all **77 non-approved** tuples refused. The suite creates 84 separate approved setup transitions to put items into each tested non-`planned` source state, and uses an isolated PlanVersion so the matrix does not alter existing rendering fixtures. The matrix count assertion and final PlanItem suite completion marker both passed.
+
+**Exact CI:** GitHub Actions run **#912** (`48578751078`) passed on commit `377656fdc949fce20834a49aa9450da1048af4bf`: PostgreSQL 16, one job, 34/34 returned steps successful. WS-PLAN-01 step 16 passed. The same run passed WS-PLN-RACE-01..03 and WS-AUTHZ-RACE assignment, role and membership revocation races.
+
+**Independent Supervisor review:** PASS for the synthetic DB transition catalog, trigger ordering, actor/principal binding, K1..K4 authority locks, responsible-counselor check, published-version/terminal/stale-state guards, append-only event history, role grants and exhaustive tests.
+
+**Still OPEN/BLOCKING for production/overall WS-PLAN-01:** Platform Security / Operations must define and verify production caller binding and provisioning/control of privileged NOLOGIN identities. Product Owner authority for student edits to generated PlanItems is also unresolved. Runtime writes remain disabled; no merge, Phase 2 approval or Phase 3 authorization is implied. D-014 synthetic-only remains mandatory.

@@ -765,3 +765,10 @@ This evidence applies only to the synthetic SQL/schema cases in the workflow. Pr
 - Corrected representative tests to match the approved graph and A2 actor policy; removed duplicate rule inserts from the two PlanItem race scripts.
 - PostgreSQL 16 Actions run #884 passed on exact SHA `e1919a6a53e776338a260d792398eb0ca4bd5c5e` (34/34 returned steps successful).
 - Remaining: exhaustive per-edge guard tests and independent review. Runtime remains NOLOGIN synthetic-only; Phase 2 remains NOT READY.
+
+### 2026-12-10 — WS-PLAN-01 exhaustive transition verification (synthetic-only)
+`test/docs:`
+- Added a separate synthetic PlanVersion and 98 isolated PlanItems to test the full 2 actor × 7 from-status × 7 to-status matrix without changing the existing seven-item rendering fixture.
+- All 21 approved tuples were accepted; all 77 other combinations were refused. 84 approved setup transitions established non-planned source states.
+- PostgreSQL 16 Actions run #912 passed on exact SHA `377656fdc949fce20834a49aa9450da1048af4bf` (34/34 steps); WS-PLN-RACE-01..03 and WS-AUTHZ-RACE assignment/role/membership revocation races passed.
+- Independent Supervisor review passed for the synthetic DB guard, catalog immutability, principal binding, lock order, grants and tests. Production caller binding / privileged identity operations and student edit authority remain open; Phase 2 remains NOT READY.
