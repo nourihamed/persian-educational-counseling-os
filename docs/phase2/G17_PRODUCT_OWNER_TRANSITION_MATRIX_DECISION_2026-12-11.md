@@ -1,6 +1,6 @@
 # G-17 Product Owner Decision Brief — Assignment/Activity Transition Matrix
 
-**Status:** RECOMMENDATION ONLY — NOT APPROVED  
+**Status:** PRODUCT OWNER APPROVED — POLICY ONLY; IMPLEMENTATION STILL BLOCKED  
 **Date:** 2026-12-11  
 **Branch:** `implementation/phase2-supervisor-remediation-2026-12-04`  
 **Scope:** MVP transition edges and actor permissions only. No SQL, runtime authority, API write path, Worker, or production behaviour is authorized by this brief.
@@ -72,12 +72,18 @@ This matrix does not decide:
 - trusted principal, command broker, Worker identity, signing, keys, or production grants;
 - historical event backfill or unknown actor/time treatment.
 
-## 7. Decision required
+## 7. Product Owner decision — Option A (2026-12-11)
 
-**Option A — Approve the recommended MVP transition and actor matrix in §§2–4**, with the unresolved items in §6 remaining explicitly deferred and fail-closed.
+The Product Owner explicitly approved the recommended MVP Assignment/Activity transition and actor matrix in §§2–4, with all unresolved items in §6 remaining deferred and fail-closed.
 
-**Option B — Do not approve this matrix; provide revised transitions/actors or defer the affected Assignment/Activity commands.**
+**Approved policy:**
+- The exact transition edges and actor permissions in §§2–4 are the MVP policy; unlisted edges remain denied.
+- Parent/guardian has no state-changing authority in MVP.
+- Worker/system has no lifecycle state-changing authority in MVP.
+- Actor identity must be derived from the verified authenticated principal; caller-supplied actor UUIDs are not trusted.
+- Counselor responsibility and student self-scope must be checked at command time.
+- The technical execution identity is not a business actor and must not impersonate a student or counselor.
 
-No implementation may proceed on this policy until the Product Owner records the decision and Platform Security separately approves the trusted command boundary. Even after approval, G-17 implementation requires independent design review and executable PostgreSQL 16 acceptance tests.
+**Approval limits:** This is a Product Owner policy decision only. It does not approve SQL/schema event implementation, API write paths, Worker writes, runtime grants, production trust keys, migrations, deployment, or real student data. Platform Security must separately approve the trusted command boundary before command implementation. Correction/reversal authority, detailed review outcomes, reschedule/defer/carry-forward/pause semantics, overdue calculation and as_of semantics, trusted principal/broker design, and historical backfill remain unresolved and fail-closed.
 
-**Current gate:** G-17 OPEN/BLOCKING; Phase 2 NOT READY; Phase 3 NOT AUTHORIZED; D-014 synthetic-only.
+**Next gate:** G-17 remains OPEN/BLOCKING pending Platform Security approval, resolution of required remaining policies, implementation, executable PostgreSQL 16 acceptance tests, exact-head CI and independent Supervisor review. Phase 2 NOT READY; Phase 3 NOT AUTHORIZED; D-014 synthetic-only.
