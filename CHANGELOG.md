@@ -778,3 +778,12 @@ This evidence applies only to the synthetic SQL/schema cases in the workflow. Pr
 - Added `docs/phase2/G17_OVERDUE_SCHEMA_RECONCILIATION_OPTIONS_2026-12-10.md` to reconcile the Product Owner's derived-overdue decision with the persisted `overdue` enum values in Assignment/Activity.
 - Compared Option A (remove persisted overdue and derive in read models) with Option B (retain only as deprecated legacy); recommended A, pending explicit Product Owner decision.
 - No SQL, index, event-ledger, Worker, or runtime write path changed. G17-1 remains blocked.
+
+## 2026-12-10 — G-17 derived-overdue schema reconciliation
+
+- Product Owner selected Option A: remove `overdue` from persisted Assignment/Activity lifecycle state vocabularies; the overdue indication remains derived-only.
+- Updated the canonical Workspace draft schema and Activity due-date partial index.
+- Added G17-OVERDUE-01..03 regression assertions for rejected persisted values and index predicate shape.
+- Updated the G-17 reconciliation proposal, remaining execution plan and unresolved-item register.
+- Exact-head PostgreSQL 16 CI is pending; no event ledger, overdue Worker, runtime write path, or overdue read-model semantics are approved by this change.
+- Phase 2 remains NOT READY; Phase 3 NOT AUTHORIZED; D-014 synthetic-only.
