@@ -453,12 +453,12 @@ CREATE TABLE activities (
   description text,
   due_at timestamptz,
   priority smallint NOT NULL DEFAULT 3 CHECK (priority BETWEEN 1 AND 5),
-  state text NOT NULL CHECK (state IN ('planned','in_progress','completed','overdue','cancelled')),
+  state text NOT NULL CHECK (state IN ('planned','in_progress','completed','cancelled')),
   created_by_membership_id uuid REFERENCES workspace_memberships(membership_id),
   created_at timestamptz NOT NULL DEFAULT now(),
   completed_at timestamptz
 );
-CREATE INDEX activities_student_due_idx ON activities(student_id,due_at) WHERE state IN ('planned','in_progress','overdue');
+CREATE INDEX activities_student_due_idx ON activities(student_id,due_at) WHERE state IN ('planned','in_progress');
 
 CREATE TABLE study_sessions (
   study_session_id uuid PRIMARY KEY,
@@ -815,7 +815,7 @@ CREATE TABLE assignments (
   class_session_id uuid REFERENCES class_sessions(class_session_id),
   title text NOT NULL,
   due_at timestamptz,
-  state text NOT NULL CHECK (state IN ('assigned','in_progress','submitted','reviewed','overdue','cancelled')),
+  state text NOT NULL CHECK (state IN ('assigned','in_progress','submitted','reviewed','cancelled')),
   created_by_membership_id uuid REFERENCES workspace_memberships(membership_id),
   created_at timestamptz NOT NULL DEFAULT now(),
   UNIQUE (assignment_id, student_id)
