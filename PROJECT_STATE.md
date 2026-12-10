@@ -1351,3 +1351,9 @@ GitHub Actions workflow run **#1082** (run ID `48629267389`) completed with **SU
 **G17-H01:** schema-level reconciliation is now implemented and CI-verified on the exact commit; pending independent static review only. No production migration or retained legacy data conversion is covered.
 
 **Current gate:** Phase 2 NOT READY; Phase 3 NOT AUTHORIZED; PR #15 Open/Draft/Unmerged; D-014 synthetic-only.
+
+## 2026-12-11 — G17-H01 independently closed for draft-schema scope
+
+Exact-head PostgreSQL 16 Actions run #1082 (`48629267389`) passed on code commit `f5e6e4937c97b2a51f8cabc6ceb83d101d0b1778`. The full job succeeded, and its log explicitly records G17-OVERDUE-01..03 PASS plus the Activity source integrity suite completion. Independent static review confirmed the CHECK constraints, partial index predicate and regression assertions. G17-H01 is CLOSED for draft-schema/synthetic-test scope only; no production migration or retained legacy-data conversion is covered.
+
+Remaining G-17 blockers are transition/actor/worker authority, overdue calculation and `as_of` semantics, append-only Assignment/Activity event implementation, actor provenance and final read-model/API contract. Phase 2 NOT READY; Phase 3 NOT AUTHORIZED; PR #15 Open/Draft/Unmerged; D-014 synthetic-only.
