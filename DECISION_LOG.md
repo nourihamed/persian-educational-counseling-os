@@ -758,3 +758,24 @@ This is a phase-boundary decision only. It does not authorize risk writes, Phase
 **Still open:** exact due-time comparison boundary; timezone and daylight-saving interpretation; which source states are eligible to display as overdue; treatment of missing/changed due dates, pauses, deferrals and cancellations; the authoritative reference-time source for reports; and reconciliation of the existing schema's `overdue` state enumeration with this derived-only decision. These details must not be invented by implementation.
 
 **Gate:** G-17 event implementation remains BLOCKED pending the remaining transition graph, actor authority, trusted member/worker identity and time semantics. This decision does not authorize SQL/runtime writes, production data, Phase 3 or Phase 2 acceptance. D-014 synthetic-only remains in force.
+
+
+---
+
+## 2026-12-11 — Product Owner decision: G-17 Assignment/Activity transition and actor matrix (Option A)
+
+**Authority:** Explicit Product Owner approval in the 2026-12-11 conversation of §§2–4 of docs/phase2/G17_PRODUCT_OWNER_TRANSITION_MATRIX_DECISION_2026-12-11.md. This is a policy decision only, not implementation approval or Phase 2 gate approval.
+
+- The exact MVP Assignment and Activity transition edges and per-edge actor permissions in the approved brief are accepted. Unlisted transitions remain denied.
+- Assigned students may perform only the student transitions listed in the matrix; the responsible counselor may perform only the counselor transitions listed there.
+- Parent/guardian has no state-changing authority in MVP.
+- Worker/system has no lifecycle state-changing authority in MVP; overdue remains read-only derived data.
+- Actor identity must be derived from the verified authenticated principal, never from caller-supplied actor UUIDs.
+- Counselor responsibility and student self-scope must be checked at command time.
+- The technical execution identity is not a business actor and must not impersonate a student or counselor.
+
+**Still unresolved and fail-closed:** correction/reversal authority and event kinds; detailed review outcome vocabulary; reschedule/defer/carry-forward/pause semantics; overdue boundary, timezone/DST, eligible states, due-date edits, missing due dates and authoritative report as_of; trusted principal/command broker/Worker identity, signing, keys and production grants; historical event backfill and unknown actor/time treatment.
+
+**Implementation boundary:** This approval does not authorize event SQL/schema changes, API write paths, Worker writes, runtime grants, production trust keys, migrations, deployment, or real student data. Platform Security must separately approve the trusted command boundary before any Assignment/Activity command implementation. After that, independent design review, executable PostgreSQL 16 acceptance tests, exact-head CI and independent Supervisor review remain mandatory.
+
+**Gate:** G-17 remains OPEN/BLOCKING. Phase 2 NOT READY; Phase 3 NOT AUTHORIZED; D-014 synthetic-only.
