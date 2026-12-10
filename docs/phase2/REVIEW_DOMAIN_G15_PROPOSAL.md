@@ -82,3 +82,9 @@ Store mastery_before and mastery_after separately. Either may be null when not a
 The approved Review Series/Review data model and duplicate-generation invariant are Phase 2 requirements. The implementation is a synthetic-only slice, not a production Review workflow. Review starter authority, execution-status vocabulary/authority, correction semantics, offset policy, and midnight/DST details remain open. No default cadence list or human actor authority is inferred.
 
 CI run #767 verified G15-01..15 on an earlier implementation head as part of a run that later failed at the LE-1 lock-order probe. The latest exact-head CI run #771 is pending. G-15 therefore remains **OPEN/BLOCKING** until the latest CI is green and the implementation is independently reviewed. This record does not approve Phase 2 exit, Phase 3, production deployment or real student data. D-014 synthetic-only remains mandatory.
+
+## 7. Exact-head CI reconciliation — 2026-12-10
+
+The exact PR #15 implementation SHA `adf788457d8bb0350dc1d1ba696647a8acead53f` passed GitHub Actions run #851 (PostgreSQL 16). Workflow step 17 loaded `workspace_review_progress_draft.sql` and executed `workspace_review_progress_tests.sql`; the step succeeded.
+
+This supersedes the older run #767/#771 status above for the current implementation slice. It verifies the synthetic Review/Progress SQL suite only. It does not resolve the open G-15 authority and semantics listed in §4, and does not authorize runtime Review writes or production use. Independent Supervisor review remains required. G-15 remains OPEN/BLOCKING for Phase 2 exit.
