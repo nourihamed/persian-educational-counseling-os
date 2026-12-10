@@ -11,17 +11,19 @@ This section supersedes any conflicting historical snapshot below. It is intenti
 | PR #15 base | `supervisor/phase2-independent-review-2026-12-03` |
 | PR #15 base SHA at review | `421b4f04e6a3478d735af094d13f21ba322384d1` |
 | PR #15 head before this snapshot update | `336260f567db409d9b689f236d16299286737568` |
-| Current PR #15 head after this snapshot update | `81e905db29b8ae2e915b3851ae34a611b9656590` |
+| PR #15 head at state snapshot creation | `eb9569b53f03aa2dd54257e2de5ab0828c9062df` |
 | New execution-plan document | `docs/phase2/PHASE2_REMAINING_EXECUTION_PLAN_2026-12-10.md`, present and read back from GitHub |
-| CI for execution-plan commit | Run #807, workflow `Phase 2 draft schema tests`, PostgreSQL 16; observed in progress, not yet a pass |
+| CI run #807 | Success on `336260f567db409d9b689f236d16299286737568`; PostgreSQL 16, 34 steps, no failed steps |
+| CI run #811 | Success on `eb9569b53f03aa2dd54257e2de5ab0828c9062df`; PostgreSQL 16, 34 steps, no failed steps |
+| Refined execution plan | `docs/phase2/PHASE2_REMAINING_EXECUTION_PLAN_2026-12-10.md`; principal infrastructure already exists, Lifecycle functions are not yet bound to it |
 | Previous CI #804 | Applies only to `74eefb725701d6f69d1a353365012af5dd9e73fd`; it does not verify later commits |
 
 **Gate:** Phase 2 **NOT READY**. Phase 3 **NOT AUTHORIZED**. D-014 synthetic-only remains mandatory.
 
 ### Current review findings requiring implementation/evidence
 
-1. **Lifecycle actor binding:** Archive and Reactivation accept `p_actor_membership_id` as an argument and check active membership, but the reviewed function bodies do not bind the actor to `current_principal_membership()`. Archive does not enforce the responsible-counselor predicate for the target student. Reactivation must bind the actor and separately define/verify the permitted authority for an archived student; do not infer manager or delegated authority.
-2. **Lifecycle execution containment:** the current design intentionally restricts command EXECUTE to the NOLOGIN synthetic identity. This restriction must remain until actor binding, object authorization, function-owner execution, and negative tests pass independent review. The role setup contains conditional, scoped function-owner grants; the earlier blanket claim that all such grants were absent is withdrawn.
+1. **Lifecycle actor binding:** The branch already has `establish_principal()`, `current_principal_membership()`, and `counselor_is_responsible_for()` in its principal assertion draft. Archive and Reactivation do not yet consume the verified principal; Archive checks only active membership and does not enforce responsible-counselor scope. Reactivation requires an explicit approved authority rule because the archived assignment is ended; do not infer manager or delegated authority.
+2. **Lifecycle execution containment:** command EXECUTE remains restricted to the NOLOGIN synthetic identity. The archive test workflow currently does not load the principal assertion and counselor-scope drafts or establish a signed synthetic principal in the test transaction. Add a dedicated principal-enabled test path before changing the command bodies. The role setup contains conditional, scoped function-owner grants; the earlier blanket claim that all such grants were absent is withdrawn.
 3. **G-17 raw facts:** `progress_base_facts` currently contains five source families (Study Session, Test Attempt, Exam Result, completed Review, Class Session Attendance). Its source actor is NULL in all five branches. Assignment/Activity completion event history is not yet represented in the reviewed projection.
 4. **G-16:** the latest reviewed design remains unimplemented; ownership proof and read-fencing decisions remain open. No production verifier, key, or runtime path is authorized.
 5. **Evidence discipline:** no test result is inferred from a prior SHA. Exact-head PostgreSQL 16 CI and independent Supervisor review are required for every implementation batch.
