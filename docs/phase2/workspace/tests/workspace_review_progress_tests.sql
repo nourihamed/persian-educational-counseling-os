@@ -45,7 +45,7 @@ SELECT start_review_series('d9100000-0000-0000-0000-000000000001',
 SELECT g15_assert('G15-01 series creation returns an identity',
   :'series_one'::uuid='d9100000-0000-0000-0000-000000000001'::uuid);
 SELECT start_review_series('d9100000-0000-0000-0000-000000000003',
-  'a4400000-0000-0000-0000-000000000002',ARRAY[1,3,7],'g15-series-key-1') AS series_other_activity \\gset
+  'a4400000-0000-0000-0000-000000000002',ARRAY[1,3,7],'g15-series-key-1') AS series_other_activity \gset
 SELECT g15_assert('G15-02 same idempotency key is reusable for a different Activity in the same Workspace',
   :'series_other_activity'::uuid='d9100000-0000-0000-0000-000000000003'::uuid
   AND (SELECT count(*)=2 FROM review_series WHERE idempotency_key='g15-series-key-1')
