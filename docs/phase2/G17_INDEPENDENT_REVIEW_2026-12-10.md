@@ -123,3 +123,18 @@ I independently re-inspected the exact changed schema and test artifacts after C
 **Residual G-17 blockers:** transition graph and actor/system authority; due-time boundary, timezone/DST, eligible states, missing/edited due dates, deferral/pause/cancellation and report `as_of`; Assignment/Activity append-only event tables and atomic commands; verified actor provenance; finalized read-model/API contract.
 
 The earlier statements in this file and the design brief that the schema choice or exact-head CI was pending are superseded by the Product Owner Option A decision, the implementation report and this addendum. G-17 remains OPEN/BLOCKING; Phase 2 NOT READY; Phase 3 NOT AUTHORIZED; D-014 synthetic-only.
+
+## 2026-12-11 — Addendum: Product Owner transition-matrix approval and current finding status
+
+The Product Owner approved Option A in `G17_PRODUCT_OWNER_TRANSITION_MATRIX_DECISION_2026-12-11.md`. The exact MVP Assignment/Activity transitions and actor permissions in §§2–4 are now approved; unlisted edges are denied. Parent/guardian and Worker/system have no state-changing authority. Actor identity must be derived from the verified authenticated principal, with student self-scope and responsible-counselor checks at command time.
+
+This supersedes the earlier H02 description that the transition matrix itself is unapproved. It does not resolve or approve the Platform Security command boundary, production principal/broker design, or production grants. The approved matrix remains policy-only until that trust boundary is separately approved and tested.
+
+**Updated disposition:**
+- G17-H01: CLOSED for canonical draft-schema and synthetic PostgreSQL regression scope only (run #1082, exact SHA `f5e6e4937c97b2a51f8cabc6ceb83d101d0b1778`). No production migration or retained historical data conversion reviewed.
+- G17-H02: PARTIALLY RESOLVED — Product Owner transition/actor policy approved; trusted command boundary, implementation and executable tests remain BLOCKED.
+- G17-H03: OPEN/HIGH — overdue calculation, timezone/DST, eligible states, due-date edits/missing dates, deferral/pause/cancellation and report `as_of` remain unresolved.
+- G17-H04: OPEN/HIGH — no append-only Assignment/Activity event ledger or command implementation/acceptance suite exists.
+- G17-M01/M02: OPEN — Progress provenance/source coverage and finalized read-model/API contract remain incomplete.
+
+No G-17 event SQL, API write path, Worker write, Runtime grant, production key, migration or real student data is authorized. G-17 remains OPEN/BLOCKING; Phase 2 NOT READY; Phase 3 NOT AUTHORIZED; D-014 synthetic-only.
