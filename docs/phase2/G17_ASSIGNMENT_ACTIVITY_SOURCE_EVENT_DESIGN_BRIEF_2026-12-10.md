@@ -94,3 +94,22 @@ No decision is inferred by this brief.
 **G-17 Assignment/Activity source-event implementation: BLOCKED pending the decisions/evidence above.** The current five-family typed Progress projection remains partial. Do not mark G-17 complete, do not enable a new runtime write path, and do not move to Phase 3.
 
 **Phase 2: NOT READY. Phase 3: NOT AUTHORIZED. D-014 synthetic-only remains mandatory.**
+
+
+## 8. Product Owner decision — immutable event history (2026-12-10)
+
+**Decision:** Every Assignment and Activity state change is an independent, permanent, append-only event. A correction or reversal is represented by a new event; an earlier event is never updated, deleted, or overwritten.
+
+**Authority:** Explicit Product Owner confirmation in the 2026-12-10 conversation. This resolves the event-history mutability question only.
+
+**Consequences for the eventual implementation:**
+- Event rows are immutable after insertion for all application roles.
+- Corrections/reversals must append a new event and preserve the original event.
+- The current-state source row remains a projection of the accepted event history and must be updated atomically with the new event.
+- No correction mechanism may rewrite historical actor, effective time, recorded time, prior/new state, or reason on an existing event.
+
+**Still unresolved and blocking implementation:** exact Assignment and Activity transition graphs; actor permissions for each edge; trusted authenticated-member and worker/system execution authority; reason-code policy; and automatic-overdue effective-time semantics. This decision does not authorize SQL/runtime implementation or determine those policies.
+
+The design recommendation for separate typed Assignment and Activity event sources, stable event identity, effective/recorded timestamps, idempotency, same-student integrity, concurrency control, and immutable history remains a technical recommendation pending full policy/security approval.
+
+**Gate unchanged:** G-17 event implementation BLOCKED; Phase 2 NOT READY; Phase 3 NOT AUTHORIZED; D-014 synthetic-only.
