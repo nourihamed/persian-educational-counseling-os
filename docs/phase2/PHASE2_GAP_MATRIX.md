@@ -245,3 +245,9 @@ GitHub Actions workflow run **#1082** (run ID `48629267389`) completed with **SU
 **G17-H01:** schema-level reconciliation is now implemented and CI-verified on the exact commit; pending independent static review only. No production migration or retained legacy data conversion is covered.
 
 The earlier note stating that the PO overdue decision was pending is superseded by the explicit Option A selection and this exact-head CI evidence. The decision closes only the schema-level stored-state mismatch, not the remaining G-17 blockers.
+
+## 2026-12-11 — G17-H01 independent closure (draft-schema only)
+
+The earlier G-17 entry describing overdue schema reconciliation as pending is superseded. Product Owner Option A is implemented and independently re-reviewed: persisted Assignment/Activity CHECK constraints exclude `overdue`; Activity due index excludes it; G17-OVERDUE-01..03 passed in exact-head PostgreSQL 16 run #1082 (`48629267389`) on `f5e6e4937c97b2a51f8cabc6ceb83d101d0b1778`. G17-H01 is CLOSED for draft-schema/synthetic regression scope only.
+
+G-17 remains OPEN/BLOCKING for transition and actor policy, trusted Worker/system authority, overdue calculation and `as_of` semantics, append-only Assignment/Activity event implementation, actor provenance and final read-model/API contract. No production migration or runtime write path is authorized.
