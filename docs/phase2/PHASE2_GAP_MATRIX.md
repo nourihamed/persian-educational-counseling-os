@@ -177,3 +177,19 @@ The only change after that tested commit is test-script cleanup (removing an unu
 
 ### Implementation evidence
 G-15 synthetic Review Series, G-17 read-only typed Progress projection, PlanItem K1-K4 authorization locking, LE-1/LE-2/LE-3 student-first lifecycle locking, archive/re-activation synthetic-only execution and the credit lock-boundary race all passed the full PostgreSQL 16 workflow run #797. Exact-current-head run #798 is pending. Production authority remains disabled.
+
+---
+
+## 2026-12-10 implementation-branch reconciliation (superseding stale status rows above where they conflict)
+
+**Evidence target:** PR #15 implementation branch `implementation/phase2-supervisor-remediation-2026-12-04`; implementation SHA `adf788457d8bb0350dc1d1ba696647a8acead53f`; PostgreSQL 16 Actions run #851 succeeded on that exact SHA. This is synthetic SQL/test evidence only. Subsequent commits in this branch update documentation and must be checked for their own exact-head workflow result.
+
+| Area | Verified implementation slice | Still open / gate impact |
+|---|---|---|
+| G-15 Review Series | `review_series`, idempotent generation command ledger, per-series cadence identity, local-calendar date/timezone retention, separate result/method/mastery fields, immutable generated history; `workspace_review_progress_tests.sql` passed in run #851. | Starter authority; execution-status vocabulary and actor authority; correction/reschedule/result-history; offset configuration; local midnight/DST; mastery scale. **OPEN/BLOCKING**. Runtime remains disabled. |
+| G-16 DailyRoutine counters | No normalized counter/event schema or runtime implementation is claimed by this PR. | Ownership-generation proof, Read Fencing, and detailed G-16 implementation semantics remain open. **BLOCKING**. |
+| G-17 Progress | Typed read-only `progress_base_facts` projection currently covers Study Sessions, Test Attempts, Exam Results, completed Reviews and Class Session Attendance. Legacy opaque Progress writes and Risk Assessment writes fail closed. Tests passed in run #851. | Assignment/Activity event facts absent; immutable append-only history approved but transition graph, actor permissions, trusted member/worker authority, overdue comparison/timezone/eligible-state/reference-time and existing `overdue` enum reconciliation remain open. Mastery scale and manual Risk policy also open. **BLOCKING**. |
+| WS-AUTHZ-RACE-01 | K1 Student → K2 Assignment → K3 Membership → K4 MembershipRole lock protocol and revocation/append-first races passed run #851. | Keep NOLOGIN synthetic writer only; independent review of all mutation paths and no production write authority. **NON_BLOCKING_FAIL_CLOSED**. |
+| WS-LIFECYCLE-ACTOR-01 | Lifecycle EXECUTE containment and LE-1/LE-2/LE-3 lock-order suites passed run #851 under synthetic identities. | Verified-principal equality, responsible-counselor object scope, approved reactivation authority and trusted command execution boundary remain absent. **CRITICAL/BLOCKING for runtime use**. |
+
+**Current gate:** Phase 2 NOT READY; Phase 3 NOT AUTHORIZED; PR #15 remains Draft/unmerged; D-014 synthetic-only. A green run does not close any unresolved policy, Platform Security or production-authority requirement.
