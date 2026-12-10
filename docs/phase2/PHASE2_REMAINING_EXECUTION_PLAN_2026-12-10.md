@@ -301,7 +301,7 @@ The existing `MIGRATION_G26_ACCEPTANCE_CONTRACT.md` is an acceptance specificati
 ## 23. G-15/G-16 exact-head QA follow-up — 2026-12-10
 
 - Confirmed PR #15 exact HEAD `574cf33e018f3f96de3617920b9ef9e71dbc27fb` passed Actions #1022/#1023.
-- Corrected G15-M01 scope: the global idempotency key collision is within one Workspace database across students/Activities; it is not cross-Workspace because the architecture uses one database per Workspace. PO decision A/B/C required before changing the unique boundary.
+- G15-M01 Product Owner decision: Option A `(original_activity_id, idempotency_key)`. Schema, initial replay lookup and unique-violation recovery lookup are scoped consistently; sequential regression now verifies same-key reuse on a second Activity in the same Workspace.
 - G15-M02 remains open: sequential G15-01..15 tests exist; no two-session race test exists. Next safe implementation task is a deterministic fresh-DB race test with observed lock wait and a measured negative control.
 - G-16 is design only: 299 planned IDs, zero executable G-16 tests and no G-16 SQL/runtime artifacts. Continue decision/security gate work only; do not implement before X-03/X-06/X-07 and PO decisions.
 
