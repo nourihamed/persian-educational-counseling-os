@@ -29,14 +29,11 @@ The G-15 SQL suite is loaded and executed by workflow step 255 (`workspace_revie
 
 ## 3. Findings
 
-### MEDIUM — G15-M01: Series idempotency key is globally unique, not tenant/resource scoped
+### CLOSED BY PRODUCT OWNER DECISION + IMPLEMENTATION — G15-M01: Activity-scoped Series idempotency
 
-In `workspace_schema_draft.sql`, `review_series.idempotency_key` has a table-wide `UNIQUE (idempotency_key)` constraint. The Series-start function looks up an existing row by idempotency key alone. The table is shared by all students inside one Workspace database and protected by RLS. Because this architecture uses one database per Workspace, this is not a cross-Workspace collision. Two different students (or two different Activities belonging to one student) inside the same Workspace can nevertheless legitimately reuse the same opaque key and collide at the global unique constraint. Under RLS, the second caller may be unable to see the conflicting row and cannot replay it; it receives a uniqueness failure instead.
+The Product Owner selected **Option A: `(original_activity_id, idempotency_key)`**. The uniqueness boundary, initial replay lookup and unique-violation race-recovery lookup now use this exact pair. The fingerprint still includes Activity and student identity plus timezone and normalized cadence offsets. Reuse on the same Activity with a changed payload remains rejected; reuse of the same opaque key on a different Activity is independent.
 
-**Impact:** cross-student or cross-Activity idempotency collision inside one Workspace can reject an otherwise valid command. This is not a demonstrated data disclosure, but it violates resource-scoped command semantics and creates avoidable denial-of-service potential.
-
-**Required correction:** Product/architecture owner must specify the idempotency namespace. Recommended minimum is a tenant/resource-scoped uniqueness boundary, such as `(student_id, idempotency_key)` or `(original_activity_id, idempotency_key)`, with the lookup and race-recovery query using the identical scope. If Workspace-level uniqueness is required, add an explicit immutable Workspace key to the row and constrain/look up by it. Do not silently choose between these scopes.
-
+This is Workspace-local because each Workspace has its own database. It is not a cross-Workspace idempotency namespace. The sequential suite adds a second Activity for the same student and verifies same-key reuse across Activities. Exact-head PostgreSQL 16 CI is required before closure is considered verified.
 ### CLOSED BY EXACT-HEAD EVIDENCE — G15-M02: concurrent generation behavior
 
 The generator takes a `FOR UPDATE` lock on the Series and the unique Series/offset constraint is a second line of defense. The inspected `workspace_review_progress_tests.sql` exercises sequential retries and alias idempotency, but does not run two concurrent sessions generating the same Series/offset with the same idempotency key. The current exact-HEAD CI success does not close this gap because no such race script is wired into the workflow.
@@ -62,14 +59,14 @@ The approved result vocabulary and multiple-Series semantics remain as recorded 
 
 ## 5. Required changes
 
-1. Product Owner/architecture: decide the idempotency-key namespace; update the unique constraint, function lookup/replay path and tests consistently.
+1. G15-M01 Option A is implemented: unique constraint, initial lookup, race recovery and sequential regression tests use `(original_activity_id, idempotency_key)` consistently.
 2. G15-M02 concurrency coverage is implemented and passed on exact-head CI run #1042; retain these race tests as mandatory regression coverage.
 3. Reconcile the remaining G15-M01 decision and evidence into the project status documents.
 4. Re-run the complete workflow on the exact final head SHA after any subsequent correction.
 
 ## 6. Gate recommendation
 
-The core G-15 synthetic schema slice is structurally sound enough to continue remediation, but it is not approved for production or phase exit. G15-M01 must be resolved. G15-M02 is closed by the exact-head concurrency and negative-control evidence recorded in §7. Human actor authority and remaining policy choices must either be explicitly approved or remain documented as later-phase gates with application writes disabled.
+The core G-15 synthetic schema slice is structurally sound enough to continue remediation, but it is not approved for production or phase exit. G15-M01 Option A is implemented pending exact-head CI verification. G15-M02 is closed by the exact-head concurrency and negative-control evidence recorded in §7. Human actor authority and remaining policy choices must either be explicitly approved or remain documented as later-phase gates with application writes disabled.
 
 **G-15 status: OPEN/BLOCKING.**  
 **Phase 2: NOT READY. Phase 3: NOT AUTHORIZED.**
@@ -79,10 +76,15 @@ The core G-15 synthetic schema slice is structurally sound enough to continue re
 
 - Exact PR #15 HEAD `574cf33e018f3f96de3617920b9ef9e71dbc27fb` passed Actions runs #1022 and #1023. This confirms the currently wired PostgreSQL 16 workflow, including the sequential G-15 SQL tests, but does not prove a two-session Review generation race.
 - Scope clarification: Workspace tenancy is one PostgreSQL database per Workspace. The global Series idempotency key cannot collide across Workspace databases; the defect is within one Workspace database across students/Activities.
-- G15-M01 remains open pending Product Owner/architecture selection of the idempotency namespace. Recommendation: scope Series-start keys to the original Activity (or explicitly choose student scope) and use the identical scope in lookup, uniqueness, replay and race recovery.
+- G15-M01: Product Owner selected Option A; implementation uses `(original_activity_id, idempotency_key)` for uniqueness, initial lookup and race recovery. Exact-head CI verification pending.
 - G15-M02 remains open pending a deterministic two-session PostgreSQL race test with observed lock wait and outcome assertions.
 
 
 ## 8. G15-M02 closure — 2026-12-10
 
-The new deterministic race harness covers same-key replay, alias-key generation, rollback recovery and a measured no-lock negative control. All four assertions passed in GitHub Actions run #1042 on exact HEAD `8843aa16953d4c7dda4fb98dea6b328c7b9f1db8`. G15-M02 is therefore **CLOSED** for the tested scenarios. G15-M01 remains OPEN pending the Product Owner's idempotency namespace decision. G-15 remains OPEN/BLOCKING and no production Review write authority is approved.
+The new deterministic race harness covers same-key replay, alias-key generation, rollback recovery and a measured no-lock negative control. All four assertions passed in GitHub Actions run #1042 on exact HEAD `8843aa16953d4c7dda4fb98dea6b328c7b9f1db8`. G15-M02 is therefore **CLOSED** for the tested scenarios. G15-M01 Option A is implemented pending exact-head CI verification. G-15 remains OPEN/BLOCKING and no production Review write authority is approved.
+
+
+## 9. Product Owner decision and implementation — 2026-12-10
+
+The Product Owner selected G15-M01 Option A: `(original_activity_id, idempotency_key)`. The schema draft declares `UNIQUE (original_activity_id, idempotency_key)`. `start_review_series` scopes both its initial replay lookup and its unique-violation recovery lookup to the same Activity + key pair. The sequential suite adds a second Activity for the same student and verifies same-key reuse there, while same-Activity changed-payload reuse remains rejected. This is implementation evidence only until the exact resulting branch HEAD passes the PostgreSQL 16 workflow. G-15 remains synthetic-only and not approved for production.
