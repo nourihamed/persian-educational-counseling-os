@@ -1301,3 +1301,9 @@ This resolves event-history mutability only. Assignment/Activity transition edge
 The Product Owner decided that `overdue` is derived, not an independently persisted Assignment/Activity state-transition event. Passing a due time alone must not append an event or mutate the source lifecycle state; the read/report layer may derive the overdue indication from due-time data and an explicit reference time.
 
 The existing schema includes `overdue` in its state enumeration. This is a known contract/schema discrepancy requiring explicit reconciliation and historical-data migration policy; do not silently remove or reinterpret it. Exact comparison boundary, timezone/DST, eligible underlying states, changed/missing due dates, deferrals/pauses/cancellations and reference-time authority remain open. G17-1 remains BLOCKED; Phase 2 NOT READY; Phase 3 NOT AUTHORIZED; D-014 synthetic-only.
+
+## 2026-12-10 implementation update — G-17 overdue schema Option A
+
+Product Owner selected Option A. PR #15 now removes `overdue` from persisted Assignment/Activity state checks and from the Activity due-date partial index. Tests G17-OVERDUE-01..03 reject stored overdue values and assert the index predicate. The implementation report is `docs/phase2/G17_OVERDUE_SCHEMA_IMPLEMENTATION_REPORT_2026-12-10.md`.
+
+This is a synthetic schema correction only. Exact-head CI is pending for the final commit. G-17 event history, transition policy, actor/system trust boundaries and overdue read-model semantics remain open. Phase 2 NOT READY; Phase 3 NOT AUTHORIZED; D-014 synthetic-only. PR #15 remains Draft/unmerged; main is unchanged.
