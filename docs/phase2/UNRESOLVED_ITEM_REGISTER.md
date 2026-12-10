@@ -656,3 +656,11 @@ named decision, the remaining work is ordinary implementation with tests.
 The Product Owner approved the derived-status model: `overdue` is not a stored Assignment/Activity state-transition event; passing the due time alone must not create an event or mutate the source state. The read/report layer may derive the indication from due-time data and an explicit reference time.
 
 The current schema still enumerates `overdue` as a state. This discrepancy requires explicit schema/domain reconciliation and historical-data policy. Comparison boundary, timezone/DST, eligible states, due-date changes, deferrals/pauses/cancellations and report reference-time authority remain open. G17-1 remains BLOCKED.
+
+## 5f. WS-PLAN-01 Product Owner transition-graph decision and implementation update — 2026-12-10
+
+The Product Owner approved Option A on 2026-11-22: **all and only the 21 actor/from/to tuples** in `PO_DECISION_WS_PLAN_01_TRANSITIONS_2026-11-22.md` and `WS_PLAN_01_TRANSITION_GRAPH_PROPOSAL.md` are permitted. Every other tuple remains denied. The actor label `membership` in the database rule catalog represents the approved responsible-counselor actor category. This decision supersedes older statements in this register that the exact transition graph remained undecided.
+
+The implementation branch now seeds the exact 21 tuples in `workspace_plan_items_draft.sql`. `workspace_plan_items_tests.sql` includes a symmetric-difference assertion (`PLN-H4-05`) proving the base catalog has exactly those tuples and no extras. The prior negative test that incorrectly rejected the approved counselor `partially_completed -> deferred` edge was corrected; a student `deferred -> skipped` attempt remains a negative case, while student `deferred -> completed` is now exercised as an approved edge.
+
+**Not yet closed:** exhaustive positive guard-path tests for every one of the 21 tuples and negative tests for all other actor/from/to combinations; exact-head PostgreSQL 16 CI after these changes; independent Supervisor review of the schema, grants, guard and tests. The PlanItem/status writer remains NOLOGIN synthetic-only; this does not authorize runtime writes, merge, Phase 2 exit or Phase 3. WS-PLAN-01 remains OPEN/BLOCKING pending the remaining evidence.
