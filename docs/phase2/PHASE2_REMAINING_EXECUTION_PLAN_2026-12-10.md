@@ -302,10 +302,10 @@ The existing `MIGRATION_G26_ACCEPTANCE_CONTRACT.md` is an acceptance specificati
 
 - Confirmed PR #15 exact HEAD `574cf33e018f3f96de3617920b9ef9e71dbc27fb` passed Actions #1022/#1023.
 - G15-M01 Product Owner decision: Option A `(original_activity_id, idempotency_key)`. Schema, initial replay lookup and unique-violation recovery lookup are scoped consistently; sequential regression now verifies same-key reuse on a second Activity in the same Workspace.
-- G15-M02 remains open: sequential G15-01..15 tests exist; no two-session race test exists. Next safe implementation task is a deterministic fresh-DB race test with observed lock wait and a measured negative control.
+- G15-M02 is closed for tested scenarios by deterministic two-session tests and measured negative control (run #1042; rerun #1061). G15-M01 is closed by exact-head run #1061. Remaining G-15 actor/policy gates remain fail-closed.
 - G-16 is design only: 299 planned IDs, zero executable G-16 tests and no G-16 SQL/runtime artifacts. Continue decision/security gate work only; do not implement before X-03/X-06/X-07 and PO decisions.
 
 
 ## 24. G15-M02 concurrency evidence — 2026-12-10
 
-The G15-M02 race suite is implemented and wired into PostgreSQL 16 CI. On exact HEAD `8843aa16953d4c7dda4fb98dea6b328c7b9f1db8`, Actions run #1042 passed same-key replay, alias-key generation, rollback recovery and a measured no-lock negative control. G15-M02 is closed for those scenarios. G15-M01 Option A has been selected and implemented. Run the full PostgreSQL 16 workflow on the exact new head and inspect the cross-Activity regression before verified closure. G-16 remains design-only; no G-16 executable tests or runtime schema exist.
+The G15-M02 race suite is implemented and wired into PostgreSQL 16 CI. On exact HEAD `8843aa16953d4c7dda4fb98dea6b328c7b9f1db8`, Actions run #1042 passed same-key replay, alias-key generation, rollback recovery and a measured no-lock negative control. G15-M02 is closed for those scenarios. G15-M01 Option A has been selected, implemented and verified by PostgreSQL 16 run #1061 on exact HEAD `cb87f22522167223df71fa047b9411114651b507`; the run log records PASS for cross-Activity reuse and same-Activity changed-payload rejection. G-16 remains design-only; no G-16 executable tests or runtime schema exist.
