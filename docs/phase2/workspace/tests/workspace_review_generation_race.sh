@@ -8,10 +8,11 @@
 # Negative-control mode removes the Series row lock from the function in an isolated disposable
 # database. The test must detect that the second call cannot complete the same-key replay.
 #
-# Usage: bash workspace_review_generation_race.sh <fresh-db> <positive|nolock>
+# Usage: bash workspace_review_generation_race.sh <fresh-db> <positive|nolock> <workspace-key>
 set -euo pipefail
 DB="${1:?database name required}"
 MODE="${2:?positive or nolock required}"
+KEY="${3:?workspace key required}"
 if [[ "$MODE" != "positive" && "$MODE" != "nolock" ]]; then
   echo "FAIL G15-RACE invalid mode: $MODE"; exit 2
 fi
@@ -19,7 +20,7 @@ W="$(mktemp -d)"
 trap 'rm -rf "$W"' EXIT
 SERIES='d9100000-0000-0000-0000-000000000002'
 OFFSET=3
-RT="$(psql -X -tA -q -d "$DB" -c "SELECT format('ws_%s_synth_domain_writer','a1000000000000000000000000000063')")"
+RT="$(psql -X -tA -q -d "$DB" -c "SELECT format('ws_%s_synth_domain_writer','$KEY')")"
 
 if [[ "$MODE" == "nolock" ]]; then
   psql -X -v ON_ERROR_STOP=1 -q -d "$DB" <<'SQL'
@@ -52,6 +53,7 @@ GRANT INSERT,SELECT ON g15_race_results TO "$RT";
 SQL
 
 cat >"$W/a.sql" <<SQL
+SET app.workspace_key='$KEY';
 SET application_name='g15-review-race-a';
 SET SESSION AUTHORIZATION $RT;
 BEGIN;
@@ -80,6 +82,7 @@ if [[ "$held" != "1" ]]; then
 fi
 
 cat >"$W/b.sql" <<SQL
+SET app.workspace_key='$KEY';
 SET application_name='g15-review-race-b';
 SET SESSION AUTHORIZATION $RT;
 BEGIN;
