@@ -15,7 +15,7 @@
 - `docs/phase2/workspace/workspace_roles_setup_draft.sql`
 - `docs/phase2/workspace/tests/workspace_review_progress_tests.sql`
 
-The PR description and G-15 proposal report that the SQL suite passed on earlier exact-head run #851. The current exact-head Actions runs #985/#986 were still in progress at the time of this review; their final result has not been verified here.
+The G-15 SQL suite is loaded and executed by workflow step 255 (`workspace_review_progress_tests.sql`) on the reviewed implementation branch. The current PR #15 HEAD `574cf33e018f3f96de3617920b9ef9e71dbc27fb` passed GitHub Actions runs #1022 (`48605374533`) and #1023 (`48605386529`), both with conclusion `success`. This is exact-HEAD CI evidence for the existing sequential G-15 tests, not evidence for the missing two-session concurrency test in G15-M02.
 
 ## 2. Passed / supported by inspected artifacts
 
@@ -31,15 +31,15 @@ The PR description and G-15 proposal report that the SQL suite passed on earlier
 
 ### MEDIUM — G15-M01: Series idempotency key is globally unique, not tenant/resource scoped
 
-In `workspace_schema_draft.sql`, `review_series.idempotency_key` has a table-wide `UNIQUE (idempotency_key)` constraint. The Series-start function looks up an existing row by idempotency key alone. The table is shared across Workspaces and protected by RLS; therefore, two independent tenants (or two students in one Workspace) that legitimately submit the same key can collide at the unique constraint. Under RLS, the second caller may be unable to see the conflicting row and cannot replay it; it receives a uniqueness failure instead.
+In `workspace_schema_draft.sql`, `review_series.idempotency_key` has a table-wide `UNIQUE (idempotency_key)` constraint. The Series-start function looks up an existing row by idempotency key alone. The table is shared by all students inside one Workspace database and protected by RLS. Because this architecture uses one database per Workspace, this is not a cross-Workspace collision. Two different students (or two different Activities belonging to one student) inside the same Workspace can nevertheless legitimately reuse the same opaque key and collide at the global unique constraint. Under RLS, the second caller may be unable to see the conflicting row and cannot replay it; it receives a uniqueness failure instead.
 
-**Impact:** cross-tenant or cross-student idempotency collision can reject an otherwise valid command. This is not a demonstrated data disclosure, but it violates clean tenant-scoped command semantics and creates avoidable denial-of-service potential.
+**Impact:** cross-student or cross-Activity idempotency collision inside one Workspace can reject an otherwise valid command. This is not a demonstrated data disclosure, but it violates resource-scoped command semantics and creates avoidable denial-of-service potential.
 
 **Required correction:** Product/architecture owner must specify the idempotency namespace. Recommended minimum is a tenant/resource-scoped uniqueness boundary, such as `(student_id, idempotency_key)` or `(original_activity_id, idempotency_key)`, with the lookup and race-recovery query using the identical scope. If Workspace-level uniqueness is required, add an explicit immutable Workspace key to the row and constrain/look up by it. Do not silently choose between these scopes.
 
 ### MEDIUM — G15-M02: concurrent generation behavior is not directly tested
 
-The generator takes a `FOR UPDATE` lock on the Series and the unique Series/offset constraint is a second line of defense. The inspected `workspace_review_progress_tests.sql` exercises sequential retries and alias idempotency, but does not itself run two concurrent sessions generating the same Series/offset with same and different idempotency keys.
+The generator takes a `FOR UPDATE` lock on the Series and the unique Series/offset constraint is a second line of defense. The inspected `workspace_review_progress_tests.sql` exercises sequential retries and alias idempotency, but does not run two concurrent sessions generating the same Series/offset with the same idempotency key. The current exact-HEAD CI success does not close this gap because no such race script is wired into the workflow.
 
 **Required correction:** add a PostgreSQL two-session race test proving (a) same key/same payload returns one original Review ID to both callers, (b) different keys for the same cadence point return the same single Review, (c) same key/different offset is refused, and (d) exactly one Review and the expected command-ledger rows remain after commit/rollback races.
 
@@ -73,3 +73,11 @@ The core G-15 synthetic schema slice is structurally sound enough to continue re
 
 **G-15 status: OPEN/BLOCKING.**  
 **Phase 2: NOT READY. Phase 3: NOT AUTHORIZED.**
+
+
+## 7. Exact-head and scope correction — 2026-12-10
+
+- Exact PR #15 HEAD `574cf33e018f3f96de3617920b9ef9e71dbc27fb` passed Actions runs #1022 and #1023. This confirms the currently wired PostgreSQL 16 workflow, including the sequential G-15 SQL tests, but does not prove a two-session Review generation race.
+- Scope clarification: Workspace tenancy is one PostgreSQL database per Workspace. The global Series idempotency key cannot collide across Workspace databases; the defect is within one Workspace database across students/Activities.
+- G15-M01 remains open pending Product Owner/architecture selection of the idempotency namespace. Recommendation: scope Series-start keys to the original Activity (or explicitly choose student scope) and use the identical scope in lookup, uniqueness, replay and race recovery.
+- G15-M02 remains open pending a deterministic two-session PostgreSQL race test with observed lock wait and outcome assertions.
