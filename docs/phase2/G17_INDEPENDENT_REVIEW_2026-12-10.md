@@ -1,0 +1,78 @@
+# G-17 Assignment/Activity Independent Review — 2026-12-10
+
+**Disposition:** DOMAIN DESIGN PARTIALLY ACCEPTABLE; IMPLEMENTATION BLOCKED; Phase 2 NOT READY.  
+**Reviewed branch head:** `eae4a884b0ea1c034dde1a0f2b5ea85071398192`  
+**Scope:** Assignment/Activity lifecycle state, immutable source-event history, overdue semantics, typed Progress projection.  
+**Data boundary:** D-014 synthetic-only.
+
+## Scope reviewed
+
+- `workspace_schema_draft.sql` Assignment and Activity definitions and due-date index.
+- `G17_ASSIGNMENT_ACTIVITY_SOURCE_EVENT_DESIGN_BRIEF_2026-12-10.md`
+- `G17_OVERDUE_SCHEMA_RECONCILIATION_OPTIONS_2026-12-10.md`
+- `G17_OVERDUE_SCHEMA_IMPLEMENTATION_REPORT_2026-12-10.md` (withdrawn experiment record)
+- `workspace_activity_source_tests.sql`, `workspace_review_progress_draft.sql`, and current Progress contracts.
+
+## Summary
+
+The design correctly separates source facts from derived metrics and recognizes that the current Assignment/Activity schema stores state but has no append-only transition ledger. The Product Owner has explicitly decided that every actual state change is a permanent append-only event and that corrections/reversals append a new event. The Product Owner has also decided that overdue is derived and that passing a due time must not mutate source state or create an event.
+
+The existing schema still includes `overdue` in persisted Assignment/Activity state vocabularies and the Activity due-date partial index. Neither reconciliation option has been selected. No event SQL or runtime command is present or authorized. This is an honest and appropriate block, not a completed G-17 implementation.
+
+## Passed
+
+- Current gaps are accurately identified: no append-only Assignment/Activity state-event tables; Progress actor attribution is NULL for the existing source families.
+- Design recommendation separates typed Assignment and Activity event sources, uses same-student composite integrity, immutable history, idempotency, effective/recorded timestamps and atomic projection updates.
+- Historical actor/time are not to be fabricated from creator or current time.
+- Progress is constrained to typed raw facts; no mastery formula, score aggregation or Risk Engine behavior is silently introduced.
+- Overdue is correctly specified as a derived read indication, not a Worker-driven source mutation.
+- The withdrawn schema experiment is explicitly identified as withdrawn; the current canonical schema is restored.
+
+## Findings
+
+### CRITICAL
+
+None newly established by this static design review. No event write path is approved or enabled.
+
+### HIGH
+
+**G17-H01 — Persisted overdue conflicts with the approved derived-only domain rule.**  
+The Assignment and Activity state checks still permit `overdue`; the Activity due index also includes it. This leaves two sources of truth and can mislead consumers into treating overdue as a persisted lifecycle state. Options A/B are documented, but neither is selected.  
+**Required:** Product Owner selects a schema reconciliation option and specifies treatment of any retained synthetic legacy values. No SQL change before that decision.
+
+**G17-H02 — Transition and actor authority are not specified.**  
+The set of enum values is not an allowed transition graph. Exact from→to edges, actor types, responsible-counselor/manager scope, trusted worker/system authority, required reasons, and terminal-state rules remain unresolved.  
+**Required:** approved Assignment and Activity transition matrices; trusted actor/worker authority; reason vocabulary. Do not infer edges from current enum values.
+
+**G17-H03 — Effective-time semantics are unresolved.**  
+Due instant, worker observation time, action effective time and database recorded time are distinct. No approved rule defines the due-time boundary, timezone/DST, due-date changes, missing due dates, deferral/pause/carry-forward, eligible underlying states or report `as_of` authority.  
+**Required:** explicit domain policy before overdue read-model calculation or automatic system events.
+
+**G17-H04 — No authoritative event ledger or executable acceptance suite.**  
+The current schema has no Assignment/Activity source-event tables or command functions. The current G-17 brief is design-only. Progress actor attribution cannot be populated safely until a verified source actor exists.  
+**Required:** after policy/security approvals, implement typed append-only events and atomic projection commands; add PostgreSQL 16 tests for immutability, cross-student integrity, stale-state rejection, idempotency, actor binding, concurrency, RLS and exact one-row-per-event Progress projection.
+
+### MEDIUM
+
+**G17-M01 — Progress source coverage and provenance are incomplete.**  
+The existing typed projection covers five source families; Assignment/Activity event facts are absent, and existing actor membership fields are NULL.  
+**Required:** extend only after authoritative events exist; preserve unknown historical actor/time as NULL and keep raw facts separate from derived measures.
+
+**G17-M02 — Read-model/API overdue contract is not yet reproducible.**  
+A derived overdue indicator needs a caller-visible `as_of` reference and stable timezone semantics; otherwise historical reports may change depending on when they are regenerated.  
+**Required:** approve a read-model representation that exposes its reference time and never writes back to source state.
+
+## Required changes and ownership
+
+1. Product Owner: choose overdue schema reconciliation A or B; explicitly decide any retained synthetic legacy-value handling.
+2. Product Owner / educational domain owner: approve Assignment and Activity transition matrices, reason rules and actor permissions.
+3. Platform Security / Operations: approve authenticated-member and trusted-worker execution identities, request binding, replay, revocation and audit behavior.
+4. Product Owner / Operations: define overdue effective-time, timezone/DST, eligible states, due-date edit/deferral/pause rules and report `as_of`.
+5. Only after the above: implement event tables/commands, immutable database boundary, typed Progress projection and full PostgreSQL 16/CI coverage.
+6. Obtain independent review on the exact new head. Keep PR Draft and unmerged.
+
+## Recommendation
+
+Do not add G-17 event SQL or runtime writes yet. Preserve the current schema until the explicit schema choice is recorded; do not infer historical state or create synthetic overdue events. Keep Progress raw and read-only.
+
+**Gate:** G-17 BLOCKED; Phase 2 NOT READY; Phase 3 NOT AUTHORIZED; D-014 synthetic-only.
