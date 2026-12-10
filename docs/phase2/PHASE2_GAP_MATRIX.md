@@ -194,3 +194,7 @@ G-15 synthetic Review Series, G-17 read-only typed Progress projection, PlanItem
 | WS-LIFECYCLE-ACTOR-01 | Lifecycle EXECUTE containment and LE-1/LE-2/LE-3 lock-order suites passed run #851 under synthetic identities. | Verified-principal equality, responsible-counselor object scope, approved reactivation authority and trusted command execution boundary remain absent. **CRITICAL/BLOCKING for runtime use**. |
 
 **Current gate:** Phase 2 NOT READY; Phase 3 NOT AUTHORIZED; PR #15 remains Draft/unmerged; D-014 synthetic-only. A green run does not close any unresolved policy, Platform Security or production-authority requirement.
+
+## G-17 derived-overdue schema reconciliation — 2026-12-10
+
+Product Owner selected Option A. The canonical Workspace draft schema no longer permits `overdue` as a persisted Assignment/Activity lifecycle state, and the Activity due-date partial index excludes it. Regression assertions G17-OVERDUE-01..03 were added. Exact-head PostgreSQL 16 verification is tracked in `G17_OVERDUE_SCHEMA_IMPLEMENTATION_REPORT_2026-12-10.md`; until that run succeeds, these new tests are written but not verified. Assignment/Activity event history, transition graphs, actor/system authority, and overdue read-model semantics remain open.
