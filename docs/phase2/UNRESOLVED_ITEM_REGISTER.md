@@ -701,3 +701,16 @@ The approved derived-overdue decision conflicts with the current stored `overdue
 ## 2026-12-10 — G-15 independent review follow-up
 
 The independent static review is recorded in `G15_INDEPENDENT_REVIEW_2026-12-10.md`. The synthetic schema slice is structurally supported, but G-15 remains OPEN/BLOCKING. New findings: **G15-M01 (MEDIUM)** — `review_series.idempotency_key` is globally unique and the start lookup is unscoped; decide the tenant/resource namespace and align uniqueness + replay lookup. **G15-M02 (MEDIUM)** — no two-session race test currently proves concurrent generation/replay for one Series cadence point. Add same-key/same-payload, different-key/same-point, changed-payload rejection and final row-count assertions. These findings do not authorize any application Review write path. Exact-head CI for the latest branch commits remains pending; D-014 synthetic-only.
+
+## 5j. G-16 DailyRoutine Counters — independent review (2026-12-10)
+
+Independent review is recorded in `G16_INDEPENDENT_REVIEW_2026-12-10.md`. G-16 revision 3 is a coherent design proposal, not implementation. The design and acceptance plan explicitly state that no G-16 SQL, migration, roles/grants, API or tests have been implemented/executed; the 299 acceptance IDs are planned only. Findings:
+
+- **G16-H01 (HIGH):** ownership-generation currency proof and post-switch Read Fencing are not established in Workspace drafts. X-06 and X-07 remain open; Control Plane freeze-before-switch is a contract premise, not evidence in this Workspace review.
+- **G16-H02 (HIGH):** production principal verification and the signed/versioned Platform projection channel (X-03 / PS-1..PS-8) do not exist; event commands must fail closed.
+- **G16-H03 (HIGH):** no implementation or G-16 execution evidence exists; 299 test IDs are not executed tests.
+- **G16-M01 (MEDIUM):** PO semantics remain open for X-01, U-01..U-10, X-02, X-04 and X-05; design recommendations are not decisions.
+- **G16-M02 (MEDIUM):** LE-1/LE-2 lock order remains unproven absent accepted retry semantics/measurement; LE-3 must be remediated before its resolver can return.
+- **G16-M03 (MEDIUM):** project-wide status records need exact current-state reconciliation.
+
+G-16 is DESIGN ONLY / NOT APPROVED. No SQL, migration, runtime grant, production key, read/write path or real student data is authorized. D-014 synthetic-only. Phase 2 NOT READY; Phase 3 NOT AUTHORIZED.
