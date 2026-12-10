@@ -57,12 +57,12 @@ SET SESSION AUTHORIZATION $RT;
 BEGIN;
 SELECT generate_review_for_offset('$SERIES',$OFFSET,'g15-race-same-key') AS review_id \\gset
 INSERT INTO public.g15_race_results(session_name,review_id) VALUES('A',:'review_id');
-DO \\$wait_a\\$ BEGIN
+DO \$wait_a\$ BEGIN
   FOR i IN 1..1200 LOOP
     EXIT WHEN EXISTS (SELECT 1 FROM public.g15_race_signal WHERE name='release-a');
     PERFORM pg_sleep(0.05);
   END LOOP;
-END \\$wait_a\\$;
+END \$wait_a\$;
 COMMIT;
 SQL
 psql -X -v ON_ERROR_STOP=1 -q -d "$DB" -f "$W/a.sql" >"$W/a.log" 2>&1 &
