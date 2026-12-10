@@ -5,7 +5,7 @@
 **Exact HEAD reviewed:** `574cf33e018f3f96de3617920b9ef9e71dbc27fb`  
 **PR state:** Open / Draft / unmerged  
 **Data policy:** D-014 synthetic-only  
-**Disposition:** CI PASS ON THIS SHA; G15-M02 CLOSED; G15-M01 OPEN; G-16 DESIGN ONLY; Phase 2 NOT READY.
+**Disposition:** CI PASS ON PRIOR SHA; G15-M02 CLOSED; G15-M01 Option A IMPLEMENTED — EXACT-HEAD VERIFICATION PENDING; G-16 DESIGN ONLY; Phase 2 NOT READY.
 
 ## 1. Exact-head CI
 
@@ -25,15 +25,8 @@ The workflow executes `workspace_review_progress_tests.sql` at step 255 after lo
 
 ### Open G-15 findings
 
-**G15-M01 — Series-start idempotency scope is globally unique within a Workspace database.**  
-Schema: `UNIQUE(idempotency_key)`; function lookup and race recovery filter only by `idempotency_key`. The repository tenancy design is one PostgreSQL database per Workspace, so this is not a cross-Workspace collision. It can still collide across two students or two Activities inside the same Workspace. A caller hidden by RLS may not see the conflicting row and cannot replay it.
-
-**Decision required:** choose a namespace:
-- A) `(original_activity_id, idempotency_key)` — same key can be reused on another Activity, but not for a second start command on the same Activity.
-- B) `(student_id, idempotency_key)` — same key cannot be reused for another Activity belonging to that student.
-- C) retain Workspace-global uniqueness and document/enforce globally unique client-generated keys.
-
-**Recommendation:** A, because Series start is an Activity-scoped command and multiple Series per Activity remain allowed with distinct idempotency keys. This is a Product Owner/architecture decision; no SQL has been changed.
+**G15-M01 — CLOSED BY PO DECISION; IMPLEMENTED, CI PENDING.**  
+The Product Owner selected Option A: `(original_activity_id, idempotency_key)`. The schema unique constraint, initial replay lookup and unique-violation recovery lookup are scoped to this exact pair. The sequential regression adds a second Activity for the same student and verifies same-key reuse across Activities while preserving changed-payload rejection on the original Activity. This is Activity-scoped within one Workspace database, not a cross-Workspace global key.
 
 **G15-M02 — Missing deterministic two-session generation race test.**  
 The per-Series `FOR UPDATE` is directionally correct, but sequential tests do not establish its concurrent behavior. Add a fresh-database shell race test: session A generates then holds the transaction; session B calls the same Series/offset and same idempotency key; the driver must observe B blocked on a lock before releasing A; after commit both calls must return the same Review UUID, with one Review and one command row. Add a separate alias-key concurrent case if the first test is stable. A measured negative control must disable/remove the lock in an isolated disposable setup and prove the test detects the defect.
@@ -63,7 +56,7 @@ The current branch does **not** contain G-16 SQL schema, functions, roles/grants
 
 ## 4. Required work and owners
 
-1. **Product Owner:** decide G15-M01 idempotency scope A/B/C. No SQL change until selected.
+1. **Implementation:** G15-M01 Option A selected by the Product Owner and implemented in schema/function/sequential tests; run exact-head PostgreSQL 16 CI before verified closure.
 2. **Implementation:** G15-M02 deterministic two-session tests and measured negative control are implemented and passed in exact-head run #1042.
 3. **Platform Security/Supervisor:** resolve G16 ownership/read-fencing and production trust dependencies before G-16 implementation.
 4. **Product Owner:** resolve G-16 open semantics/configuration decisions before schema implementation.
@@ -71,7 +64,7 @@ The current branch does **not** contain G-16 SQL schema, functions, roles/grants
 
 ## 5. Gate
 
-- G-15: OPEN/BLOCKING because M01 idempotency namespace is undecided; M02 is closed by run #1042.
+- G-15: OPEN/BLOCKING for remaining human actor and policy gates; M01 Option A is implemented pending exact-head CI; M02 is closed by run #1042.
 - G-16: DESIGN ONLY / NOT APPROVED.
 - Phase 2: NOT READY.
 - Phase 3: NOT AUTHORIZED.
@@ -83,4 +76,4 @@ The current branch does **not** contain G-16 SQL schema, functions, roles/grants
 - GitHub Actions run #1042 / `48610738567`: **completed / success**.
 - Log assertions: `G15-RACE-01`, `G15-RACE-02`, `G15-RACE-03`, `G15-RACE-NC-01` all PASS.
 - The full workflow also passed secret-material and unresolved-register consistency checks (REG-01..09).
-- G15-M02 is closed for these tested scenarios. G15-M01 remains open; G-15 and Phase 2 remain blocking.
+- G15-M02 is closed for these tested scenarios. G15-M01 Option A was selected and is implemented pending exact-head CI verification; G-15 and Phase 2 remain blocking.
