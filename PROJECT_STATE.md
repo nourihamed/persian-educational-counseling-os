@@ -1313,3 +1313,8 @@ The earlier Option A interpretation was too broad: the user's Option A accepted 
 ## 2026-12-10 — G-16 independent review
 
 G-16 revision 3 was independently reviewed and is DESIGN ONLY / NOT APPROVED. The review is `docs/phase2/G16_INDEPENDENT_REVIEW_2026-12-10.md`. The design is a sounder specification, but no G-16 SQL/schema, functions, roles/grants, API, migration or executable tests exist; the 299 planned test IDs have not been executed. Ownership-generation currency proof and post-switch Read Fencing (X-06), Platform projection/principal trust (X-03 / PS-1..PS-8), transfer manifest semantics (X-07), PO decisions and legacy lock-order exceptions remain open. No G-16 production read/write path or real student data is authorized. D-014 synthetic-only; Phase 2 NOT READY; Phase 3 NOT AUTHORIZED.
+
+
+## 2026-12-10 — G-17 and Lifecycle independent reviews
+
+Two independent reviews were added on the implementation branch: `docs/phase2/G17_INDEPENDENT_REVIEW_2026-12-10.md` and `docs/phase2/LIFECYCLE_AUTHORIZATION_INDEPENDENT_REVIEW_2026-12-10.md`. G-17 remains blocked: overdue schema reconciliation A/B is not selected; Assignment/Activity transition matrices, actor/worker authority and effective-time rules remain unresolved; no event ledger or runtime command is implemented. Lifecycle privilege containment remains deliberately fail-closed, but caller-supplied actor UUIDs are not bound to `current_principal_membership()`, Archive lacks responsible-counselor authorization, Reactivation authority remains a PO decision, and no real authenticated Runtime/broker command path is proven. Do not grant Runtime EXECUTE. D-014 synthetic-only; Phase 2 NOT READY; Phase 3 NOT AUTHORIZED.
