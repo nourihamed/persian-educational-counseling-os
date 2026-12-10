@@ -104,39 +104,3 @@ Do not approve Phase 2. Do not start Phase 3. Do not enable runtime lifecycle, p
 
 ## Gate Status
 **NOT READY**
-
-
-## 13. Implementation follow-up — 2026-12-04
-
-### Implemented synthetic-only changes
-- **G-15:** Review Series and generation-command schema; immutable series/Review history; per-Series idempotency and row serialization; local-calendar offsets; separate execution/result and nullable mastery fields. Starter authority, execution vocabulary/authority, correction history, offset configuration and midnight/DST remain open. No runtime Review write path.
-- **G-17:** read-only `security_invoker` typed Progress projection over Study Sessions, Test Attempts, Exam Results, completed Reviews and Class Session attendance. Legacy opaque Progress snapshot writes and all Risk Assessment writes fail closed. No formulas, mastery interpretation or Risk Engine. Source actor provenance and complete typed fact inventory remain open.
-- **WS-AUTHZ-RACE-01:** PlanItem guards acquire K1 Student -> K2 Assignment -> K3 Membership -> K4 MembershipRole shared locks before authorization predicates. Concurrent assignment/role/membership revocation and append-first tests are wired.
-- **LE-1/LE-2/LE-3:** archive and synthetic activation lock Student before Enrollment in separate statements; activation wrapper no longer pre-locks Enrollment before the fail-closed entitlement resolver. Lock-order probes cover all three paths.
-
-### CI evidence
-Actions run **#788** is running on implementation commit `8a177253391b418affd48e4bc243f68cf78c853b`. At the latest observed point, the following steps had passed: Control Plane and transfer regression suites, Workspace RLS/tenant isolation, Workspace transaction-barrier races, PlanItem authorization/revocation races, G-15/G-17 domain tests, concurrent activation/credit tests and LE-1/LE-2/LE-3 lock-order probes. The full workflow, secret scan and register check had not yet completed. Do not label the full run green until its final conclusion is successful.
-
-### Remaining blockers
-- **CRITICAL — WS-LIFECYCLE-ACTOR-01:** runtime execution is contained to a NOLOGIN synthetic identity, but authenticated-principal equality and object-level responsible-counselor/approved-manager authorization are not implemented. Do not restore runtime EXECUTE.
-- **HIGH — G-16:** ownership-generation proof, independent Read Fencing, transfer lifecycle/read semantics and X-05/X-06/X-07 remain open; Revision 3 is not approved.
-- **HIGH — WS-ISO-01:** production verifier/key lifecycle remains unapproved and fail-closed.
-- **G-15/G-17:** starter authority/correction policy, full Progress actor provenance, mastery scale and manual-risk policy remain open.
-- **D-014:** synthetic-only. No real student data or production write paths.
-
-**Gate remains Phase 2 NOT READY / Phase 3 NOT AUTHORIZED.** These code changes do not constitute Phase 2 approval or production authorization.
-
-## Final CI reconciliation — 2026-12-04
-
-Full PostgreSQL 16 workflow run **#797** succeeded on implementation commit `787ce67f40154b6a0637705118dab94c57bcce93`. It covered the Control Plane and transfer suites, Workspace RLS/tenant isolation, write-barrier races, WS-PLAN-01, G-15/G-17 domain tests, PlanItem authorization revocation races, LE-1/LE-2/LE-3 lifecycle lock ordering, Student Credit entitlement lifecycle and the credit lock-boundary race.
-
-The only change after that tested commit is test-script cleanup (removing an unused role variable and clarifying that the credit lock probe must use the NOLOGIN synthetic executor). Exact-current-head run **#798** is pending; do not label the current head green until it completes.
-
-**Gate remains Phase 2 NOT READY / Phase 3 NOT AUTHORIZED.** CI success verifies the synthetic test suite, not production readiness.
-
-### Remaining blockers
-- CRITICAL WS-LIFECYCLE-ACTOR-01: principal equality and object-level authorization remain unimplemented; runtime EXECUTE stays revoked.
-- HIGH G-16: ownership-generation proof, independent Read Fencing and transfer lifecycle/read semantics remain open; Revision 3 is not approved.
-- WS-ISO-01 production verifier/key lifecycle remains unapproved and fail-closed.
-- G-15 starter authority, execution vocabulary and correction/history; G-17 complete typed fact inventory, actor provenance, mastery scale and manual-risk policy remain open.
-- D-014 synthetic-only. No real student data or production write paths.
