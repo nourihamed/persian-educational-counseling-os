@@ -1318,3 +1318,8 @@ G-16 revision 3 was independently reviewed and is DESIGN ONLY / NOT APPROVED. Th
 ## 2026-12-10 — G-17 and Lifecycle independent reviews
 
 Two independent reviews were added on the implementation branch: `docs/phase2/G17_INDEPENDENT_REVIEW_2026-12-10.md` and `docs/phase2/LIFECYCLE_AUTHORIZATION_INDEPENDENT_REVIEW_2026-12-10.md`. G-17 remains blocked: overdue schema reconciliation A/B is not selected; Assignment/Activity transition matrices, actor/worker authority and effective-time rules remain unresolved; no event ledger or runtime command is implemented. Lifecycle privilege containment remains deliberately fail-closed, but caller-supplied actor UUIDs are not bound to `current_principal_membership()`, Archive lacks responsible-counselor authorization, Reactivation authority remains a PO decision, and no real authenticated Runtime/broker command path is proven. Do not grant Runtime EXECUTE. D-014 synthetic-only; Phase 2 NOT READY; Phase 3 NOT AUTHORIZED.
+
+
+## 2026-12-10 — Exact-head G-15/G-16 QA follow-up
+
+PR #15 HEAD `574cf33e018f3f96de3617920b9ef9e71dbc27fb` passed GitHub Actions runs #1022 and #1023. This validates the currently wired PostgreSQL 16 suite, including sequential G15-01..15 and G17-01..05 tests; it does not close the missing G-15 two-session generation race. G15-M01 is clarified as a within-Workspace cross-student/Activity idempotency collision (one database per Workspace), not a cross-Workspace collision; the Series-start idempotency namespace requires PO decision. G-16 remains documentation-only: 299 planned acceptance IDs, zero executable G-16 tests, no SQL/runtime implementation. G-15 remains open; G-16 remains not approved; Phase 2 NOT READY; Phase 3 NOT AUTHORIZED; D-014 synthetic-only.
