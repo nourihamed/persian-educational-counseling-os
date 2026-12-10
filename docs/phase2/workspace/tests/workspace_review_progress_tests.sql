@@ -60,14 +60,14 @@ SELECT g15_expect_error('G15-04 same Activity key with changed offsets is refuse
 SELECT generate_review_for_offset(:'series_one'::uuid,1,'g15-review-key-1') AS review_one \gset
 SELECT generate_review_for_offset(:'series_one'::uuid,3,'g15-review-key-3') AS review_three \gset
 SELECT generate_review_for_offset(:'series_one'::uuid,7,'g15-review-key-7') AS review_seven \gset
-SELECT g15_assert('G15-04 same-key Review generation retry returns original Review',
+SELECT g15_assert('G15-05 same-key Review generation retry returns original Review',
   generate_review_for_offset(:'series_one'::uuid,1,'g15-review-key-1')=:'review_one'::uuid);
-SELECT g15_assert('G15-05 a second idempotency key for the same cadence point returns the same Review',
+SELECT g15_assert('G15-06 a second idempotency key for the same cadence point returns the same Review',
   generate_review_for_offset(:'series_one'::uuid,1,'g15-review-key-1-alias')=:'review_one'::uuid);
-SELECT g15_expect_error('G15-06 a Review generation key reused for another offset is refused',
+SELECT g15_expect_error('G15-07 a Review generation key reused for another offset is refused',
   $q$SELECT generate_review_for_offset('d9100000-0000-0000-0000-000000000001',3,'g15-review-key-1')$q$,
   '23505','different payload');
-SELECT g15_expect_error('G15-07 an offset not configured on the Series is refused',
+SELECT g15_expect_error('G15-08 an offset not configured on the Series is refused',
   $q$SELECT generate_review_for_offset('d9100000-0000-0000-0000-000000000001',2,'g15-review-key-2')$q$,
   '23514','not configured');
 
@@ -78,28 +78,28 @@ SET SESSION AUTHORIZATION :"domain_role";
 SELECT start_review_series('d9100000-0000-0000-0000-000000000002',
   'a4400000-0000-0000-0000-000000000001',ARRAY[1,3],'g15-series-key-2') AS series_two \gset
 SELECT generate_review_for_offset(:'series_two'::uuid,1,'g15-review-key-2-1') AS review_two_one \gset
-SELECT g15_assert('G15-08 multiple independent Series may reference the same Activity',
+SELECT g15_assert('G15-09 multiple independent Series may reference the same Activity',
   (SELECT count(*)=2 FROM review_series WHERE original_activity_id='a4400000-0000-0000-0000-000000000001'));
-SELECT g15_assert('G15-09 first Series retains its original timezone after Workspace timezone change',
+SELECT g15_assert('G15-10 first Series retains its original timezone after Workspace timezone change',
   (SELECT timezone_name='Asia/Tehran' FROM review_series WHERE review_series_id=:'series_one'::uuid));
-SELECT g15_assert('G15-10 new Series uses the then-current Workspace timezone',
+SELECT g15_assert('G15-11 new Series uses the then-current Workspace timezone',
   (SELECT timezone_name='UTC' FROM review_series WHERE review_series_id=:'series_two'::uuid));
-SELECT g15_assert('G15-11 calendar-day offsets are anchored to each Series local start date',
+SELECT g15_assert('G15-12 calendar-day offsets are anchored to each Series local start date',
   (SELECT count(*)=3 FROM reviews r JOIN review_series s USING(review_series_id)
     WHERE r.review_series_id=:'series_one'::uuid
       AND r.scheduled_local_date=s.start_local_date+r.cadence_offset_days
       AND r.scheduled_at IS NULL AND r.timezone_name='Asia/Tehran'));
-SELECT g15_assert('G15-12 same Activity may have distinct independent Review identities across Series',
+SELECT g15_assert('G15-13 same Activity may have distinct independent Review identities across Series',
   (:'review_one'::uuid IS DISTINCT FROM :'review_two_one'::uuid));
-SELECT g15_assert('G15-13 duplicate generation created one Review per series offset',
+SELECT g15_assert('G15-14 duplicate generation created one Review per series offset',
   (SELECT count(*)=3 FROM reviews WHERE review_series_id=:'series_one'::uuid)
   AND (SELECT count(*)=4 FROM review_generation_commands WHERE review_series_id=:'series_one'::uuid));
 -- Run immutability-trigger assertions as the database owner; the NOLOGIN writer intentionally lacks UPDATE.
 RESET SESSION AUTHORIZATION;
-SELECT g15_expect_error('G15-14 generated Review history cannot be rewritten while correction semantics are open',
+SELECT g15_expect_error('G15-15 generated Review history cannot be rewritten while correction semantics are open',
   format('UPDATE reviews SET result=''mastered'' WHERE review_id=%L', :'review_one'::uuid),
   '23514','immutable');
-SELECT g15_expect_error('G15-15 Review Series history cannot be edited',
+SELECT g15_expect_error('G15-16 Review Series history cannot be edited',
   $q$UPDATE review_series SET cadence_offsets=ARRAY[1,2,3] WHERE review_series_id='d9100000-0000-0000-0000-000000000001'$q$,
   '23514','append-only');
 UPDATE workspace_profile SET timezone_name='Asia/Tehran' WHERE singleton=true;
