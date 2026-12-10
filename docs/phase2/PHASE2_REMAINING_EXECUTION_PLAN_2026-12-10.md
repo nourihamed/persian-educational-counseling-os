@@ -36,6 +36,23 @@ The branch already contains `workspace_principal_assertion_draft.sql`, with `est
 
 The existing archive test workflow does not load the principal assertion and counselor-scope drafts into the archive test database, nor does the archive test currently establish a signed synthetic principal before invoking the command. The first implementation subtask is therefore to wire a dedicated principal-enabled test database in the correct dependency order, provision a test-only key and signed assertion in test fixtures, establish the principal in the same transaction, and test that the SECURITY DEFINER function observes the verified caller principal via `session_user`. Do not copy the test key into production configuration.
 
+
+### 3.1 Newly identified execution-model blocker — do not patch Lifecycle yet
+
+A deeper grant/context inspection shows that the proposed test wiring above is not currently executable without changing the security model:
+
+- workspace_roles_setup_draft.sql grants establish_principal(text,text) to the Workspace Runtime role, and the principal helper stores session_user in verified_principal_context.
+- current_principal_membership() accepts the context only when its stored session_role equals session_user.
+- Archive and Reactivation EXECUTE is deliberately granted only to the NOLOGIN *_synth_exec role. Runtime, Worker, Exporter, PUBLIC and the function owner are explicitly denied.
+- Therefore, the real Runtime login can establish a principal but cannot invoke the lifecycle command. A superuser/test harness can switch to the synthetic execution role, but that does not prove a real Runtime login can both establish the principal and cross the command boundary. Granting the synthetic role to Runtime violates the role-membership containment check; granting lifecycle EXECUTE to Runtime removes the current containment gate.
+
+This is a Platform Security execution-boundary decision, not a missing SQL test fixture. Do not solve it by granting Runtime lifecycle EXECUTE, making Runtime a member of synth_exec, trusting a caller-supplied actor/GUC, weakening session_user binding, or treating a superuser-only test as proof of the real caller path.
+
+Required Platform Security artifact: define a trusted command-execution pattern preserving (a) a verifiable end-user principal, (b) non-impersonable database execution authority for the SECURITY DEFINER lifecycle command, (c) same-transaction or cryptographically bound principal context, and (d) a privilege test proving no Runtime/Worker/Exporter role can bypass the boundary. State exactly which database role is session_user and current_user at each boundary, how the principal is conveyed/bound, and how the test harness reproduces that path without granting production privileges.
+
+Until that artifact is approved and tested, L1 is BLOCKED at the architecture boundary. Keep the existing synthetic-only containment unchanged. Archive actor equality and responsible-counselor checks remain unimplemented; Reactivation authority remains separately unresolved.
+
+
 ## 4. Work that can proceed without a new Product Owner or Platform Security decision
 
 ### Batch L1 — Lifecycle actor binding and object authorization
@@ -164,3 +181,12 @@ If a test could not be run, report **NOT RUN** with the reason. Do not convert a
 - Workflow run **#811** succeeded on commit `eb9569b53f03aa2dd54257e2de5ab0828c9062df` (one PostgreSQL 16 job, 34 steps, no failed steps).
 - These runs validate the workflow's existing synthetic suites on their respective exact commits. They do **not** close the missing Lifecycle principal binding or authorization policy, nor the G-17 Assignment/Activity event-history gap, nor G-16 ownership/read-fencing decisions.
 - Any later commit requires its own exact-head workflow result before it can be called CI-verified.
+
+
+## 10. Supervisor execution note — 2026-12-10 (post-reinspection)
+
+- PR #15 head at start of this reinspection: a92a7d9792db2cf7417d9269211dcc7ed7e1afd7.
+- Restored SUPERVISOR_REVIEW.md and docs/phase2/SUPERVISOR_REVIEW_2026-12-03.md byte-for-byte to the PR base branch versions.
+- Reinspection found the Lifecycle test-wiring proposal in §3 was incomplete: principal establishment is granted to Runtime, while Lifecycle command EXECUTE is confined to the synthetic NOLOGIN role. Section 3.1 records the blocker and supersedes the earlier instruction to simply wire a principal-enabled test database.
+- No Lifecycle SQL or grant was changed. Actor binding, responsible-counselor authorization, and Reactivation policy are not fixed.
+- The next safe work item is G-17 source-event design/implementation, but only where authoritative actor and event semantics are fully defined. Unknown actor/time must remain NULL; unresolved semantics must not be fabricated.
