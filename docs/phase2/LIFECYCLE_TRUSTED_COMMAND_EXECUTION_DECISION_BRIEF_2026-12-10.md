@@ -110,3 +110,31 @@ Platform Security must provide a versioned design that answers:
 This brief does not decide the Product Owner's lifecycle actor matrix, Reactivation authority, manager privileges, reason-code vocabulary, or whether a particular counselor may perform each operation. It does not implement any grants or runtime/API behavior. It does not close WS-ISO-01 production verification or PS-1..PS-8.
 
 **Until an approved Platform Security design and independent test evidence exist:** retain the current containment unchanged; L1 BLOCKED; no production lifecycle command path; D-014 synthetic-only.
+
+
+## 9. Extension to G-17 Assignment/Activity commands — 2026-12-11
+
+This Platform Security decision is now a **shared trusted-command boundary** for two Phase 2 command families:
+
+1. Workspace Lifecycle Archive/Reactivation (subject to its separate unresolved Product Owner actor/authority rules).
+2. G-17 Assignment/Activity state commands, whose exact MVP transition and actor matrix has now been approved by the Product Owner in `G17_PRODUCT_OWNER_TRANSITION_MATRIX_DECISION_2026-12-11.md`.
+
+The extension does not broaden the business permissions of the executor. The executor is infrastructure, not an end-user actor. For G-17:
+
+- The only permitted transitions are the exact approved edges; unlisted edges must be rejected at the database command boundary.
+- A student assertion must bind to that student's authenticated principal and the target student's own Assignment/Activity scope.
+- A counselor assertion must bind to the authenticated counselor and the current responsible-counselor relationship for the target student at command time.
+- Parent/guardian and Worker/system have no state-changing authority in MVP. No scheduler may turn due-time passage into a lifecycle write.
+- The signed command intent should bind at minimum: issuer, subject/membership, Workspace audience, command kind, source entity kind and ID, student ID, expected prior state/version, canonical request digest, idempotency key, issued/expiry time, nonce, and ownership generation where that concept applies. Exact claim encoding and canonicalization are for Platform Security to specify and test.
+- The database must independently verify source-to-student/Workspace integrity, current actor scope, allowed transition edge, expected prior state, idempotency and atomic append-only event + current-state projection. Authentication is not a substitute for object authorization.
+- Effective event time and database recorded time remain distinct. This trust decision does not decide overdue as_of, due-time boundary, timezone/DST, correction/reversal authority, or historical backfill.
+
+**Required additional G-17 tests under the selected real command boundary:** valid student self-transition; valid responsible-counselor review/return/cancel; another student's target; non-responsible counselor; forged actor/Workspace/source/student/transition; unlisted transition; stale expected state; changed-payload idempotency replay; nonce replay; expired assertion; membership/assignment revocation race; concurrent duplicate transition; append-only UPDATE/DELETE denial; atomic rollback of source projection and event; Runtime/Worker/Exporter/PUBLIC privilege denial. Run using actual intended login roles, not superuser role switching.
+
+**Decision ownership remains separated:** Platform Security chooses and specifies the technical trust pattern. The Product Owner's approved G-17 matrix defines business actor/transition policy. The still-open correction/reversal and overdue read-model semantics remain separate policy gates. This extension does not authorize implementation, grant changes, production keys, API writes, Worker writes, migrations or real data.
+
+## 10. Consolidated recommendation and current gate
+
+Use one reviewed trusted-command architecture rather than inventing separate identity bridges for Lifecycle and G-17. Option B (dedicated trusted command broker/executor login) remains the preferred candidate for Platform Security evaluation; if it cannot meet the requirements, retain Option C (commands unavailable) rather than silently granting broad Runtime/Worker EXECUTE. Platform Security may choose another design only with equivalent or stronger evidence against every property in §3.
+
+Until Platform Security issues a versioned, threat-reviewed design and it passes exact-role PostgreSQL tests, both L1 lifecycle commands and G-17 Assignment/Activity commands remain unavailable. Existing synthetic-only containment remains unchanged. G-17 OPEN/BLOCKING; Phase 2 NOT READY; Phase 3 NOT AUTHORIZED; D-014 synthetic-only.
