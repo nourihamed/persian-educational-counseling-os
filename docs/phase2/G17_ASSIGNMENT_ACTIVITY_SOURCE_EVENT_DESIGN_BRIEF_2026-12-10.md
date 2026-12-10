@@ -135,3 +135,14 @@ The Product Owner decision in §9 makes `overdue` a derived indication, while th
 - **Option B:** retain `overdue` only as a deprecated legacy value, prohibit new writes to it, and expose a separate derived read-model indication.
 
 **Status:** proposal only; Product Owner decision required before changing the schema or indexes. No migration or event SQL is authorized. The due-time boundary, timezone/DST, eligible states, due-date edits, deferrals/pauses/cancellations, report reference time, and API representation remain independently unresolved.
+
+
+## 11. Product Owner Option A and exact-head schema QA — 2026-12-11
+
+The Product Owner selected Option A for overdue schema reconciliation. This supersedes the earlier proposal-only wording in §10 and the older schema inventory in §1: the canonical draft schema no longer permits `overdue` in persisted Assignment/Activity states. The Activity due-date partial index covers only persisted `planned` and `in_progress` states.
+
+The change was verified on exact commit `f5e6e4937c97b2a51f8cabc6ceb83d101d0b1778` by PostgreSQL 16 Actions run #1082 (`48629267389`). The job log records PASS for G17-OVERDUE-01..03 and the Activity source integrity suite completion. The independent Supervisor re-review closes G17-H01 for draft-schema scope only.
+
+**Still not approved or implemented:** overdue calculation semantics and API representation; transition matrices; actor permissions; trusted worker/system authority; immutable Assignment/Activity event ledger and commands; source actor provenance. Passing CI does not authorize any of these.
+
+The current state contract remains DRAFT / NOT APPROVED. No production migration, runtime/API write path, automatic overdue Worker, or production trust key is authorized. D-014 synthetic-only; G-17 remains OPEN/BLOCKING; Phase 2 NOT READY; Phase 3 NOT AUTHORIZED.
