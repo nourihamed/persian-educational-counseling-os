@@ -1,7 +1,7 @@
 # Unresolved-item register — Phase 2
 
 **Date:** 2026-11-18
-**Updated:** 2026-12-03 — Supervisor added WS-LIFECYCLE-ACTOR-01 and WS-PROGRESS-RISK-01, recorded G-15/G-17 Product Owner decisions, G-15 Phase 2 scope, the Phase 3 migration gate and WS-AUTHZ-RACE-01 containment.
+**Updated:** 2026-12-10 — G-17 event/overdue decisions recorded; WS-PLAN-01 exhaustive 98-tuple transition matrix, catalog equality, status race and authorization-revocation race suites pass exact-head PostgreSQL 16 CI run #912; independent Supervisor review passed for the synthetic DB guard. Production trust boundary remains open.
 **Written by:** the implementation agent. This is **not** a Supervisor review and **not** a Product Owner decision.
 **Machine-readable twin:** `docs/phase2/unresolved_items.json` (same items, same fields; the JSON is authoritative for tooling, this file for reading).
 
@@ -48,16 +48,16 @@ One item below is marked **FACTUALLY CORRECTED** rather than open or resolved: a
 | TRANSFER-EXC-AUTH | Who may authorize an approval-conflict exception | OPEN | HIGH | Yes, exception impossible to enable | Product Owner |
 | PR-8-11-DISPOSITION | Disposition of PR #8–#11 | OPEN | Process only | Yes, no PR touched | Product Owner on Supervisor advice |
 | BRANCH-SYNC | PR #12 branch is behind main by 2 commits, zero net content | OPEN | None technical; reporting integrity | Yes | Product Owner |
-| WS-REV-01 | Review records lack approved fields and duplicate-generation prevention | OPEN | Data integrity | Yes | Supervisor (scope) |
+| WS-REV-01 | Review Series/Review schema and idempotent generation implemented synthetic-only; starter/status/correction policies remain open | OPEN | Data integrity; no production write authority | Yes, synthetic-only | Supervisor / Product Owner |
 | WS-MIG-01 | No migration framework; drafts plus a CI load order | OPEN | Schema drift risk | Yes | Supervisor (phase) |
 | OPS-HOLD-AUTH | Who may place and who may release a legal hold | OPEN | HIGH at pilot; zero today | Yes, nobody can write the table | Product Owner + legal |
 | OPS-DISP-AUTH | Who authorizes and who executes an irreversible disposition | OPEN | HIGH at pilot; zero today | Yes, the gate is uncallable | Product Owner + operations |
 | OPS-RETENTION-SCOPE | Disposition completeness beyond the primary row | OPEN | HIGH at pilot, as incompleteness | Yes, completeness not claimed | Product Owner + operations (after OQ-D) |
 | OPS-NOTIF-DELIVERY | Delivery-time re-check of notification authority and generation | OPEN | HIGH once delivery exists | Yes, insert-time rule only | Product Owner + Platform Security |
 | REPO-HIST-CONTACTS | Contact-shaped test fixtures remain in Git history | OPEN | LOW; not credentials | Yes, each excepted by hash | Product Owner |
-| WS-AUTHZ-RACE-01 | Unlocked authorization evaluation in the plan-item guards (G-16 observation OBS-2) | OPEN | Revoked authority can be used if the plan writer is ever enabled | Yes, only while plan writes stay NOLOGIN synthetic-only | Supervisor |
-| WS-LIFECYCLE-ACTOR-01 | Runtime lifecycle SECURITY DEFINER commands trust caller-supplied actor membership IDs | OPEN | CRITICAL: original actor impersonation and cross-counselor lifecycle mutation; containment implemented but unverified | Only unrelated synthetic-only work; no operational runtime use | Supervisor / Platform Security / PO |
-| WS-PROGRESS-RISK-01 | G-17 typed Progress base facts and Risk write boundary | PARTIALLY_DECIDED | HIGH: typed Progress model incomplete; risk/mastery policy must fail closed | Typed Progress facts only; no risk writes or mastery formulas | Implementation agent / Product Owner / Supervisor |
+| WS-AUTHZ-RACE-01 | K1 Student -> K2 Assignment -> K3 Membership -> K4 Role locks implemented with revocation races | OPEN | Production plan writes remain blocked; exact-head CI pending | Yes, only while plan writes stay NOLOGIN synthetic-only | Supervisor |
+| WS-LIFECYCLE-ACTOR-01 | Lifecycle actor binding incomplete; runtime EXECUTE contained; LE-1/LE-2 locks pass and LE-3 exact-head test pending | OPEN | CRITICAL: verified-principal/object-scope authorization still absent | Only NOLOGIN synthetic execution; no operational runtime use | Supervisor / Platform Security / PO |
+| WS-PROGRESS-RISK-01 | Typed read-only Progress projection implemented; source actor/provenance and policy gaps remain | PARTIALLY_DECIDED | HIGH: complete typed fact set, actor provenance and G-17 event/time policy incomplete; Risk writes fail closed | Synthetic read-only projection only; no Risk writes or mastery formulas | Implementation agent / Product Owner / Supervisor |
 
 ---
 
@@ -576,6 +576,23 @@ Registered at the Supervisor's direction (G-16 revision 3, observation OBS-2). I
 
 **Gate.** G-17 implementation remains OPEN/BLOCKING. The boundary decision is resolved; schema work and tests are not. No Phase 3 or production data authorization is implied. D-014 synthetic-only remains mandatory.
 
+
+## 5d. Implementation follow-up — 2026-12-04
+
+### G-15 — Review Series/Review synthetic implementation
+The branch now contains `review_series`, `review_generation_commands`, Review linkage and cadence-offset/local-date/timezone fields, separate result/method/mastery fields, idempotent start/generation functions, per-Series serialization and immutable history. Only the NOLOGIN synthetic domain writer can execute the functions. G15-01..15 passed CI run #797 before that run failed later at LE-3. Starter authority, execution-status vocabulary/authority, correction/reschedule/result history, offset configuration and midnight/DST details remain open.
+
+### G-17 — Progress/Risk synthetic implementation
+A read-only `security_invoker` typed `progress_base_facts` projection now covers Study Sessions, Test Attempts, Exam Results, completed Reviews and Class Session attendance. It retains source references and effective/recorded timestamps, applies source-table RLS, and does not infer an actor from Activity authorship. Legacy `progress_snapshots.metrics` writes and all `risk_assessments` writes fail closed. G17-01..05 passed CI run #778 before the later LE-3 failure. Full fact inventory, source actor provenance, mastery scale and manual-risk permission remain open.
+
+### WS-AUTHZ-RACE-01 — PlanItem authorization locking
+Both PlanItem guards now acquire K1 Student -> K2 Assignment -> K3 Membership -> K4 MembershipRole shared locks before authorization predicates. The role setup grants only the required lock privileges to the NOLOGIN synthetic writer. Assignment-revocation, role-revocation, membership-suspension and append-first races passed CI run #778. Runtime remains read-only.
+
+### LE-1/LE-2/LE-3 — Lifecycle lock order
+Archive and synthetic activation now read immutable enrollment.student_id without a lock, then lock Student before Enrollment in separate statements. The production activation wrapper no longer pre-locks Enrollment before the fail-closed entitlement resolver. LE-1 and LE-2 passed CI run #778. The LE-3 holder test had a dollar-quote syntax defect; corrected in commit `e07517bfa27d2c17416ffff75e4bd3c80cdb22b3`. Exact-head CI is pending.
+
+**Evidence boundary:** CI run #778 failed only at the LE-3 test-harness SQL syntax, after the above G-15/G-17/PlanItem/LE-1/LE-2 suites passed. Run #797 is the full successful PostgreSQL 16 verification run. Do not treat any of these results as Phase 2 approval or production authorization.
+
 ## 6. Classification of every item (Supervisor reconciliation 2026-12-03)
 
 Requested by the Supervisor: for every item, its kind, whether code can resolve it, and what closes it. The
@@ -583,7 +600,7 @@ recommended gate impact is the implementation agent's **recommendation** for ite
 `BLOCKING` items keep the Phase 2 gate closed; `NON_BLOCKING_FAIL_CLOSED` items are held by a database
 behaviour that refuses rather than guesses; `LATER_PHASE` items belong to a phase that has not started;
 `NON_BLOCKING_TECHNICAL_DEBT` items are Supervisor-defined hardening that does not block the gate.
-**Not every item is a decision only.** `code_can_resolve` is `partly` or `yes` for 20 of the 37: after the
+**Not every item is a decision only.** `code_can_resolve` is `partly` or `yes` for 21 of the 38: after the
 named decision, the remaining work is ordinary implementation with tests.
 
 | ID | Kind | Code can resolve | Recommended gate impact | Closure evidence |
@@ -615,16 +632,17 @@ named decision, the remaining work is ordinary implementation with tests.
 | TRANSFER-EXC-AUTH | PRODUCT_OWNER_DECISION | no | NON_BLOCKING_FAIL_CLOSED | A decided authority, then tests that only it can authorize and that every exception is audited. |
 | PR-8-11-DISPOSITION | PRODUCT_OWNER_DECISION | no | BLOCKING | A Product Owner instruction per PR (merge, close as superseded, or rebase) and its execution by the Product Owner. |
 | BRANCH-SYNC | PRODUCT_OWNER_DECISION | partly | NON_BLOCKING_FAIL_CLOSED | An authorized merge (or the PR #8-#11 disposition moving main) and a re-verification that the branch contains main. |
-| WS-REV-01 | IMPLEMENTATION_DEFECT | yes | BLOCKING | Phase 2 Review Series/Review schema with approved G-15 fields and unique series/source/scheduled-point identity; duplicate-generation concurrency and idempotency tests; no unapproved formulas. |
+| WS-REV-01 | IMPLEMENTATION_DEFECT | yes | BLOCKING | Synthetic-only Review Series/Review schema, idempotent generation, local-calendar offsets and immutable history; exact-head CI and PO decisions for starter authority, execution vocabulary, correction/history and offset policy. |
 | WS-MIG-01 | IMPLEMENTATION_DEFECT | yes | LATER_PHASE | Alembic is the first mandatory Phase 3 entry task; before runtime work, prove clean upgrade, catalog diff, latest-revision rollback and migration lock/rewrite safety. |
 | OPS-HOLD-AUTH | PRODUCT_OWNER_DECISION | no | NON_BLOCKING_FAIL_CLOSED | A decided authority, a grant to exactly that role, and tests that every other role is refused. |
 | OPS-DISP-AUTH | PRODUCT_OWNER_DECISION, LATER_OPERATIONAL_DEPENDENCY | no | NON_BLOCKING_FAIL_CLOSED | A decided authority matrix with requester != approver, an executor identity, and tests that self-approval is refused. |
 | OPS-RETENTION-SCOPE | LATER_OPERATIONAL_DEPENDENCY | partly | LATER_PHASE | An implemented suppression ledger, a restore drill that re-applies suppression, and a verification report per disposition. |
 | OPS-NOTIF-DELIVERY | LATER_OPERATIONAL_DEPENDENCY | yes | LATER_PHASE | A notification worker that re-checks authority and ownership generation in the delivery transaction, with tests for revocation and transfer between queueing and delivery. |
 | REPO-HIST-CONTACTS | PRODUCT_OWNER_DECISION | no | NON_BLOCKING_FAIL_CLOSED | A recorded Product Owner decision; if B, a post-rewrite scan with zero history exceptions. |
-| WS-AUTHZ-RACE-01 | IMPLEMENTATION_DEFECT, SUPERVISOR_FINDING | yes | NON_BLOCKING_FAIL_CLOSED | Keep the NOLOGIN synthetic writer only; before production writes, both guards lock authority rows before evaluating, with characterization/race/negative-control and lock-order tests. |
-| WS-LIFECYCLE-ACTOR-01 | IMPLEMENTATION_DEFECT, SUPERVISOR_FINDING | yes | BLOCKING | Exact-head CI verifies NOLOGIN-synthetic-only EXECUTE containment; verified principal equals actor; object-level responsible-counselor/approved-manager authorization; revocation-safe locks; spoofing and cross-counselor negative tests; audit actor bound to principal. |
-| WS-PROGRESS-RISK-01 | IMPLEMENTATION_DEFECT, PRODUCT_OWNER_DECISION | partly | BLOCKING | Typed Progress facts/provenance/ownership/audit and negative tests; no authoritative opaque metrics JSONB; risk writes fail-closed; mastery scale and manual-risk policy explicitly decided or left disabled. |
+| WS-AUTHZ-RACE-01 | IMPLEMENTATION_DEFECT, SUPERVISOR_FINDING | yes | NON_BLOCKING_FAIL_CLOSED | K1-K4 shared-lock helper is implemented and revocation/append-first races passed CI run #778; exact-head CI remains pending; keep the NOLOGIN synthetic writer only. |
+| WS-LIFECYCLE-ACTOR-01 | IMPLEMENTATION_DEFECT, SUPERVISOR_FINDING | yes | BLOCKING | Exact-head CI verifies NOLOGIN-synthetic-only EXECUTE containment and LE-1/LE-2/LE-3 locks; full verified-principal equality, responsible-counselor/approved-manager scope, revocation-safe authorization and audit actor binding remain mandatory before runtime access. |
+| G-16 | IMPLEMENTATION_DEFECT, SUPERVISOR_FINDING, PRODUCT_OWNER_DECISION | partly | BLOCKING | Approved ownership-generation proof and post-switch read fencing; production principal/projection trust channel; PO decisions; lock-order resolution; executable PostgreSQL 16 acceptance suite and independent SQL/RLS/grants review. |
+| WS-PROGRESS-RISK-01 | IMPLEMENTATION_DEFECT, PRODUCT_OWNER_DECISION | partly | BLOCKING | Typed read-only source projection with RLS and timestamp provenance; no formulas/mastery/Risk Engine; legacy metrics and Risk writes fail-closed; PO has approved immutable append-only Assignment/Activity event history (corrections append new events), but transition graph, actor/system authority, overdue effective-time policy, actor attribution and full typed fact inventory remain open. |
 
 ## What this register deliberately does not do
 
@@ -632,3 +650,68 @@ named decision, the remaining work is ordinary implementation with tests.
 - It does not convert a recommendation into an implementation. Where the code had to behave somehow in the absence of a decision, it refuses — and the refusal names the open question.
 - It does not claim production readiness for anything held fail-closed or restricted to synthetic data under D-014.
 - It does not treat a CONDITIONAL PASS, a green CI run, or this document as approval of Phase 2.
+
+
+## 5e. G-17 Product Owner decision — overdue is derived (2026-12-10)
+
+The Product Owner approved the derived-status model: `overdue` is not a stored Assignment/Activity state-transition event; passing the due time alone must not create an event or mutate the source state. The read/report layer may derive the indication from due-time data and an explicit reference time.
+
+The current schema still enumerates `overdue` as a state. This discrepancy requires explicit schema/domain reconciliation and historical-data policy. Comparison boundary, timezone/DST, eligible states, due-date changes, deferrals/pauses/cancellations and report reference-time authority remain open. G17-1 remains BLOCKED.
+
+## 5f. WS-PLAN-01 Product Owner transition-graph decision and implementation update — 2026-12-10
+
+The Product Owner approved Option A on 2026-11-22: **all and only the 21 actor/from/to tuples** in `PO_DECISION_WS_PLAN_01_TRANSITIONS_2026-11-22.md` and `WS_PLAN_01_TRANSITION_GRAPH_PROPOSAL.md` are permitted. Every other tuple remains denied. The actor label `membership` in the database rule catalog represents the approved responsible-counselor actor category. This decision supersedes older statements in this register that the exact transition graph remained undecided.
+
+The implementation branch now seeds the exact 21 tuples in `workspace_plan_items_draft.sql`. `workspace_plan_items_tests.sql` includes a symmetric-difference assertion (`PLN-H4-05`) proving the base catalog has exactly those tuples and no extras. The prior negative test that incorrectly rejected the approved counselor `partially_completed -> deferred` edge was corrected; a student `deferred -> skipped` attempt remains a negative case, while student `deferred -> completed` is now exercised as an approved edge.
+
+**Not yet closed:** exhaustive positive guard-path tests for every one of the 21 tuples and negative tests for all other actor/from/to combinations; exact-head PostgreSQL 16 CI after these changes; independent Supervisor review of the schema, grants, guard and tests. The PlanItem/status writer remains NOLOGIN synthetic-only; this does not authorize runtime writes, merge, Phase 2 exit or Phase 3. WS-PLAN-01 remains OPEN/BLOCKING pending the remaining evidence.
+
+## 5g. WS-PLAN-01 exact transition graph implementation and CI reconciliation — 2026-12-10
+
+The Product Owner approved exactly 21 actor/from/to tuples on 2026-11-22. The implementation branch now seeds those exact tuples in `workspace_plan_items_draft.sql`; `PLN-H4-05` compares the complete catalog against the canonical decision and passes only when no tuple is missing or extra. The actor key `membership` represents the responsible counselor.
+
+The representative guard tests now correctly accept counselor `partially_completed -> deferred` and student `deferred -> completed`, while refusing student `deferred -> skipped` under the earlier A2 actor restriction. Both `workspace_plan_item_status_race.sh` and `workspace_plan_authority_race.sh` now consume the base approved graph rather than inserting duplicate fixture rows.
+
+**CI evidence:** GitHub Actions run **#884** (`48535282748`) succeeded on exact commit `e1919a6a53e776338a260d792398eb0ca4bd5c5e`: one PostgreSQL 16 job, 34/34 returned steps successful. The WS-PLAN-01 step and both PlanItem race scripts passed. Runs #879 and #881 exposed test-only defects (incorrect expected error text; duplicate fixture inserts); both were corrected before #884.
+
+**Still OPEN/BLOCKING:** exhaustive positive guard-path tests for every approved edge, exhaustive negative guard-path tests for every denied actor/from/to tuple, and independent Supervisor review of the schema, trigger, grants and tests. The PlanItem/status writer remains NOLOGIN synthetic-only. No runtime write path, merge, Phase 2 approval or Phase 3 authorization is implied.
+
+## 5h. WS-PLAN-01 exhaustive transition verification and independent synthetic-boundary review — 2026-12-10
+
+This section supersedes the earlier partial-coverage status in §5g. The Product Owner's exact 21-tuple graph remains the sole approved policy. The base `plan_item_transition_rules` catalog contains exactly those 21 tuples; runtime/application and synthetic writer identities cannot mutate the catalog.
+
+`workspace_plan_items_tests.sql` now executes the full 2 actor × 7 from-status × 7 to-status matrix: **98 cases total**, with all **21 approved** edges accepted and all **77 non-approved** tuples refused. The suite creates 84 separate approved setup transitions to put items into each tested non-`planned` source state, and uses an isolated PlanVersion so the matrix does not alter existing rendering fixtures. The matrix count assertion and final PlanItem suite completion marker both passed.
+
+**Exact CI:** GitHub Actions run **#912** (`48578751078`) passed on commit `377656fdc949fce20834a49aa9450da1048af4bf`: PostgreSQL 16, one job, 34/34 returned steps successful. WS-PLAN-01 step 16 passed. The same run passed WS-PLN-RACE-01..03 and WS-AUTHZ-RACE assignment, role and membership revocation races.
+
+**Independent Supervisor review:** PASS for the synthetic DB transition catalog, trigger ordering, actor/principal binding, K1..K4 authority locks, responsible-counselor check, published-version/terminal/stale-state guards, append-only event history, role grants and exhaustive tests.
+
+**Review artifact:** `docs/phase2/SUPERVISOR_REVIEW_2026-12-10_WS_PLAN_01.md`.
+
+**Still OPEN/BLOCKING for production/overall WS-PLAN-01:** Platform Security / Operations must define and verify production caller binding and provisioning/control of privileged NOLOGIN identities. Product Owner authority for student edits to generated PlanItems is also unresolved. Runtime writes remain disabled; no merge, Phase 2 approval or Phase 3 authorization is implied. D-014 synthetic-only remains mandatory.
+
+## 5i. G-17 overdue schema reconciliation options prepared — awaiting Product Owner decision (2026-12-10)
+
+The approved derived-overdue decision conflicts with the current stored `overdue` values in `assignments.state` and `activities.state`. The Supervisor recorded the verified columns/indexes and compared two options in `docs/phase2/G17_OVERDUE_SCHEMA_RECONCILIATION_OPTIONS_2026-12-10.md`:
+
+- **A (recommended):** remove `overdue` from persisted lifecycle state vocabularies; derive the read-model indication using an explicit `as_of`; rebuild disposable synthetic databases or quarantine retained legacy values without inferring prior state.
+- **B:** retain `overdue` only as a legacy value, prohibit new writes, and add a separate derived read-model indication.
+
+**No option is selected.** Product Owner decision is required before SQL or index changes. Due-time boundary, timezone/DST, eligible states, due-date changes, deferrals/pauses/cancellations, report reference time and API representation remain separate open questions. G17-1 remains BLOCKED; no event SQL or Worker mutation is authorized.
+
+## 2026-12-10 — G-15 independent review follow-up
+
+The independent static review is recorded in `G15_INDEPENDENT_REVIEW_2026-12-10.md`. The synthetic schema slice is structurally supported, but G-15 remains OPEN/BLOCKING. New findings: **G15-M01 (MEDIUM)** — `review_series.idempotency_key` is globally unique and the start lookup is unscoped; decide the tenant/resource namespace and align uniqueness + replay lookup. **G15-M02 (MEDIUM)** — no two-session race test currently proves concurrent generation/replay for one Series cadence point. Add same-key/same-payload, different-key/same-point, changed-payload rejection and final row-count assertions. These findings do not authorize any application Review write path. Exact-head CI for the latest branch commits remains pending; D-014 synthetic-only.
+
+## 5j. G-16 DailyRoutine Counters — independent review (2026-12-10)
+
+Independent review is recorded in `G16_INDEPENDENT_REVIEW_2026-12-10.md`. G-16 revision 3 is a coherent design proposal, not implementation. The design and acceptance plan explicitly state that no G-16 SQL, migration, roles/grants, API or tests have been implemented/executed; the 299 acceptance IDs are planned only. Findings:
+
+- **G16-H01 (HIGH):** ownership-generation currency proof and post-switch Read Fencing are not established in Workspace drafts. X-06 and X-07 remain open; Control Plane freeze-before-switch is a contract premise, not evidence in this Workspace review.
+- **G16-H02 (HIGH):** production principal verification and the signed/versioned Platform projection channel (X-03 / PS-1..PS-8) do not exist; event commands must fail closed.
+- **G16-H03 (HIGH):** no implementation or G-16 execution evidence exists; 299 test IDs are not executed tests.
+- **G16-M01 (MEDIUM):** PO semantics remain open for X-01, U-01..U-10, X-02, X-04 and X-05; design recommendations are not decisions.
+- **G16-M02 (MEDIUM):** LE-1/LE-2 lock order remains unproven absent accepted retry semantics/measurement; LE-3 must be remediated before its resolver can return.
+- **G16-M03 (MEDIUM):** project-wide status records need exact current-state reconciliation.
+
+G-16 is DESIGN ONLY / NOT APPROVED. No SQL, migration, runtime grant, production key, read/write path or real student data is authorized. D-014 synthetic-only. Phase 2 NOT READY; Phase 3 NOT AUTHORIZED.

@@ -1,3 +1,54 @@
+# CURRENT PROJECT STATE — PHASE 2 (current snapshot 2026-12-10)
+
+## Current authoritative snapshot — 2026-12-10 (reconciled after G-17 review)
+
+This section supersedes any conflicting historical snapshot below. It is intentionally limited to evidence rechecked on GitHub on this date.
+
+| Item | Verified state |
+|---|---|
+| PR #15 | Open / Draft / Unmerged |
+| PR #15 branch | `implementation/phase2-supervisor-remediation-2026-12-04` |
+| PR #15 base | `supervisor/phase2-independent-review-2026-12-03` |
+| PR #15 base SHA at review | `421b4f04e6a3478d735af094d13f21ba322384d1` |
+| PR #15 head before this snapshot update | `336260f567db409d9b689f236d16299286737568` |
+| PR #15 head at state snapshot creation | `eb9569b53f03aa2dd54257e2de5ab0828c9062df` |
+| PR #15 head after Lifecycle reinspection | `8da7757e702d3789e8019fef4c7b72d358f3a632` |
+| PR #15 head after G-17 design brief and plan reconciliation | `79560079f8891eb696b99d62990bd747abf85b3f` |
+| CI run #823 | Success on `8da7757e702d3789e8019fef4c7b72d358f3a632`; one PostgreSQL job, 34/34 steps, no failed steps. This does not cover later documentation-only commits or prove G-17 event implementation. |
+| Supervisor review files | `SUPERVISOR_REVIEW.md` and `docs/phase2/SUPERVISOR_REVIEW_2026-12-03.md` restored to the PR base versions on this branch |
+| New execution-plan document | `docs/phase2/PHASE2_REMAINING_EXECUTION_PLAN_2026-12-10.md`, present and read back from GitHub |
+| CI run #807 | Success on `336260f567db409d9b689f236d16299286737568`; PostgreSQL 16, 34 steps, no failed steps |
+| CI run #811 | Success on `eb9569b53f03aa2dd54257e2de5ab0828c9062df`; PostgreSQL 16, 34 steps, no failed steps |
+| Refined execution plan | `docs/phase2/PHASE2_REMAINING_EXECUTION_PLAN_2026-12-10.md`; Lifecycle is blocked at principal/execution boundary; G-17 Assignment/Activity event implementation is blocked pending transition/actor/effective-time policy |
+| Previous CI #804 | Applies only to `74eefb725701d6f69d1a353365012af5dd9e73fd`; it does not verify later commits |
+| Latest implementation CI run #851 | Success on exact tested implementation SHA `adf788457d8bb0350dc1d1ba696647a8acead53f`; one PostgreSQL 16 job, all returned job steps successful. Synthetic suite evidence only. |
+| Exact-head CI scope | Includes typed Review/Progress tests, PlanItem authority races, lifecycle containment/lock-order tests and repository checks; does not close G-17 event policy, Lifecycle principal binding, G-16 ownership/read-fencing or production trust boundaries. |
+| Latest PlanItem graph CI run #884 | Success on exact tested SHA `e1919a6a53e776338a260d792398eb0ca4bd5c5e`; one PostgreSQL 16 job, 34/34 returned steps successful, including WS-PLAN-01 and both PlanItem race scripts. Synthetic-only. |
+| Post-validation PR updates | Subsequent commits after code SHA `377656fdc949fce20834a49aa9450da1048af4bf` update documentation only; no code or test files changed after run #912. PR #15 remains Draft / unmerged. |
+| Latest WS-PLAN-01 code-validation CI run #912 | Success on exact code SHA `377656fdc949fce20834a49aa9450da1048af4bf`; PostgreSQL 16, one job, 34/34 steps successful. The subsequent PR head change is documentation-only. |
+| WS-PLAN-01 implementation state | Exact 21 PO-approved tuples seeded; 98/98 actor/from/to cases pass (21 accepted, 77 refused; 84 setup transitions); WS-PLN-RACE-01..03 and WS-AUTHZ-RACE assignment/role/membership revocation races pass. Independent Supervisor review passed for the synthetic DB guard. Production caller binding / privileged identity operations and student edit authority remain open; runtime remains NOLOGIN synthetic-only. |
+| Latest independent PlanItem review | `docs/phase2/SUPERVISOR_REVIEW_2026-12-10_WS_PLAN_01.md`; PASS for synthetic DB guard only; Phase 2 gate remains NOT READY. |
+
+**Gate:** Phase 2 **NOT READY**. Phase 3 **NOT AUTHORIZED**. D-014 synthetic-only remains mandatory.
+
+### Current review findings requiring implementation/evidence
+
+1. **Lifecycle actor binding:** The branch already has `establish_principal()`, `current_principal_membership()`, and `counselor_is_responsible_for()` in its principal assertion draft. Archive and Reactivation do not yet consume the verified principal; Archive checks only active membership and does not enforce responsible-counselor scope. Reactivation requires an explicit approved authority rule because the archived assignment is ended; do not infer manager or delegated authority.
+2. **Lifecycle execution-boundary blocker:** principal establishment is granted to Runtime, but Archive/Reactivation EXECUTE is restricted to the NOLOGIN synthetic identity. The current design does not demonstrate a real caller path that both preserves session_user-bound principal identity and invokes the command without granting Runtime EXECUTE or membership in synth_exec. Platform Security must define and test the trusted command-execution pattern before Lifecycle SQL/grants are changed. Keep current containment intact. See §3.1 of PHASE2_REMAINING_EXECUTION_PLAN_2026-12-10.md.
+3. **G-17 raw facts:** `progress_base_facts` currently contains five source families (Study Session, Test Attempt, Exam Result, completed Review, Class Session Attendance). Its source actor is NULL in all five branches. Assignment/Activity completion event history is not yet represented. `ACTIVITY_CLASS_DOMAIN_CONTRACT.md` remains DRAFT / NOT APPROVED; state values exist but transition edges, actor/system authority, and automatic-overdue effective-time semantics are not approved. Design brief: `docs/phase2/G17_ASSIGNMENT_ACTIVITY_SOURCE_EVENT_DESIGN_BRIEF_2026-12-10.md`. No event SQL was added.
+4. **WS-PLAN-01 transition graph:** the exact 21 PO-approved tuples are now seeded in the base draft; PLN-H4-05 asserts exact catalog equality; representative approved/denied guard tests and PlanItem status/authority races passed run #884 on `e1919a6a53e776338a260d792398eb0ca4bd5c5e`. Exhaustive guard-path coverage and independent review remain open; runtime remains synthetic-only.
+5. **G-16:** the latest reviewed design remains unimplemented; ownership proof and read-fencing decisions remain open. No production verifier, key, or runtime path is authorized.
+6. **Evidence discipline:** no test result is inferred from a prior SHA. Exact-head PostgreSQL 16 CI and independent Supervisor review are required for every implementation batch.
+
+### Current operating restrictions
+
+- No real student/customer data, production runtime write path, production verifier key, or deployment.
+- No merge, rebase, force-push, or update to `main` is authorized by this snapshot.
+- Product Owner, Platform Security, and legal decisions remain with their named owners.
+- The 2026-11-22 snapshot below is retained as historical context only; it is not current branch-state evidence.
+
+---
+
 # CURRENT PROJECT STATE — PHASE 2 (2026-11-22 baseline; G-16 addendum 2026-11-23)
 
 ## Authoritative current snapshot
@@ -1211,3 +1262,64 @@ The Workspace runtime role can execute SECURITY DEFINER archive/reactivation fun
 - G-15 and G-17 Product Owner decisions are recorded in DECISION_LOG.md and dedicated decision files. Their schema implementation remains open.
 - No PR was opened, no merge/rebase/force-push performed, main unchanged, PR #12/#14 untouched.
 - Gate remains Phase 2 NOT READY / Phase 3 NOT AUTHORIZED / D-014 synthetic-only.
+
+
+## Implementation follow-up — 2026-12-04
+
+Current implementation branch: `implementation/phase2-supervisor-remediation-2026-12-04`. Draft review PR #15 targets the Supervisor review branch, not main.
+
+Implemented synthetic-only work:
+- G-15 Review Series/Review schema and idempotent generation; immutable history.
+- G-17 read-only typed Progress projection; legacy Progress snapshot and Risk Assessment writes fail closed.
+- WS-AUTHZ-RACE-01 K1-K4 authorization locking and revocation/append-first race tests.
+- LE-1/LE-2/LE-3 student-first lifecycle lock ordering and wrapper pre-lock removal.
+- Tests are wired into the PostgreSQL 16 workflow.
+
+Actions run #788 has passed the G-15/G-17, PlanItem authorization race and LE-1/LE-2/LE-3 steps at the last observed point; the overall run is still in progress. Do not record full CI green until final conclusion is successful.
+
+Open blockers: full lifecycle principal binding/object authorization (CRITICAL); G-16 ownership-generation proof and Read Fencing; production WS-ISO-01 verifier/key approval; G-15 starter/correction policy; G-17 source actor provenance/mastery/manual-risk policy. D-014 synthetic-only. Phase 2 remains NOT READY; Phase 3 NOT AUTHORIZED. Main, PR #12 and PR #14 remain untouched.
+
+## Final CI reconciliation — 2026-12-04
+
+Full PostgreSQL 16 workflow run **#797** succeeded on implementation commit `787ce67f40154b6a0637705118dab94c57bcce93`. It covered the Control Plane and transfer suites, Workspace RLS/tenant isolation, write-barrier races, WS-PLAN-01, G-15/G-17 domain tests, PlanItem authorization revocation races, LE-1/LE-2/LE-3 lifecycle lock ordering, Student Credit entitlement lifecycle and the credit lock-boundary race.
+
+The only change after that tested commit is test-script cleanup (removing an unused role variable and clarifying that the credit lock probe must use the NOLOGIN synthetic executor). Exact-current-head run **#798** is pending; do not label the current head green until it completes.
+
+**Gate remains Phase 2 NOT READY / Phase 3 NOT AUTHORIZED.** CI success verifies the synthetic test suite, not production readiness.
+
+Implementation branch: `implementation/phase2-supervisor-remediation-2026-12-04`. Draft PR #15 targets the Supervisor review branch; main, PR #12 and PR #14 remain untouched. The full PostgreSQL 16 suite passed as run #797 on commit `787ce67f40154b6a0637705118dab94c57bcce93`; exact-current-head run #798 is pending. Phase 2 remains NOT READY and Phase 3 NOT AUTHORIZED.
+
+## Product Owner decision update — 2026-12-10 (G-17 event history)
+
+The Product Owner approved permanent append-only event history for Assignment and Activity state changes: each state change is a distinct event; corrections and reversals append a new event; existing events are never updated, deleted, or overwritten. The decision is recorded in DECISION_LOG.md and the G-17 source-event design brief.
+
+This resolves event-history mutability only. Assignment/Activity transition edges, per-edge actor permissions, trusted member and worker/system identity, reason-code requirements, and automatic-overdue effective-time semantics remain open. G17-1 remains BLOCKED; no event SQL or runtime write path is authorized. The current five-family Progress projection remains incomplete. Phase 2 NOT READY; Phase 3 NOT AUTHORIZED; D-014 synthetic-only.
+
+
+## Product Owner decision update — 2026-12-10 (G-17 overdue)
+
+The Product Owner decided that `overdue` is derived, not an independently persisted Assignment/Activity state-transition event. Passing a due time alone must not append an event or mutate the source lifecycle state; the read/report layer may derive the overdue indication from due-time data and an explicit reference time.
+
+The existing schema includes `overdue` in its state enumeration. This is a known contract/schema discrepancy requiring explicit reconciliation and historical-data migration policy; do not silently remove or reinterpret it. Exact comparison boundary, timezone/DST, eligible underlying states, changed/missing due dates, deferrals/pauses/cancellations and reference-time authority remain open. G17-1 remains BLOCKED; Phase 2 NOT READY; Phase 3 NOT AUTHORIZED; D-014 synthetic-only.
+
+## 2026-12-10 — G-17 overdue schema experiment (WITHDRAWN)
+
+A temporary Option A implementation experiment removed `overdue` from persisted Assignment/Activity state checks and the Activity due-date partial index, with tests G17-OVERDUE-01..03. It was reverted because the user's Option A approval authorized continued Phase 2 execution, not selection of this separate schema option. The implementation report is now a withdrawn-experiment note. The current schema retains `overdue`; schema options A/B remain undecided. CI run #946 tested only the withdrawn experiment and is not current-schema evidence.
+
+## 2026-12-10 correction — G-17 overdue schema decision remains open
+
+The earlier Option A interpretation was too broad: the user's Option A accepted continued Phase 2 execution, not the separate G-17 overdue schema option. The temporary schema/index changes and related test assertions were reverted. Current schema again retains the existing overdue state values and due-index predicate. The proposal remains pending explicit Product Owner selection. CI run #946 belongs to the withdrawn experiment and is not evidence for the current schema. Phase 2 remains NOT READY; Phase 3 NOT AUTHORIZED; D-014 synthetic-only.
+
+## 2026-12-10 — G-16 independent review
+
+G-16 revision 3 was independently reviewed and is DESIGN ONLY / NOT APPROVED. The review is `docs/phase2/G16_INDEPENDENT_REVIEW_2026-12-10.md`. The design is a sounder specification, but no G-16 SQL/schema, functions, roles/grants, API, migration or executable tests exist; the 299 planned test IDs have not been executed. Ownership-generation currency proof and post-switch Read Fencing (X-06), Platform projection/principal trust (X-03 / PS-1..PS-8), transfer manifest semantics (X-07), PO decisions and legacy lock-order exceptions remain open. No G-16 production read/write path or real student data is authorized. D-014 synthetic-only; Phase 2 NOT READY; Phase 3 NOT AUTHORIZED.
+
+
+## 2026-12-10 — G-17 and Lifecycle independent reviews
+
+Two independent reviews were added on the implementation branch: `docs/phase2/G17_INDEPENDENT_REVIEW_2026-12-10.md` and `docs/phase2/LIFECYCLE_AUTHORIZATION_INDEPENDENT_REVIEW_2026-12-10.md`. G-17 remains blocked: overdue schema reconciliation A/B is not selected; Assignment/Activity transition matrices, actor/worker authority and effective-time rules remain unresolved; no event ledger or runtime command is implemented. Lifecycle privilege containment remains deliberately fail-closed, but caller-supplied actor UUIDs are not bound to `current_principal_membership()`, Archive lacks responsible-counselor authorization, Reactivation authority remains a PO decision, and no real authenticated Runtime/broker command path is proven. Do not grant Runtime EXECUTE. D-014 synthetic-only; Phase 2 NOT READY; Phase 3 NOT AUTHORIZED.
+
+
+## 2026-12-10 — Exact-head G-15/G-16 QA follow-up
+
+PR #15 HEAD `574cf33e018f3f96de3617920b9ef9e71dbc27fb` passed GitHub Actions runs #1022 and #1023. This validates the currently wired PostgreSQL 16 suite, including sequential G15-01..15 and G17-01..05 tests; it does not close the missing G-15 two-session generation race. G15-M01 is clarified as a within-Workspace cross-student/Activity idempotency collision (one database per Workspace), not a cross-Workspace collision; the Series-start idempotency namespace requires PO decision. G-16 remains documentation-only: 299 planned acceptance IDs, zero executable G-16 tests, no SQL/runtime implementation. G-15 remains open; G-16 remains not approved; Phase 2 NOT READY; Phase 3 NOT AUTHORIZED; D-014 synthetic-only.

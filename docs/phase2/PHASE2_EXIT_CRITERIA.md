@@ -24,7 +24,7 @@ A design contract is not implementation evidence. A draft SQL test is not runtim
 | Tenant authorization | Principal, membership, role, permission, assignment, guardian relationship and object scope model | PARTIAL — test-only signed principal assertion and RLS ENABLE+FORCE with mandatory RESTRICTIVE fence verified on every student-scoped table; exact bypass allowlist; unknown/indirect/column/PUBLIC and pg_read/write-all-data controls pass ISO-RLS-C3..C16, Actions run 45030847506 step 15. Production verification remains disabled pending PS-1..PS-5 and M-01 trusted deployment/test-mode separation; student read scope, background identity and manager permission vocabulary remain open. |
 | Workspace lifecycle | Activation, suspension, archive/reactivation, transfer projection and capacity invariants | PARTIAL — activation tested; lifecycle closure incomplete |
 | Educational domain | Curriculum, planning inputs/items, execution, assessments, analysis, classes, reviews and history | NOT READY — skeleton exists; WS-DOM findings open |
-| Versioning | Program/Plan version ownership, immutability, provenance, publication and edit rules | PARTIAL — WS-PLAN-01 A2/B1/C1/D1/E1 enforced; direct published INSERT rejected; item/publication row-lock protocol and rollback races pass Actions run 45030847506 step 16. Product Owner approved the exact 21-edge transition graph on 2026-11-22; implementation, exhaustive positive/negative edge tests and independent review remain pending. Base rule table remains fail-closed; production runtime writes remain closed. |
+| Versioning | Program/Plan version ownership, immutability, provenance, publication and edit rules | PARTIAL — WS-PLAN-01 A2/B1/C1/D1/E1 enforced; exact 21-edge transition catalog seeded; exhaustive 98-case matrix (21 accepted/77 refused), status race and authorization-revocation races pass PostgreSQL 16 run #912 on exact SHA `377656fdc949fce20834a49aa9450da1048af4bf`; independent Supervisor review passed for synthetic DB guard. Production caller binding/privileged identity operations and student edit authority remain open; runtime writes remain closed. |
 | Student Credit | Wallet/ledger, debit, reversal, purchase/refund/renewal boundaries and idempotency | PARTIAL — activation/debit/reversal draft; commercial lifecycle incomplete |
 | Capacity | Dimension model, atomic counters, archive adjustment, final-slot races and reconciliation | PARTIAL — archive/reactivation and final-slot race WS-CAP-RACE-01 passed Actions 45030847506; counter reconciliation and suspension policy remain open |
 | Files/notifications | Private object metadata, quarantine/scan, authorization, transfer fencing, recipient isolation | PARTIAL — Batch 8: file facts immutable and state forward-only; notification recipient isolation (member / the student / a verified guardian **of that student**), payload contact hygiene and immutability enforced and tested; the transfer barrier now covers notifications (32 tables, 0 holes). Still missing: quarantine-clearing scan service, delivery-time re-authorization (OPS-NOTIF-DELIVERY), and any API/worker |
@@ -110,7 +110,7 @@ closure is the independent Supervisor's call. Nothing here claims Phase 2 is app
 | No secret material in the repository | **PARTIAL** (repository check, NOT implementation evidence) | **Failed in CI at `fc3416ed`** (two fixture findings, the local run having been made before `git add`). Corrected: fixtures replaced and marked under a per-line, contact-only exception; history **content** scanning implemented (1,361 blobs; 110 contact-shaped fixture strings excepted individually by hash; no credential, key or PEM block in history); a Batch 7 allowlist defect fixed ("synthetic" anywhere on a line exempted every pattern); shallow clone fails closed; CI checkout `fetch-depth: 0`. Local PASS and GitHub Actions success at `467a029`. Historical fixtures remain in history (REPO-HIST-CONTACTS, Product Owner). A pattern scan proves the absence of shapes, not of secrets. |
 | Production key management: algorithm, key policy, rotation schedule, revocation source | **DEFERRED** | PS-1..PS-4. Rotation is tested as a mechanism only. No algorithm, policy, schedule or revocation source is invented, and no cryptographic strength is claimed. |
 | Rotation recovery across a process crash | **NOT IMPLEMENTED** | Needs a process; none exists. What is covered is that a refused contact change leaves the proof unconsumed with no command reservation and no audit row. |
-| Curriculum subtopics, normalized planning constraints, explicit PlanItem relation | **PARTIAL** (draft schema, synthetic) | Subtopics: CUR-01..10. PlanItem: `workspace_plan_items_draft.sql` per decision WS-PLAN-01/B — implemented at `d75d039`, reviewed NOT ACCEPTED, F-01..F-04 remediated at `8df7d5e`; F-05 ACCEPTED — ARCHITECTURE REVIEW LEVEL at `fe08a77`; PLN-C1..C4, PLN-01..80, WS-PLN-RACE-01..03, PLN-M01..M08, F05-00..23, F05-BOOT-01..20. PO decisions A2/B1/C1/D1/E1 (2026-11-20) implemented under verified principals (PLN-A2*, PLN-D1*, PLN-E1*); WS-PLAN-01 NOT ACCEPTED pending independent review. No planning constraints or scheduling exist. |
+| Curriculum subtopics, normalized planning constraints, explicit PlanItem relation | **PARTIAL** (draft schema, synthetic) | Subtopics: CUR-01..10. PlanItem: `workspace_plan_items_draft.sql` per decision WS-PLAN-01/B — exact 21-edge PO-approved graph seeded; PLN-H4 exhaustive 98-combination matrix (21 accepted, 77 refused; 84 setup transitions); WS-PLN-RACE-01..03 and WS-AUTHZ-RACE assignment/role/membership revocation races pass run #912 on `377656fdc949fce20834a49aa9450da1048af4bf`; independent Supervisor review passed for synthetic DB guard. Production caller binding/privileged identity operations and student edit authority remain open. No scheduling constraints or scheduling engine logic. |
 | Activity taxonomy and class participants | **DONE** (schema) | Typed FK-backed sources, `class_participants`, `class_session_participants`. ACT-01..26. Class recurrence rules remain open. |
 | Credit lifecycle: archive return, reserved entitlement, reactivation | **DONE** (schema) | CRD-01..38, WS-CRD-LOCK-01/02. The reversal window rule is approved and tested to the microsecond including equality at the deadline (OQ-CRD-1 RESOLVED 2026-11-14). The entitlement **period source** is **NOT IMPLEMENTED** and the production path is fail-closed (H-02, OQ-CRD-3 OPEN). What happens to a reserved entitlement after its period ends is **NOT IMPLEMENTED** (OQ-CRD-2 OPEN). |
 | Credit purchase, renewal, refund execution and payment reconciliation | **DEFERRED** | Phase 21/22 per PD-2026-11-13-F. |
@@ -255,3 +255,80 @@ This section supersedes earlier status snapshots where they conflict with the cu
 
 ### Required disposition
 No Phase 2 approval, no Phase 3 start, no production lifecycle/plan/G-16/Risk writes and no real student data until the blocking items are implemented, exact-head tested and independently accepted.
+
+
+## Supervisor follow-up — 2026-12-04
+
+The implementation branch now contains synthetic-only G-15/G-17 slices, PlanItem K1-K4 authorization locking, and LE-1/LE-2/LE-3 lifecycle lock-order remediation. Actions run #788 has passed the G-15/G-17, PlanItem race and lifecycle lock-order steps at the latest observation; full workflow is still in progress.
+
+The following remain mandatory before Phase 2 approval:
+1. Full lifecycle authenticated-principal equality and object-level authorization; runtime EXECUTE stays revoked.
+2. G-16 ownership-generation proof, independent Read Fencing and transfer lifecycle matrix.
+3. Production WS-ISO-01 verifier/key lifecycle approval and implementation.
+4. G-15 starter authority, execution vocabulary and correction-history decisions.
+5. G-17 full typed Progress inventory/provenance, mastery scale and manual Risk Assessment policy.
+
+D-014 synthetic-only remains mandatory. Phase 2 NOT READY; Phase 3 NOT AUTHORIZED. This implementation branch and Draft PR #15 are not approval to merge or deploy.
+
+## Final CI reconciliation — 2026-12-04
+
+Full PostgreSQL 16 workflow run **#797** succeeded on implementation commit `787ce67f40154b6a0637705118dab94c57bcce93`. It covered the Control Plane and transfer suites, Workspace RLS/tenant isolation, write-barrier races, WS-PLAN-01, G-15/G-17 domain tests, PlanItem authorization revocation races, LE-1/LE-2/LE-3 lifecycle lock ordering, Student Credit entitlement lifecycle and the credit lock-boundary race.
+
+The only change after that tested commit is test-script cleanup (removing an unused role variable and clarifying that the credit lock probe must use the NOLOGIN synthetic executor). Exact-current-head run **#798** is pending; do not label the current head green until it completes.
+
+**Gate remains Phase 2 NOT READY / Phase 3 NOT AUTHORIZED.** CI success verifies the synthetic test suite, not production readiness.
+
+### Current verification
+PostgreSQL 16 full workflow run #797 succeeded on commit 787ce67f40154b6a0637705118dab94c57bcce93, including G-15/G-17, WS-PLAN-01/WS-AUTHZ-RACE-01, lifecycle lock-order, credit lifecycle and credit lock-boundary tests. Current head run #798 is pending.
+
+### Gate blockers
+Full lifecycle principal/object authorization, G-16 ownership-generation proof and Read Fencing, production WS-ISO-01 verifier/key approval, and open G-15/G-17 PO policies remain unresolved. Keep runtime writes disabled and D-014 synthetic-only.
+
+---
+
+## 2026-12-10 current implementation evidence addendum
+
+This addendum supersedes older CI/status statements above only where they conflict. The implementation branch is PR #15 (`implementation/phase2-supervisor-remediation-2026-12-04`). PostgreSQL 16 Actions run #851 succeeded on exact implementation SHA `adf788457d8bb0350dc1d1ba696647a8acead53f`, including the Review/Progress test file, PlanItem authority-race suite, lifecycle lock-order suite and lifecycle containment tests. This is synthetic-only database evidence; it does not demonstrate a production service, trusted caller path or production data safety.
+
+### Updated blockers confirmed by the current branch
+
+1. **G-15 — OPEN/BLOCKING:** synthetic Review Series schema and idempotent generation are present and tested in run #851. Starter authority, execution vocabulary/actor authority, correction/reschedule/result history, offset configuration, midnight/DST and mastery scale remain open.
+2. **G-11 / WS-PLAN-01 — SYNTHETIC DB IMPLEMENTATION / TEST / REVIEW PASS; PRODUCTION BOUNDARY OPEN/BLOCKING:** the exact 21 PO-approved tuples are seeded and immutable to application/runtime identities; the exhaustive 98-combination matrix (21 accepted, 77 refused), 84 setup transitions, WS-PLN-RACE-01..03 and WS-AUTHZ-RACE assignment/role/membership revocation races passed run #912 on `377656fdc949fce20834a49aa9450da1048af4bf`. Independent Supervisor review passed for the synthetic DB guard and tests. Production caller binding/privileged NOLOGIN identity operations (Platform Security / Operations) and student edit authority (Product Owner) remain unresolved; runtime remains synthetic-only.
+3. **G-16 — OPEN/BLOCKING:** normalized DailyRoutine counter/event model, trusted actor path, ownership-generation proof and independent Read Fencing remain unimplemented/unapproved. No runtime path is enabled.
+4. **G-17 — OPEN/BLOCKING:** typed read-only Progress projection and fail-closed legacy Progress/Risk writes are tested. Assignment/Activity append-only event history is not implemented. Product Owner decisions require immutable event history and derived-only overdue, but transition/actor/system trust/time policies and stored-overdue schema reconciliation remain unresolved.
+5. **Lifecycle — CRITICAL/BLOCKING for runtime:** synthetic-only EXECUTE containment and LE-1/LE-2/LE-3 lock-order tests passed. Verified-principal equality, responsible-counselor scope, reactivation authority and the Platform Security command-execution boundary remain unresolved.
+6. **Production trust boundary — BLOCKING:** WS-ISO-01 production verifier/key, authenticated adapter and background identity remain fail-closed pending Platform Security decisions. D-014 synthetic-only continues.
+7. **Integration and documentation:** PR #15 is still Draft/unmerged and targets the Supervisor review branch. PR disposition/integration and final independent exact-head review remain required.
+
+**Gate decision:** Phase 2 **NOT READY**. Phase 3 **NOT AUTHORIZED**. No merge, production deployment, real student data or production write path is authorized by this evidence.
+
+## 2026-12-10 — G-17 overdue schema Option A implementation note
+
+Product Owner selected Option A and the canonical schema/test change is present on PR #15. This closes only the persisted-enum/index mismatch at draft-schema level, verified by PostgreSQL 16 Actions run #946 on exact SHA 57ae0f2cabb4db19b8dc094fe5caa2f022080f50. A later documentation-only reconciliation requires a fresh exact-head run. It does not close G-17 Assignment/Activity event history, transition graph, actor/system identity, overdue calculation semantics, G-16 ownership/read-fencing, Lifecycle actor/object authorization, WS-ISO-01 production controls, G-15 remaining policy, G-26 migration evidence, or PR integration. Phase 2 remains NOT READY; Phase 3 is not authorized; D-014 synthetic-only remains mandatory.
+
+
+## 2026-12-10 correction — G-17 overdue schema choice remains open
+
+The temporary Option A schema experiment was withdrawn because the user's Option A confirmation concerned continued Phase 2 execution, not the separate G-17 schema decision. The canonical schema and tests were restored. Neither overdue schema option is selected; do not count run #946 (which tested the withdrawn experiment) as current-schema evidence. Phase 2 remains NOT READY; Phase 3 NOT AUTHORIZED; D-014 synthetic-only.
+
+## 2026-12-10 — G-15 independent review gate update
+
+G-15 has a synthetic-only implementation and earlier CI evidence, but is not accepted for Phase 2 exit. Independent static review recorded G15-M01 (MEDIUM: globally scoped Series idempotency key) and G15-M02 (MEDIUM: missing concurrent generation race test) in `G15_INDEPENDENT_REVIEW_2026-12-10.md`. Required: approve idempotency namespace, scope the unique constraint and replay lookup consistently, add the two-session race suite, then run full PostgreSQL 16 CI on the exact final head. Remaining Product Owner semantics stay fail-closed. No production Review writes. Phase 2 remains NOT READY.
+
+## 2026-12-10 — G-26 phase boundary clarification
+
+`MIGRATION_G26_ACCEPTANCE_CONTRACT.md` remains a later-phase acceptance contract. G-26 migration implementation, clean-install/upgrade/recovery evidence and lock/volume measurement are **LATER_PHASE**, not Phase 2 exit deliverables. Alembic is a stated project preference; the framework and pinned version are not yet a verified approved implementation choice. At Phase 3 entry, confirm the framework/version and execute the full acceptance contract before any runtime deployment. This does not authorize migration implementation or production DDL during Phase 2.
+
+## 2026-12-10 — G-16 independent review gate update
+
+G-16 revision 3 received an independent static review (`G16_INDEPENDENT_REVIEW_2026-12-10.md`). The design is suitable only for continued documentation/decision work; it is not approved for implementation or runtime. X-06 ownership-generation currency proof and post-switch Read Fencing are absent; X-03 / PS-1..PS-8 production principal and Platform projection trust channel remain unavailable; the 299 test IDs are planned, with zero G-16 tests executed. PO decisions X-01, U-01..U-10, X-02, X-04 and X-05 remain open; LE-1..LE-3 are not all closed/accepted. G-16 remains OPEN/BLOCKING. No SQL, migration, runtime grants or production keys. Phase 2 NOT READY; Phase 3 NOT AUTHORIZED; D-014 synthetic-only.
+
+
+## 2026-12-10 — G-17 and Lifecycle review gate
+
+G-17 and Lifecycle remain Phase 2 blocking gates. G-17 requires explicit PO schema reconciliation for overdue, approved Assignment/Activity transition and actor matrices, trusted worker/system identity, effective-time semantics, then immutable event-ledger implementation and PostgreSQL 16 acceptance tests. Lifecycle requires Platform Security approval of a trusted command boundary, PO authorization matrix for Archive/Reactivation, verified-principal binding, target-level counselor/manager checks, and clean-database non-superuser end-to-end tests. Current lifecycle containment must remain unchanged; do not grant Runtime EXECUTE. The latest review documents are `G17_INDEPENDENT_REVIEW_2026-12-10.md` and `LIFECYCLE_AUTHORIZATION_INDEPENDENT_REVIEW_2026-12-10.md`. Phase 2 NOT READY; Phase 3 NOT AUTHORIZED; D-014 synthetic-only.
+
+
+## 2026-12-10 — Exact-head test evidence and remaining gates
+
+PR #15 exact HEAD `574cf33e018f3f96de3617920b9ef9e71dbc27fb` passed Actions runs #1022/#1023. This is positive evidence for the existing PostgreSQL 16 workflow, including sequential Review Series tests; it does not close G15-M02 because no two-session Review generation race is wired. G15-M01 still requires a PO decision on idempotency namespace. G-16 remains design-only with 299 planned and zero executed tests; ownership/read fencing, trusted projection/principal channel, PO semantics and lock-order gates remain open. No phase gate is changed: Phase 2 NOT READY; Phase 3 NOT AUTHORIZED; D-014 synthetic-only.

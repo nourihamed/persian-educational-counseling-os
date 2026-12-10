@@ -1,6 +1,6 @@
 # G-15 — Review domain completeness and duplicate-generation policy
 
-**Status:** Product Owner decisions recorded; implementation OPEN and Phase 2 BLOCKING.  
+**Status:** Product Owner decisions recorded; partial synthetic-only implementation present; exact-head CI and independent review pending. Phase 2 remains BLOCKING.  
 **Last reconciled:** 2026-12-03  
 **Authority:** The approved semantics are recorded in [PO_DECISION_G15_REVIEW_SERIES_2026-12-03.md](PO_DECISION_G15_REVIEW_SERIES_2026-12-03.md). This document is the domain/implementation contract, not gate approval.
 
@@ -13,9 +13,11 @@ Master requirement §28 requires each Review record to retain:
 - review result; and
 - prevention of duplicate review generation.
 
-The current reviews table in workspace_schema_draft.sql contains only review_id, student_id, optional topic_id, scheduled_at, optional cadence_days, state and completed_at. It has no original-activity link, Review Series identity, method, mastery-before/after, result or semantic duplicate-generation constraint.
+The schema now includes Review Series identity, original-Activity/student ownership, cadence-offset snapshots, Workspace-local start date/timezone, Review method, separate mastery_before/mastery_after and result fields. A per-Series generation-command ledger and idempotent start/generate functions are present. Generated Review and Series history is append-only.
 
-The product requirements identify spaced repetition as 1-3-7 and configurable. The Product Owner has approved the Review Series and result semantics below. The default offset configuration and remaining lifecycle details are still open.
+The new functions are executable only by the dedicated NOLOGIN synthetic domain-writer identity. Runtime/worker/exporter identities have no Review write path. Existing legacy Review rows without a Series remain legacy records and are not rewritten.
+
+The implementation does not invent a default 1-3-7 list: each explicitly started Series must provide its offsets. New generated rows use scheduled_local_date as the authoritative calendar-day target; scheduled_at remains NULL because a time-of-day/DST policy is not approved. The schema/test implementation remains synthetic-only and is not production-ready.
 
 ## 2. Approved Product Owner semantics
 
@@ -65,8 +67,24 @@ Store mastery_before and mastery_after separately. Either may be null when not a
 6. Mastery scale vocabulary, numeric range, scale versioning and validation.
 7. Whether a series start can be edited after generation; generated history must not be rewritten.
 
-## 5. Supervisor scope and gate
+## 5. Implemented synthetic-only slice (2026-12-04)
 
-The approved Review Series/Review data model and duplicate-generation invariant are Phase 2 domain-model requirements. The Review Engine and automated scheduling behavior remain outside this schema-closure decision. The schema must not expose writable Review records until the approved fields, uniqueness constraints, idempotency behavior and tests exist.
+- `review_series` stores immutable series identity, original Activity/student, Workspace-local start date/timezone, explicit sorted offsets, idempotency key and payload fingerprint.
+- `reviews` stores series identity, cadence offset, local scheduled date, timezone, execution state, separate learning result, method and nullable mastery_before/mastery_after.
+- `review_generation_commands` records idempotency key, series, offset and original Review result. Replaying a key returns the original; changed payload/offset is rejected. A second key for the same cadence point returns the same Review.
+- A per-Series row lock serializes generation. A unique series/offset constraint prevents duplicate cadence points.
+- Series and generated Review history is immutable. Corrections/rescheduling/result-history remain disabled pending the open policy decision.
+- Runtime DML is revoked. Only the NOLOGIN synthetic domain writer can start/generate in test fixtures; this is not a production actor-authority design.
+- Regression tests G15-01..15 cover multiple series, replay/alias idempotency, changed-payload rejection, offset validation, calendar-day anchoring, timezone retention, uniqueness and append-only triggers.
 
-G-15 remains **OPEN/BLOCKING** until the schema and tests are independently reviewed. This record does not approve Phase 2 exit, Phase 3, production deployment or real student data. D-014 synthetic-only remains mandatory.
+## 6. Supervisor scope and gate
+
+The approved Review Series/Review data model and duplicate-generation invariant are Phase 2 requirements. The implementation is a synthetic-only slice, not a production Review workflow. Review starter authority, execution-status vocabulary/authority, correction semantics, offset policy, and midnight/DST details remain open. No default cadence list or human actor authority is inferred.
+
+CI run #767 verified G15-01..15 on an earlier implementation head as part of a run that later failed at the LE-1 lock-order probe. The latest exact-head CI run #771 is pending. G-15 therefore remains **OPEN/BLOCKING** until the latest CI is green and the implementation is independently reviewed. This record does not approve Phase 2 exit, Phase 3, production deployment or real student data. D-014 synthetic-only remains mandatory.
+
+## 7. Exact-head CI reconciliation — 2026-12-10
+
+The exact PR #15 implementation SHA `adf788457d8bb0350dc1d1ba696647a8acead53f` passed GitHub Actions run #851 (PostgreSQL 16). Workflow step 17 loaded `workspace_review_progress_draft.sql` and executed `workspace_review_progress_tests.sql`; the step succeeded.
+
+This supersedes the older run #767/#771 status above for the current implementation slice. It verifies the synthetic Review/Progress SQL suite only. It does not resolve the open G-15 authority and semantics listed in §4, and does not authorize runtime Review writes or production use. Independent Supervisor review remains required. G-15 remains OPEN/BLOCKING for Phase 2 exit.

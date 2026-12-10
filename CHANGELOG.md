@@ -758,3 +758,39 @@ This evidence applies only to the synthetic SQL/schema cases in the workflow. Pr
 - H-04: exact actor × from_status × to_status authorization is required. The base transition-rule table is intentionally empty; unapproved edges fail closed. Test-only fixture edges are not Product Owner policy.
 - GitHub Actions run 45030847506 on PostgreSQL 16.16 passed the RLS, PlanItem, schema-regression, secret-scan and unresolved-register checks.
 - Still open: Product Owner transition graph; Platform Security PS-1..PS-8 and trusted test/production separation (M-01); Q-007/Q-020; Review/DailyRoutine/Progress domain gaps; migration strategy; PR integration. Phase 2 remains NOT READY; Phase 3 unauthorized; D-014 synthetic-only.
+
+### 2026-12-10 — WS-PLAN-01 exact transition graph (synthetic-only)
+`feat/test/docs:`
+- Seeded exactly the 21 Product Owner-approved actor/from/to tuples in `plan_item_transition_rules`; added `PLN-H4-05` exact catalog-equality coverage.
+- Corrected representative tests to match the approved graph and A2 actor policy; removed duplicate rule inserts from the two PlanItem race scripts.
+- PostgreSQL 16 Actions run #884 passed on exact SHA `e1919a6a53e776338a260d792398eb0ca4bd5c5e` (34/34 returned steps successful).
+- Remaining: exhaustive per-edge guard tests and independent review. Runtime remains NOLOGIN synthetic-only; Phase 2 remains NOT READY.
+
+### 2026-12-10 — WS-PLAN-01 exhaustive transition verification (synthetic-only)
+`test/docs:`
+- Added a separate synthetic PlanVersion and 98 isolated PlanItems to test the full 2 actor × 7 from-status × 7 to-status matrix without changing the existing seven-item rendering fixture.
+- All 21 approved tuples were accepted; all 77 other combinations were refused. 84 approved setup transitions established non-planned source states.
+- PostgreSQL 16 Actions run #912 passed on exact SHA `377656fdc949fce20834a49aa9450da1048af4bf` (34/34 steps); WS-PLN-RACE-01..03 and WS-AUTHZ-RACE assignment/role/membership revocation races passed.
+- Independent Supervisor review passed for the synthetic DB guard, catalog immutability, principal binding, lock order, grants and tests. Production caller binding / privileged identity operations and student edit authority remain open; Phase 2 remains NOT READY.
+
+### 2026-12-10 — G-17 overdue schema reconciliation proposal (not approved)
+`docs:`
+- Added `docs/phase2/G17_OVERDUE_SCHEMA_RECONCILIATION_OPTIONS_2026-12-10.md` to reconcile the Product Owner's derived-overdue decision with the persisted `overdue` enum values in Assignment/Activity.
+- Compared Option A (remove persisted overdue and derive in read models) with Option B (retain only as deprecated legacy); recommended A, pending explicit Product Owner decision.
+- No SQL, index, event-ledger, Worker, or runtime write path changed. G17-1 remains blocked.
+
+## 2026-12-10 — G-17 derived-overdue schema experiment (WITHDRAWN)
+
+- A temporary Option A schema/index change and G17-OVERDUE-01..03 assertions were committed after misreading the user's approval to continue Phase 2 as approval of the separate schema option.
+- The schema/index changes and assertions were reverted. Current schema retains `overdue` in persisted Assignment/Activity states and the Activity due-date partial index.
+- CI run #946 passed only on the withdrawn experiment SHA; it is not evidence for the current schema.
+- The schema reconciliation options remain a Product Owner decision; neither A nor B is selected.
+- Phase 2 remains NOT READY; Phase 3 NOT AUTHORIZED; D-014 synthetic-only.
+
+## 2026-12-10 — Correction: G-17 overdue schema experiment withdrawn
+
+- The user's Option A approval referred to continuing Phase 2 execution, not selecting the separate G-17 overdue schema option.
+- The temporary state-check/index edits and G17-OVERDUE-01..03 assertions were reverted.
+- The overdue schema reconciliation remains a Product Owner decision; neither A nor B is selected.
+- CI run #946 applies only to the withdrawn experiment SHA and is not evidence for the current schema.
+- Phase 2 remains NOT READY; Phase 3 NOT AUTHORIZED; D-014 synthetic-only.

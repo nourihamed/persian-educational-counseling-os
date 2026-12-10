@@ -80,12 +80,26 @@ BEGIN
     RETURN v_existing.enrollment_id;   -- exact replay: no second release
   END IF;
 
-  SELECT e.student_id, e.state, e.ownership_generation, s.lifecycle_state
-    INTO v_student_id, v_state, v_generation, v_student_state
-    FROM public.enrollments e JOIN public.students s ON s.student_id=e.student_id
-   WHERE e.enrollment_id=p_enrollment_id FOR UPDATE OF e, s;
+  -- LE-1: enrollment.student_id is immutable. Resolve the student without a lock, then acquire the
+  -- canonical K1 Student -> K2 Enrollment locks in separate statements. Do not rely on join-plan lock order.
+  SELECT student_id INTO v_student_id
+    FROM public.enrollments WHERE enrollment_id=p_enrollment_id;
   IF NOT FOUND THEN
     RAISE EXCEPTION 'enrollment % not found', p_enrollment_id USING ERRCODE='foreign_key_violation';
+  END IF;
+  SELECT lifecycle_state INTO v_student_state
+    FROM public.students WHERE student_id=v_student_id FOR UPDATE;
+  IF NOT FOUND THEN
+    RAISE EXCEPTION 'student % not found for enrollment %',v_student_id,p_enrollment_id
+      USING ERRCODE='foreign_key_violation';
+  END IF;
+  SELECT state,ownership_generation INTO v_state,v_generation
+    FROM public.enrollments
+   WHERE enrollment_id=p_enrollment_id AND student_id=v_student_id
+   FOR UPDATE;
+  IF NOT FOUND THEN
+    RAISE EXCEPTION 'enrollment % changed or disappeared during archive lock acquisition',p_enrollment_id
+      USING ERRCODE='foreign_key_violation';
   END IF;
   IF v_generation<>p_expected_generation THEN
     RAISE EXCEPTION 'stale local ownership generation: current %, expected %', v_generation, p_expected_generation

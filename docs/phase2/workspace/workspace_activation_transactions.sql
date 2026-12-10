@@ -160,14 +160,26 @@ BEGIN
     RETURN p_enrollment_id;
   END IF;
 
-  SELECT e.student_id,e.state,e.ownership_generation,s.lifecycle_state
-    INTO v_student_id,v_enrollment_state,v_generation,v_student_state
-    FROM public.enrollments e
-    JOIN public.students s ON s.student_id=e.student_id
-   WHERE e.enrollment_id=p_enrollment_id
-   FOR UPDATE OF e,s;
+  -- LE-2: enrollment.student_id is immutable. Resolve the student without a lock, then acquire
+  -- Student before Enrollment in separate statements. This is the same K1 -> K2 order as archive/freeze.
+  SELECT student_id INTO v_student_id
+    FROM public.enrollments WHERE enrollment_id=p_enrollment_id;
   IF NOT FOUND THEN
     RAISE EXCEPTION 'enrollment % not found',p_enrollment_id
+      USING ERRCODE='foreign_key_violation';
+  END IF;
+  SELECT lifecycle_state INTO v_student_state
+    FROM public.students WHERE student_id=v_student_id FOR UPDATE;
+  IF NOT FOUND THEN
+    RAISE EXCEPTION 'student % not found for enrollment %',v_student_id,p_enrollment_id
+      USING ERRCODE='foreign_key_violation';
+  END IF;
+  SELECT state,ownership_generation INTO v_enrollment_state,v_generation
+    FROM public.enrollments
+   WHERE enrollment_id=p_enrollment_id AND student_id=v_student_id
+   FOR UPDATE;
+  IF NOT FOUND THEN
+    RAISE EXCEPTION 'enrollment % changed or disappeared during activation lock acquisition',p_enrollment_id
       USING ERRCODE='foreign_key_violation';
   END IF;
   IF v_generation<>p_expected_generation THEN
@@ -297,9 +309,10 @@ SET search_path=pg_catalog,pg_temp
 AS $$
 DECLARE v_student_id uuid; v_period_end timestamptz; v_now timestamptz;
 BEGIN
-  -- The locks that the activation itself needs are taken by the inner command. This entry point only
-  -- resolves the entitlement period from an authoritative source, and there is none yet, so it stops here.
-  SELECT student_id INTO v_student_id FROM public.enrollments WHERE enrollment_id=p_enrollment_id FOR UPDATE;
+  -- LE-3: never pre-lock Enrollment in this wrapper. enrollment.student_id is immutable, so an
+  -- unlocked identity read is safe; the inner command acquires Student -> Enrollment if/when the
+  -- entitlement resolver becomes operational. OQ-CRD-3 currently makes the resolver fail closed.
+  SELECT student_id INTO v_student_id FROM public.enrollments WHERE enrollment_id=p_enrollment_id;
   IF NOT FOUND THEN
     RAISE EXCEPTION 'enrollment % not found', p_enrollment_id USING ERRCODE='foreign_key_violation';
   END IF;

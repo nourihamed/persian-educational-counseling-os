@@ -189,7 +189,7 @@ SELECT format(
   'GRANT UPDATE(student_id) ON TABLE students TO %I',
   'ws_'||current_setting('app.workspace_key')||'_function_owner') \gexec
 SELECT format(
-  'GRANT UPDATE(state,started_at) ON TABLE enrollments TO %I',
+  'GRANT UPDATE(state,started_at) ON TABLE public.enrollments TO %I',
   'ws_'||current_setting('app.workspace_key')||'_function_owner') \gexec
 SELECT format(
   'GRANT UPDATE(current_value,updated_at) ON TABLE workspace_capacity_counters TO %I',
@@ -210,17 +210,48 @@ SELECT format('GRANT UPDATE(idempotency_key) ON TABLE activation_command_log TO 
   'ws_'||current_setting('app.workspace_key')||'_function_owner') \gexec
 SELECT format('GRANT EXECUTE ON FUNCTION adjust_workspace_capacity(text,integer,text,uuid,uuid,text) TO %I',
   'ws_'||current_setting('app.workspace_key')||'_function_owner') \gexec
--- H-02: the Runtime gets ONLY the production-intended path, which fails closed while OQ-CRD-3 is open.
-SELECT format('GRANT EXECUTE ON FUNCTION activate_student_enrollment(text,uuid,uuid,bigint,bigint,uuid) TO %I',
-  'ws_'||current_setting('app.workspace_key')||'_runtime') \gexec
--- The caller-supplied-period command is synthetic (D-014) and belongs to one dedicated test identity.
+-- Lifecycle containment (Supervisor decision recorded in G-16 revision 4; register item WS-PRIV-CONTAIN-01).
+-- NO application role may execute ANY lifecycle command: not the production-intended activation wrapper, not the
+-- synthetic activation, not archive, not reactivation. These commands take the ACTOR as a parameter and trust it;
+-- until authenticated-principal binding (WS-ISO-01) and object-level authorization are implemented and independently
+-- reviewed, an application identity must not reach them. This REPLACES the former H-02 grant that let the Runtime
+-- execute the production-intended wrapper. The wrapper still fails closed while OQ-CRD-3 is open; it is now
+-- executable only by the dedicated NOLOGIN synthetic identity below (D-014).
+-- NOLOGIN is NOT proof that no application path can assume a role. A pre-existing role of this name (roles are
+-- cluster-wide) is therefore validated - attributes AND memberships - and never trusted or repaired, and the
+-- lifecycle containment verification further down proves the EFFECTIVE privileges.
 DO $synth_role$
-DECLARE r text := 'ws_'||current_setting('app.workspace_key')||'_synth_exec';
+DECLARE
+  r text := 'ws_'||current_setting('app.workspace_key')||'_synth_exec';
+  bad text;
 BEGIN
   IF NOT EXISTS (SELECT 1 FROM pg_roles WHERE rolname=r) THEN
-    EXECUTE format('CREATE ROLE %I NOLOGIN NOSUPERUSER NOCREATEDB NOCREATEROLE NOINHERIT NOBYPASSRLS', r);
+    EXECUTE format('CREATE ROLE %I NOLOGIN NOSUPERUSER NOCREATEDB NOCREATEROLE NOINHERIT NOBYPASSRLS NOREPLICATION', r);
+  ELSE
+    SELECT string_agg(x, ', ') INTO bad FROM (
+      SELECT unnest(ARRAY[
+        CASE WHEN r0.rolcanlogin    THEN 'LOGIN' END,
+        CASE WHEN r0.rolinherit     THEN 'INHERIT' END,
+        CASE WHEN r0.rolsuper       THEN 'SUPERUSER' END,
+        CASE WHEN r0.rolcreatedb    THEN 'CREATEDB' END,
+        CASE WHEN r0.rolcreaterole  THEN 'CREATEROLE' END,
+        CASE WHEN r0.rolreplication THEN 'REPLICATION' END,
+        CASE WHEN r0.rolbypassrls   THEN 'BYPASSRLS' END]) AS x
+        FROM pg_roles r0 WHERE r0.rolname = r
+      UNION ALL
+      SELECT 'held by ' || m.member::regrole::text FROM pg_auth_members m WHERE m.roleid = r::regrole
+      UNION ALL
+      SELECT 'member of ' || m.roleid::regrole::text FROM pg_auth_members m WHERE m.member = r::regrole
+    ) z WHERE x IS NOT NULL;
+    IF bad IS NOT NULL THEN
+      RAISE EXCEPTION 'lifecycle containment: pre-existing synthetic identity % is unsafe (%); bootstrap aborted, nothing repaired', r, bad
+        USING ERRCODE = 'insufficient_privilege';
+    END IF;
   END IF;
 END $synth_role$;
+SELECT format('GRANT EXECUTE ON FUNCTION activate_student_enrollment(text,uuid,uuid,bigint,bigint,uuid) TO %I',
+  'ws_'||current_setting('app.workspace_key')||'_synth_exec') \gexec
+
 SELECT format('GRANT EXECUTE ON FUNCTION activate_student_enrollment_synthetic(text,uuid,uuid,bigint,bigint,uuid,timestamptz) TO %I',
   'ws_'||current_setting('app.workspace_key')||'_synth_exec') \gexec
 SELECT format('REVOKE ALL ON FUNCTION activate_student_enrollment_synthetic(text,uuid,uuid,bigint,bigint,uuid,timestamptz) FROM PUBLIC,%I,%I,%I,%I',
@@ -232,24 +263,35 @@ SELECT format('REVOKE ALL ON FUNCTION adjust_workspace_capacity(text,integer,tex
   'ws_'||current_setting('app.workspace_key')||'_runtime',
   'ws_'||current_setting('app.workspace_key')||'_worker',
   'ws_'||current_setting('app.workspace_key')||'_exporter') \gexec
-SELECT format('REVOKE ALL ON FUNCTION activate_student_enrollment(text,uuid,uuid,bigint,bigint,uuid) FROM PUBLIC,%I,%I,%I',
+SELECT format('REVOKE ALL ON FUNCTION activate_student_enrollment(text,uuid,uuid,bigint,bigint,uuid) FROM PUBLIC,%I,%I,%I,%I',
+  'ws_'||current_setting('app.workspace_key')||'_runtime',
   'ws_'||current_setting('app.workspace_key')||'_worker',
   'ws_'||current_setting('app.workspace_key')||'_exporter',
   'ws_'||current_setting('app.workspace_key')||'_function_owner') \gexec
 
 -- Archive command (workspace_archive_transactions.sql). Applied only when that draft is loaded.
-SELECT to_regprocedure('archive_student_enrollment(text,uuid,bigint,uuid,text)') IS NOT NULL AS has_archive \gset
+SELECT to_regprocedure('public.archive_student_enrollment(text,uuid,bigint,uuid,text)') IS NOT NULL AS has_archive \gset
 \if :has_archive
-SELECT format('GRANT SELECT,INSERT ON TABLE archive_command_log TO %I','ws_'||current_setting('app.workspace_key')||'_function_owner') \gexec
-SELECT format('GRANT UPDATE(idempotency_key) ON TABLE archive_command_log TO %I','ws_'||current_setting('app.workspace_key')||'_function_owner') \gexec
-SELECT format('GRANT UPDATE(state,ended_at) ON TABLE enrollments TO %I','ws_'||current_setting('app.workspace_key')||'_function_owner') \gexec
-SELECT format('GRANT UPDATE(state,ended_at) ON TABLE counselor_assignments TO %I','ws_'||current_setting('app.workspace_key')||'_function_owner') \gexec
-SELECT format('GRANT UPDATE(lifecycle_state,archived_at) ON TABLE students TO %I','ws_'||current_setting('app.workspace_key')||'_function_owner') \gexec
-SELECT format('GRANT EXECUTE ON FUNCTION archive_student_enrollment(text,uuid,bigint,uuid,text) TO %I','ws_'||current_setting('app.workspace_key')||'_synth_exec') \gexec
-SELECT format('REVOKE ALL ON FUNCTION archive_student_enrollment(text,uuid,bigint,uuid,text) FROM PUBLIC,%I,%I,%I,%I',
+SELECT format('GRANT SELECT,INSERT ON TABLE public.archive_command_log TO %I','ws_'||current_setting('app.workspace_key')||'_function_owner') \gexec
+SELECT format('GRANT UPDATE(idempotency_key) ON TABLE public.archive_command_log TO %I','ws_'||current_setting('app.workspace_key')||'_function_owner') \gexec
+SELECT format('GRANT UPDATE(state,ended_at) ON TABLE public.enrollments TO %I','ws_'||current_setting('app.workspace_key')||'_function_owner') \gexec
+SELECT format('GRANT UPDATE(state,ended_at) ON TABLE public.counselor_assignments TO %I','ws_'||current_setting('app.workspace_key')||'_function_owner') \gexec
+SELECT format('GRANT UPDATE(lifecycle_state,archived_at) ON TABLE public.students TO %I','ws_'||current_setting('app.workspace_key')||'_function_owner') \gexec
+SELECT format('GRANT EXECUTE ON FUNCTION public.archive_student_enrollment(text,uuid,bigint,uuid,text) TO %I','ws_'||current_setting('app.workspace_key')||'_synth_exec') \gexec
+SELECT format('REVOKE ALL ON FUNCTION public.archive_student_enrollment(text,uuid,bigint,uuid,text) FROM PUBLIC,%I,%I,%I,%I',
   'ws_'||current_setting('app.workspace_key')||'_runtime','ws_'||current_setting('app.workspace_key')||'_worker',
   'ws_'||current_setting('app.workspace_key')||'_exporter','ws_'||current_setting('app.workspace_key')||'_function_owner') \gexec
-SELECT format('GRANT SELECT,INSERT ON TABLE reactivation_command_log TO %I','ws_'||current_setting('app.workspace_key')||'_function_owner') \gexec
+DO $archive_privilege_check$
+DECLARE v_role text := 'ws_'||current_setting('app.workspace_key')||'_synth_exec';
+BEGIN
+  IF NOT has_function_privilege(v_role,'public.archive_student_enrollment(text,uuid,bigint,uuid,text)','EXECUTE') THEN
+    RAISE EXCEPTION 'lifecycle containment: NOLOGIN synthetic identity lacks archive EXECUTE';
+  END IF;
+  IF has_function_privilege('ws_'||current_setting('app.workspace_key')||'_runtime','public.archive_student_enrollment(text,uuid,bigint,uuid,text)','EXECUTE') THEN
+    RAISE EXCEPTION 'lifecycle containment: runtime unexpectedly has archive EXECUTE';
+  END IF;
+END $archive_privilege_check$;
+SELECT format('GRANT SELECT,INSERT ON TABLE public.reactivation_command_log TO %I','ws_'||current_setting('app.workspace_key')||'_function_owner') \gexec
 SELECT format('GRANT SELECT ON TABLE membership_roles TO %I','ws_'||current_setting('app.workspace_key')||'_function_owner') \gexec
 -- The approved reversal-window rule is a pure policy function. The command owner evaluates it; the runtime
 -- may read the deadline to display it. Neither can change the rule: that needs a schema change.
@@ -257,14 +299,80 @@ SELECT format('GRANT EXECUTE ON FUNCTION credit_reversal_window_end(timestamptz)
   'ws_'||current_setting('app.workspace_key')||'_function_owner','ws_'||current_setting('app.workspace_key')||'_runtime') \gexec
 SELECT format('GRANT EXECUTE ON FUNCTION credit_reversal_eligible(timestamptz,timestamptz) TO %I,%I',
   'ws_'||current_setting('app.workspace_key')||'_function_owner','ws_'||current_setting('app.workspace_key')||'_runtime') \gexec
-SELECT format('GRANT UPDATE(idempotency_key) ON TABLE reactivation_command_log TO %I','ws_'||current_setting('app.workspace_key')||'_function_owner') \gexec
-SELECT format('GRANT INSERT ON TABLE enrollments,counselor_assignments TO %I','ws_'||current_setting('app.workspace_key')||'_function_owner') \gexec
+SELECT format('GRANT UPDATE(idempotency_key) ON TABLE public.reactivation_command_log TO %I','ws_'||current_setting('app.workspace_key')||'_function_owner') \gexec
+SELECT format('GRANT INSERT ON TABLE public.enrollments,public.counselor_assignments TO %I','ws_'||current_setting('app.workspace_key')||'_function_owner') \gexec
 SELECT format('GRANT UPDATE(state,started_at) ON TABLE enrollments TO %I','ws_'||current_setting('app.workspace_key')||'_function_owner') \gexec
-SELECT format('GRANT EXECUTE ON FUNCTION reactivate_student_enrollment(text,uuid,uuid,bigint,uuid,uuid) TO %I','ws_'||current_setting('app.workspace_key')||'_synth_exec') \gexec
-SELECT format('REVOKE ALL ON FUNCTION reactivate_student_enrollment(text,uuid,uuid,bigint,uuid,uuid) FROM PUBLIC,%I,%I,%I,%I',
+SELECT format('GRANT EXECUTE ON FUNCTION public.reactivate_student_enrollment(text,uuid,uuid,bigint,uuid,uuid) TO %I','ws_'||current_setting('app.workspace_key')||'_synth_exec') \gexec
+SELECT format('REVOKE ALL ON FUNCTION public.reactivate_student_enrollment(text,uuid,uuid,bigint,uuid,uuid) FROM PUBLIC,%I,%I,%I,%I',
   'ws_'||current_setting('app.workspace_key')||'_runtime','ws_'||current_setting('app.workspace_key')||'_worker',
   'ws_'||current_setting('app.workspace_key')||'_exporter','ws_'||current_setting('app.workspace_key')||'_function_owner') \gexec
 \endif
+
+-- Lifecycle containment verification (fail closed). It proves the EFFECTIVE privileges, not merely the grants that
+-- were issued: the exact EXECUTE grantee set (PUBLIC shows as grantee 0), inheritance through the login roles,
+-- SECURITY DEFINER ownership, and that the one identity allowed to execute cannot be assumed by anything. It runs
+-- after every grant above and aborts the bootstrap on any difference. A command of a draft that is not loaded in
+-- this database is skipped; a skip is not a pass for that command (the test file asserts all four are present).
+DO $lifecycle_containment$
+DECLARE
+  k   text := current_setting('app.workspace_key');
+  syn text := 'ws_'||k||'_synth_exec';
+  fo  text := 'ws_'||k||'_function_owner';
+  app text[] := ARRAY['ws_'||k||'_runtime','ws_'||k||'_worker','ws_'||k||'_exporter',
+                      'ws_'||k||'_runtime_login','ws_'||k||'_worker_login','ws_'||k||'_exporter_login'];
+  sigs text[] := ARRAY[
+    'public.activate_student_enrollment(text,uuid,uuid,bigint,bigint,uuid)',
+    'public.activate_student_enrollment_synthetic(text,uuid,uuid,bigint,bigint,uuid,timestamptz)',
+    'public.archive_student_enrollment(text,uuid,bigint,uuid,text)',
+    'public.reactivate_student_enrollment(text,uuid,uuid,bigint,uuid,uuid)'];
+  s text; a text; grantees text; bad text; checked integer := 0;
+BEGIN
+  FOREACH s IN ARRAY sigs LOOP
+    CONTINUE WHEN to_regprocedure(s) IS NULL;
+    SELECT string_agg(CASE WHEN x.grantee = 0 THEN 'PUBLIC' ELSE x.grantee::regrole::text END, ',' ORDER BY x.grantee)
+      INTO grantees
+      FROM pg_proc p, LATERAL aclexplode(coalesce(p.proacl, acldefault('f', p.proowner))) x
+     WHERE p.oid = to_regprocedure(s) AND x.privilege_type = 'EXECUTE';
+    IF grantees IS DISTINCT FROM syn THEN
+      RAISE EXCEPTION 'lifecycle containment: % has EXECUTE grantees [%], expected only [%]', s, coalesce(grantees,'none'), syn
+        USING ERRCODE = 'insufficient_privilege';
+    END IF;
+    FOREACH a IN ARRAY app LOOP
+      IF has_function_privilege(a, s, 'EXECUTE') THEN
+        RAISE EXCEPTION 'lifecycle containment: % can execute %', a, s USING ERRCODE = 'insufficient_privilege';
+      END IF;
+    END LOOP;
+    IF NOT EXISTS (SELECT 1 FROM pg_proc p WHERE p.oid = to_regprocedure(s) AND p.prosecdef AND p.proowner = fo::regrole) THEN
+      RAISE EXCEPTION 'lifecycle containment: % is not SECURITY DEFINER owned by %', s, fo USING ERRCODE = 'insufficient_privilege';
+    END IF;
+    checked := checked + 1;
+  END LOOP;
+  -- The identity itself: NOLOGIN is not enough; nothing may be able to become it.
+  SELECT string_agg(x, ', ') INTO bad FROM (
+    SELECT unnest(ARRAY[
+      CASE WHEN r0.rolcanlogin    THEN 'LOGIN' END,
+      CASE WHEN r0.rolinherit     THEN 'INHERIT' END,
+      CASE WHEN r0.rolsuper       THEN 'SUPERUSER' END,
+      CASE WHEN r0.rolcreatedb    THEN 'CREATEDB' END,
+      CASE WHEN r0.rolcreaterole  THEN 'CREATEROLE' END,
+      CASE WHEN r0.rolreplication THEN 'REPLICATION' END,
+      CASE WHEN r0.rolbypassrls   THEN 'BYPASSRLS' END]) AS x
+      FROM pg_roles r0 WHERE r0.rolname = syn
+    UNION ALL
+    SELECT 'held by ' || m.member::regrole::text FROM pg_auth_members m WHERE m.roleid = syn::regrole
+    UNION ALL
+    SELECT 'member of ' || m.roleid::regrole::text FROM pg_auth_members m WHERE m.member = syn::regrole
+  ) z WHERE x IS NOT NULL;
+  IF bad IS NOT NULL THEN
+    RAISE EXCEPTION 'lifecycle containment: synthetic identity % is unsafe (%)', syn, bad USING ERRCODE = 'insufficient_privilege';
+  END IF;
+  FOREACH a IN ARRAY app LOOP
+    IF pg_has_role(a, syn, 'MEMBER') OR pg_has_role(a, syn, 'USAGE') THEN
+      RAISE EXCEPTION 'lifecycle containment: % can assume the synthetic identity %', a, syn USING ERRCODE = 'insufficient_privilege';
+    END IF;
+  END LOOP;
+  RAISE NOTICE 'lifecycle containment verified for % lifecycle command(s): only % may execute them and no application role can assume it', checked, syn;
+END $lifecycle_containment$;
 
 -- Source transfer freeze and write barrier (workspace_transfer_freeze.sql). Applied only when loaded.
 SELECT to_regprocedure('freeze_student_for_transfer(uuid,text,uuid,uuid,bigint,text,integer,timestamptz)') IS NOT NULL AS has_freeze \gset
@@ -467,6 +575,7 @@ DECLARE
   fo text := 'ws_'||k||'_function_owner';
   wr text := 'ws_'||k||'_synth_plan_writer';
   mg text := 'ws_'||k||'_plan_migrator';
+  dw text := 'ws_'||k||'_synth_domain_writer';
   k0 text := current_setting('app.workspace_key');  -- k is reused as a loop variable below
   inv text[];
   bad text;
@@ -479,7 +588,7 @@ BEGIN
   -- it looks the way it does. Any unexpected attribute or membership aborts the bootstrap. No reviewed
   -- procedure for repairing such a role exists (who may provision these identities is an open operational
   -- decision), so stopping is the only safe outcome.
-  FOREACH k IN ARRAY ARRAY[wr, mg] LOOP
+  FOREACH k IN ARRAY ARRAY[wr, mg, dw] LOOP
     IF NOT EXISTS (SELECT 1 FROM pg_roles WHERE rolname = k) THEN
       EXECUTE format('CREATE ROLE %I NOLOGIN NOSUPERUSER NOCREATEDB NOCREATEROLE NOINHERIT NOBYPASSRLS NOREPLICATION', k);
     ELSE
@@ -518,6 +627,12 @@ BEGIN
   -- FOR NO KEY UPDATE; grant only status, whose draft->published edge is guarded by the trigger. Runtime
   -- receives no UPDATE privilege. The writer is synthetic-only and membership-free (F-05).
   EXECUTE format('GRANT UPDATE(status) ON TABLE student_plan_versions TO %I', wr);
+  -- Lock-only UPDATE grants for the K1-K4 authorization protocol. Each granted identity column is immutable.
+  EXECUTE format('GRANT UPDATE(student_id) ON TABLE students TO %I', wr);
+  EXECUTE format('GRANT UPDATE(assignment_id) ON TABLE counselor_assignments TO %I', wr);
+  EXECUTE format('GRANT UPDATE(membership_id) ON TABLE workspace_memberships TO %I', wr);
+  EXECUTE format('GRANT UPDATE(membership_id) ON TABLE membership_roles TO %I', wr);
+  EXECUTE format('GRANT EXECUTE ON FUNCTION lock_plan_item_authority(uuid,uuid) TO %I', wr);
 
   -- runtime: create plan versions WITHOUT being able to choose legacy_json
   EXECUTE format('REVOKE INSERT ON TABLE student_plan_versions FROM %I', rt);
@@ -531,6 +646,16 @@ BEGIN
   EXECUTE format('GRANT SELECT ON TABLE plan_item_current_status, plan_version_rendered, plan_privileged_identities, '
                  'plan_item_transition_rules, student_plan_versions, student_plans, counselor_assignments, enrollments, workspace_memberships, '
                  'membership_roles, students, topics, subtopics, activities, exams, reviews, assignments TO %I', wr);
+
+  -- G-15/G-17 domain writer: a separate NOLOGIN synthetic identity, never an application role.
+  EXECUTE format('GRANT SELECT ON TABLE workspace_profile, students, activities, reviews, review_series, '
+                 'review_generation_commands, study_sessions, test_attempts, test_definitions, exams, exam_results, '
+                 'classes, class_sessions, class_session_participants, topics, chapters, subjects TO %I', dw);
+  EXECUTE format('GRANT INSERT ON TABLE review_series, reviews, review_generation_commands TO %I', dw);
+  -- FOR UPDATE serializes concurrent generation within a series; the table trigger rejects any UPDATE.
+  EXECUTE format('GRANT UPDATE(review_series_id) ON TABLE review_series TO %I', dw);
+  EXECUTE format('REVOKE ALL ON TABLE review_series, review_generation_commands FROM PUBLIC,%I,%I,%I', rt,
+                 'ws_'||k0||'_worker','ws_'||k0||'_exporter');
 
   -- migration identity: insert plan versions (including legacy_json) and read what the guard reads
   EXECUTE format('GRANT SELECT, INSERT ON TABLE student_plan_versions TO %I', mg);
@@ -608,7 +733,7 @@ BEGIN
     EXECUTE format('GRANT SELECT ON TABLE iso_rls_bypass_roles TO %I', fo);
     DELETE FROM iso_rls_bypass_roles;
     FOREACH r IN ARRAY ARRAY['table_owner','function_owner','governance_owner','freeze_owner',
-                              'inbox_owner','synth_plan_writer','plan_migrator'] LOOP
+                              'inbox_owner','synth_plan_writer','plan_migrator','synth_domain_writer'] LOOP
       INSERT INTO iso_rls_bypass_roles(role_name) VALUES ('ws_'||k||'_'||r);
     END LOOP;
   END IF;

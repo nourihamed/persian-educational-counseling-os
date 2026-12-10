@@ -32,12 +32,10 @@
 --   * No priority, urgency, estimated workload scale, dependencies, conflict groups, generation
 --     provenance, idempotency key or carry-forward link — the contract lists them, the decision did not
 --     settle their vocabularies, and contract §9 forbids inventing weights or thresholds.
---   * No Product Owner-approved from_status -> to_status graph. Decisions A2/B1/C1/D1/E1 settle actor
---     categories, draft publication state, empty publication, terminal destinations and legacy read-only
---     semantics, but do not approve exact edges. The base schema therefore creates an EMPTY
---     plan_item_transition_rules table: every edge fails closed until a separate PO decision and reviewed
---     migration populate it. Test suites seed disposable test-only edges solely to exercise guard mechanics;
---     those fixtures are not production policy and are not evidence that the PO approved those edges.
+--   * The exact Product Owner-approved actor/from_status/to_status graph is seeded below from
+--     PO_DECISION_WS_PLAN_01_TRANSITIONS_2026-11-22.md (21 tuples; all other tuples denied).
+--     This policy catalog is immutable to runtime/application and synthetic writer identities. Tests assert
+--     exact catalog equality and exhaustively exercise all 98 actor/from/to combinations.
 --     A transition TO planned, counselor recording a student status, and student recording a counselor
 --     status remain explicitly refused. Whether a student may edit generated items (contract §9) is open.
 --   * Engine-created items will need a non-membership actor; none exists until Phase 12.
@@ -66,7 +64,8 @@
 --     normalized), and a legacy_json insert is accepted only from the dedicated NOLOGIN migration identity.
 --   F-03 MEDIUM — open semantics were permissive. Publishing an EMPTY normalized version and recording
 --     status on a DRAFT version's items are now refused, pending Product Owner decisions; the refusal says
---     so. No transition graph is invented.
+--     so. At that review date no transition graph was invented; the Product Owner later approved the exact
+--     21-edge graph on 2026-11-22, now seeded in plan_item_transition_rules below.
 --   F-04 MEDIUM — the backfill. Adding the column with DEFAULT 'normalized' would have classified every
 --     historical row as normalized and the empty-JSON CHECK would then have failed on any real history.
 --     Existing rows are now classified legacy_json at the moment the column is added; only rows created
@@ -379,7 +378,7 @@ CREATE TRIGGER student_plan_versions_model_guard
 
 -- Ownership-bound targets for the composite foreign keys below.
 ALTER TABLE student_plans ADD CONSTRAINT student_plans_id_student_key UNIQUE (plan_id, student_id);
-CREATE UNIQUE INDEX activities_id_student_key ON activities(activity_id, student_id);
+-- activities(activity_id,student_id) is a canonical composite key in workspace_schema_draft.sql.
 
 -- ======================================================================================================
 -- 2. Plan items — the definition, insert-only
@@ -422,6 +421,42 @@ CREATE TABLE plan_items (
 );
 CREATE INDEX plan_items_student_date_idx ON plan_items(student_id, planned_local_date);
 
+-- OBS-2 / WS-AUTHZ-RACE-01: serialize authorization against assignment, membership and role revocation.
+-- Global order follows G-16 K1..K4: Student -> CounselorAssignment rows -> Membership -> MembershipRole.
+-- Each authority predicate is evaluated in a NEW statement after these locks, under READ COMMITTED.
+CREATE FUNCTION lock_plan_item_authority(p_membership uuid, p_student uuid) RETURNS void
+LANGUAGE plpgsql SECURITY INVOKER AS $body$
+BEGIN
+  IF current_setting('transaction_isolation') <> 'read committed' THEN
+    RAISE EXCEPTION 'plan authorization requires READ COMMITTED so post-lock checks see committed revocations'
+      USING ERRCODE='insufficient_privilege';
+  END IF;
+  PERFORM s.student_id FROM public.students s
+   WHERE s.student_id=p_student
+   FOR SHARE;
+  IF NOT FOUND THEN
+    RAISE EXCEPTION 'student is not available for plan authorization' USING ERRCODE='no_data_found';
+  END IF;
+  IF p_membership IS NULL THEN
+    RETURN; -- Student principal: K1 only; student read/write scope remains independently fail-closed.
+  END IF;
+  -- K2: lock all assignment rows for this membership/student, including ended history, in stable key order.
+  PERFORM ca.assignment_id
+    FROM public.counselor_assignments ca
+    JOIN public.enrollments e ON e.enrollment_id=ca.enrollment_id
+   WHERE ca.counselor_membership_id=p_membership AND e.student_id=p_student
+   ORDER BY ca.assignment_id
+   FOR SHARE OF ca;
+  -- K3/K4: revocation/suspension cannot pass these locks before the authority decision commits.
+  PERFORM m.membership_id FROM public.workspace_memberships m
+   WHERE m.membership_id=p_membership
+   FOR SHARE;
+  PERFORM r.membership_id FROM public.membership_roles r
+   WHERE r.membership_id=p_membership AND r.role_key='counselor'
+   FOR SHARE;
+END; $body$;
+REVOKE ALL ON FUNCTION lock_plan_item_authority(uuid,uuid) FROM PUBLIC;
+
 CREATE FUNCTION guard_plan_item() RETURNS trigger LANGUAGE plpgsql AS $body$
 DECLARE v_status text; v_model text;
 BEGIN
@@ -436,6 +471,15 @@ BEGIN
                     'caller binding exists; plan items are writable only by the synthetic test identity'
       USING ERRCODE='insufficient_privilege';
   END IF;
+  -- WS-ISO-01 (decision B): the author named on the row must BE the verified principal of this
+  -- transaction. A membership id supplied by the caller is a claim, never proof.
+  IF public.current_principal_membership() IS NULL
+     OR NEW.created_by_membership_id IS DISTINCT FROM public.current_principal_membership() THEN
+    RAISE EXCEPTION 'the plan item author must be the verified principal of this transaction'
+      USING ERRCODE='insufficient_privilege';
+  END IF;
+  -- Acquire K1..K4 before evaluating the assignment/membership/role predicate.
+  PERFORM public.lock_plan_item_authority(NEW.created_by_membership_id,NEW.student_id);
   -- Shared lock is the other half of the publication protocol: publication's UPDATE/NO KEY UPDATE
   -- lock conflicts with this FOR SHARE. If item insertion wins, publication waits and then sees the item;
   -- if publication wins, this waits and then observes published, refusing the late item.
@@ -450,13 +494,6 @@ BEGIN
   IF v_status IS DISTINCT FROM 'draft' THEN
     RAISE EXCEPTION 'items can only be added to a DRAFT plan version; a published version is immutable'
       USING ERRCODE='check_violation';
-  END IF;
-  -- WS-ISO-01 (decision B): the author named on the row must BE the verified principal of this
-  -- transaction. A membership id supplied by the caller is a claim, never proof.
-  IF public.current_principal_membership() IS NULL
-     OR NEW.created_by_membership_id IS DISTINCT FROM public.current_principal_membership() THEN
-    RAISE EXCEPTION 'the plan item author must be the verified principal of this transaction'
-      USING ERRCODE='insufficient_privilege';
   END IF;
   IF NOT public.counselor_may_access_student(NEW.created_by_membership_id, NEW.student_id) THEN
     RAISE EXCEPTION 'membership % is not an active, accepted counselor of student %; it cannot plan for '
@@ -514,10 +551,9 @@ LANGUAGE sql STABLE AS $body$
                     WHERE e.plan_item_id = p_item ORDER BY e.seq_no DESC LIMIT 1), 'planned');
 $body$;
 
--- H-04: the accepted PO decisions authorize actor categories and terminal states, but do NOT define
--- the complete from_status -> to_status graph. Keep this table EMPTY in the base draft. A later, explicit
--- Product Owner decision must populate it through a reviewed migration; absent an exact edge, the guard
--- refuses the transition. Test-only fixtures may populate it in disposable synthetic databases.
+-- H-04 / WS-PLAN-01: the Product Owner approved exactly these 21 actor/from/to tuples
+-- (PO_DECISION_WS_PLAN_01_TRANSITIONS_2026-11-22.md). All other tuples remain denied by the guard.
+-- 'membership' is the database actor_kind for the approved responsible-counselor actor category.
 CREATE TABLE plan_item_transition_rules (
   actor_kind  text NOT NULL CHECK (actor_kind IN ('membership','student')),
   from_status text NOT NULL CHECK (from_status IN ('planned','in_progress','completed','partially_completed','deferred','skipped','cancelled')),
@@ -525,6 +561,28 @@ CREATE TABLE plan_item_transition_rules (
   PRIMARY KEY (actor_kind, from_status, to_status),
   CHECK (from_status <> to_status)
 );
+INSERT INTO plan_item_transition_rules(actor_kind,from_status,to_status) VALUES
+  ('student','planned','in_progress'),
+  ('student','planned','partially_completed'),
+  ('student','planned','completed'),
+  ('student','in_progress','partially_completed'),
+  ('student','in_progress','completed'),
+  ('student','partially_completed','in_progress'),
+  ('student','partially_completed','completed'),
+  ('student','deferred','in_progress'),
+  ('student','deferred','partially_completed'),
+  ('student','deferred','completed'),
+  ('membership','planned','deferred'),
+  ('membership','planned','skipped'),
+  ('membership','planned','cancelled'),
+  ('membership','in_progress','deferred'),
+  ('membership','in_progress','skipped'),
+  ('membership','in_progress','cancelled'),
+  ('membership','partially_completed','deferred'),
+  ('membership','partially_completed','skipped'),
+  ('membership','partially_completed','cancelled'),
+  ('membership','deferred','skipped'),
+  ('membership','deferred','cancelled');
 REVOKE ALL ON TABLE plan_item_transition_rules FROM PUBLIC;
 
 CREATE FUNCTION guard_plan_item_status_event() RETURNS trigger LANGUAGE plpgsql AS $body$
@@ -539,19 +597,21 @@ BEGIN
                     'binding exists; transitions are writable only by the synthetic test identity'
       USING ERRCODE='insufficient_privilege';
   END IF;
-  -- WS-ISO-01 (decision B): the actor named on the row must BE the verified principal of this transaction.
-  -- A student actor is the student who owns the item; a membership actor is that counselor membership.
+  -- WS-ISO-01 (decision B): bind the claimed actor to the verified principal, then acquire the
+  -- canonical K1..K4 authorization locks before any counselor predicate is evaluated.
   IF NEW.actor_kind = 'student' THEN
     IF public.current_principal_student() IS NULL OR public.current_principal_student() IS DISTINCT FROM NEW.student_id THEN
       RAISE EXCEPTION 'a student transition must be made by that student as the verified principal'
         USING ERRCODE='insufficient_privilege';
     END IF;
+    PERFORM public.lock_plan_item_authority(NULL,NEW.student_id);
   ELSE
     IF public.current_principal_membership() IS NULL
        OR NEW.actor_membership_id IS DISTINCT FROM public.current_principal_membership() THEN
       RAISE EXCEPTION 'the transition actor must be the verified principal of this transaction'
         USING ERRCODE='insufficient_privilege';
     END IF;
+    PERFORM public.lock_plan_item_authority(NEW.actor_membership_id,NEW.student_id);
   END IF;
   -- Decision B1 (Product Owner, 2026-11-20): no status transition on the items of a draft version.
   IF (SELECT v.status FROM public.plan_items i JOIN public.student_plan_versions v
@@ -601,15 +661,15 @@ BEGIN
         NEW.actor_membership_id, NEW.student_id USING ERRCODE='insufficient_privilege';
     END IF;
   END IF;
-  -- H-04: actor/destination authorization is not a substitute for an approved state edge. This table is
-  -- empty in the schema draft; therefore every edge remains refused until the Product Owner approves it.
+  -- H-04: actor/destination authorization is not a substitute for an approved state edge. The exact
+  -- Product Owner-approved catalog is seeded in this draft; only an exact actor/from/to tuple is accepted.
   IF NOT EXISTS (
     SELECT 1 FROM public.plan_item_transition_rules r
      WHERE r.actor_kind = NEW.actor_kind
        AND r.from_status = NEW.from_status
        AND r.to_status = NEW.to_status
   ) THEN
-    RAISE EXCEPTION 'transition edge % -> % for actor % is not explicitly approved; refused fail-closed (WS-PLAN-01 open)',
+    RAISE EXCEPTION 'transition edge % -> % for actor % is not explicitly approved; refused fail-closed (WS-PLAN-01)',
       NEW.from_status, NEW.to_status, NEW.actor_kind USING ERRCODE='insufficient_privilege';
   END IF;
   RETURN NEW;
