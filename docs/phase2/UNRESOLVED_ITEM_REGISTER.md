@@ -641,7 +641,7 @@ named decision, the remaining work is ordinary implementation with tests.
 | REPO-HIST-CONTACTS | PRODUCT_OWNER_DECISION | no | NON_BLOCKING_FAIL_CLOSED | A recorded Product Owner decision; if B, a post-rewrite scan with zero history exceptions. |
 | WS-AUTHZ-RACE-01 | IMPLEMENTATION_DEFECT, SUPERVISOR_FINDING | yes | NON_BLOCKING_FAIL_CLOSED | K1-K4 shared-lock helper is implemented and revocation/append-first races passed CI run #778; exact-head CI remains pending; keep the NOLOGIN synthetic writer only. |
 | WS-LIFECYCLE-ACTOR-01 | IMPLEMENTATION_DEFECT, SUPERVISOR_FINDING | yes | BLOCKING | Exact-head CI verifies NOLOGIN-synthetic-only EXECUTE containment and LE-1/LE-2/LE-3 locks; full verified-principal equality, responsible-counselor/approved-manager scope, revocation-safe authorization and audit actor binding remain mandatory before runtime access. |
-| WS-PROGRESS-RISK-01 | IMPLEMENTATION_DEFECT, PRODUCT_OWNER_DECISION | partly | BLOCKING | Typed read-only source projection with RLS and timestamp provenance; no formulas/mastery/Risk Engine; legacy metrics and Risk writes fail-closed; actor attribution and full typed fact inventory remain open. |
+| WS-PROGRESS-RISK-01 | IMPLEMENTATION_DEFECT, PRODUCT_OWNER_DECISION | partly | BLOCKING | Typed read-only source projection with RLS and timestamp provenance; no formulas/mastery/Risk Engine; legacy metrics and Risk writes fail-closed; PO has approved immutable append-only Assignment/Activity event history (corrections append new events), but transition graph, actor/system authority, overdue effective-time policy, actor attribution and full typed fact inventory remain open. |
 
 ## What this register deliberately does not do
 
