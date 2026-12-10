@@ -785,5 +785,5 @@ This evidence applies only to the synthetic SQL/schema cases in the workflow. Pr
 - Updated the canonical Workspace draft schema and Activity due-date partial index.
 - Added G17-OVERDUE-01..03 regression assertions for rejected persisted values and index predicate shape.
 - Updated the G-17 reconciliation proposal, remaining execution plan and unresolved-item register.
-- Exact-head PostgreSQL 16 CI is pending; no event ledger, overdue Worker, runtime write path, or overdue read-model semantics are approved by this change.
+- Exact-head PostgreSQL 16 Actions run #946 passed on SHA 57ae0f2cabb4db19b8dc094fe5caa2f022080f50 (31/31 steps successful). No event ledger, overdue Worker, runtime write path, or overdue read-model semantics are approved by this change.
 - Phase 2 remains NOT READY; Phase 3 NOT AUTHORIZED; D-014 synthetic-only.
