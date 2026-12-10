@@ -1342,3 +1342,12 @@ The Product Owner explicitly selected Option A for the G-17 overdue schema recon
 The implementation is schema/test draft work only. Exact-head PostgreSQL 16 CI is pending; historical run #946 applies to a withdrawn experiment and is not evidence for this branch. G17-H01 is remediated at draft-schema level pending CI and independent review. Transition matrices, actor/worker authority, overdue boundary/timezone/eligible-state/as_of semantics, Assignment/Activity event history, and Progress source provenance remain open. No production migration, runtime write path, worker, production verifier, or real student data is authorized.
 
 **Current gate:** Phase 2 NOT READY; Phase 3 NOT AUTHORIZED; PR #15 Open/Draft/Unmerged; D-014 synthetic-only.
+
+
+## Run #1082 exact-head verification — 2026-12-11
+
+GitHub Actions workflow run **#1082** (run ID `48629267389`) completed with **SUCCESS** on exact commit `f5e6e4937c97b2a51f8cabc6ceb83d101d0b1778`. The `postgres-draft-tests` job completed successfully, including step 17, **Apply Workspace draft and run schema regression suite**. This verifies that the current Workspace draft schema and the wired schema regression suite execute successfully on PostgreSQL 16 at that exact commit. The run did not execute a separate G-17 Assignment/Activity event-ledger suite because no such event implementation exists. G17-OVERDUE-01..03 are part of the Activity source test suite wired by the schema/source test step; the workflow step passed.
+
+**G17-H01:** schema-level reconciliation is now implemented and CI-verified on the exact commit; pending independent static review only. No production migration or retained legacy data conversion is covered.
+
+**Current gate:** Phase 2 NOT READY; Phase 3 NOT AUTHORIZED; PR #15 Open/Draft/Unmerged; D-014 synthetic-only.
