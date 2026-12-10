@@ -318,3 +318,7 @@ G-15 has a synthetic-only implementation and earlier CI evidence, but is not acc
 ## 2026-12-10 — G-26 phase boundary clarification
 
 `MIGRATION_G26_ACCEPTANCE_CONTRACT.md` remains a later-phase acceptance contract. G-26 migration implementation, clean-install/upgrade/recovery evidence and lock/volume measurement are **LATER_PHASE**, not Phase 2 exit deliverables. Alembic is a stated project preference; the framework and pinned version are not yet a verified approved implementation choice. At Phase 3 entry, confirm the framework/version and execute the full acceptance contract before any runtime deployment. This does not authorize migration implementation or production DDL during Phase 2.
+
+## 2026-12-10 — G-16 independent review gate update
+
+G-16 revision 3 received an independent static review (`G16_INDEPENDENT_REVIEW_2026-12-10.md`). The design is suitable only for continued documentation/decision work; it is not approved for implementation or runtime. X-06 ownership-generation currency proof and post-switch Read Fencing are absent; X-03 / PS-1..PS-8 production principal and Platform projection trust channel remain unavailable; the 299 test IDs are planned, with zero G-16 tests executed. PO decisions X-01, U-01..U-10, X-02, X-04 and X-05 remain open; LE-1..LE-3 are not all closed/accepted. G-16 remains OPEN/BLOCKING. No SQL, migration, runtime grants or production keys. Phase 2 NOT READY; Phase 3 NOT AUTHORIZED; D-014 synthetic-only.
