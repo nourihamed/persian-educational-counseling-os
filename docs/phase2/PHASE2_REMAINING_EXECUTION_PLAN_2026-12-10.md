@@ -319,3 +319,12 @@ PR #15 exact HEAD `cb87f22522167223df71fa047b9411114651b507` passed PostgreSQL 1
 ## 2026-12-10 — G-17 overdue Option A execution update
 
 Product Owner explicitly selected Option A. The canonical schema and Activity source regression suite now remove stored overdue from Activity/Assignment and assert the due index excludes it (G17-OVERDUE-01..03). Exact-head PostgreSQL 16 CI and independent review are pending. Do not infer this as approval of the remaining overdue calculation contract or of G-17 event commands. G17-H02/H03/H04 and the Platform Security actor boundary remain blocking. No production migration, runtime write path, worker, or real data is authorized.
+
+
+## Run #1082 exact-head verification — 2026-12-11
+
+GitHub Actions workflow run **#1082** (run ID `48629267389`) completed with **SUCCESS** on exact commit `f5e6e4937c97b2a51f8cabc6ceb83d101d0b1778`. The `postgres-draft-tests` job completed successfully, including step 17, **Apply Workspace draft and run schema regression suite**. This verifies that the current Workspace draft schema and the wired schema regression suite execute successfully on PostgreSQL 16 at that exact commit. The run did not execute a separate G-17 Assignment/Activity event-ledger suite because no such event implementation exists. G17-OVERDUE-01..03 are part of the Activity source test suite wired by the schema/source test step; the workflow step passed.
+
+**G17-H01:** schema-level reconciliation is now implemented and CI-verified on the exact commit; pending independent static review only. No production migration or retained legacy data conversion is covered.
+
+Next G-17 work must remain within approved boundaries: resolve transition/actor and overdue read semantics, then design the append-only event ledger. Do not start event SQL or grant Runtime authority until the relevant Product Owner and Platform Security decisions are recorded.
