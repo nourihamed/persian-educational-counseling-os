@@ -1,25 +1,40 @@
-# G-17 Derived-Overdue Schema Reconciliation — Withdrawn Experiment Note
+# G-17 Derived-Overdue Schema Reconciliation — Implementation Report
 
 **Date:** 2026-12-10  
 **PR:** #15 (Draft, unmerged)  
-**Branch:** `implementation/phase2-supervisor-remediation-2026-12-04`
+**Branch:** `implementation/phase2-supervisor-remediation-2026-12-04`  
+**Decision:** Product Owner selected Option A.
 
-## Correction
+## Decision applied
 
-The Product Owner's Option A confirmation in the 2026-12-10 conversation authorized continued execution of the remaining Phase 2 remediation. It did **not** select Option A in the separate G-17 overdue schema decision brief.
+The Product Owner selected Option A: `overdue` is a derived read/report indication, not a persisted Assignment/Activity lifecycle state and not an independent event.
 
-A temporary implementation experiment had removed `overdue` from persisted Assignment/Activity states, altered the Activity due-date partial index, and added three assertions. That experiment was reverted because the separate schema choice had not been explicitly authorized.
+The canonical Workspace draft schema now:
+- excludes `overdue` from `activities.state`;
+- excludes `overdue` from `assignments.state`;
+- limits `activities_student_due_idx` to persisted `planned` and `in_progress` rows.
 
-## Current repository state
+The Activity source regression suite adds:
+- **G17-OVERDUE-01:** Activity insert with stored `overdue` is rejected;
+- **G17-OVERDUE-02:** Assignment insert with stored `overdue` is rejected;
+- **G17-OVERDUE-03:** due-date partial-index predicate does not include `overdue`.
 
-- `workspace_schema_draft.sql` retains the prior Assignment and Activity state vocabularies, including `overdue`.
-- `activities_student_due_idx` retains its prior predicate.
-- The temporary G17-OVERDUE-01..03 assertions were removed.
-- The schema reconciliation proposal remains **NOT APPROVED**; options A and B remain open for explicit Product Owner selection.
-- The historical CI run #946 passed on the temporary experiment SHA, but it does not validate the current reverted schema. It must not be used as evidence for the current schema state.
+## Legacy synthetic data
 
-## Safety boundary
+The draft is intended to be rebuilt with synthetic fixtures. If a synthetic dataset must be retained, a legacy `overdue` value must be quarantined with source identity and migration provenance. No prior lifecycle state may be inferred or fabricated. No production migration is authorized by this change.
 
-No G-17 event ledger, overdue Worker, runtime write path, or overdue read-model calculation was added. Due-time comparison boundary, timezone/DST, eligible underlying states, changed/missing due dates, deferrals/pauses/cancellations, report `as_of` authority and API representation remain open.
+## Verification status
 
-**Current status:** this note documents a withdrawn experiment only. Phase 2 remains NOT READY; Phase 3 NOT AUTHORIZED; D-014 synthetic-only. This is not independent Supervisor approval.
+The schema and regression test edits are committed on PR #15. Exact-head PostgreSQL 16 CI for the resulting head is **PENDING**. Historical run #946 applies only to the earlier withdrawn experiment and is not evidence for this implementation.
+
+## Explicitly not resolved
+
+- Assignment/Activity append-only event tables and atomic commands;
+- transition matrices, actor permissions, trusted worker/system authority and reason codes;
+- due-time boundary, timezone/DST, eligible underlying states, missing/edited due dates, deferrals/pauses/cancellations;
+- authoritative API/report `as_of` and exact derived read-model representation;
+- historical source actor/time provenance.
+
+No overdue event, worker, runtime write path, API write path, or production data migration was added. D-014 synthetic-only remains mandatory.
+
+**Gate:** This closes only the stored-enum/index mismatch at draft-schema level after exact-head CI and independent review. G-17 remains OPEN/BLOCKING; Phase 2 NOT READY; Phase 3 NOT AUTHORIZED.
