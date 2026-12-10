@@ -229,3 +229,8 @@ Independent review: `G16_INDEPENDENT_REVIEW_2026-12-10.md`. G-16 revision 3 is d
 - G15-M01: global Series-start idempotency key uniqueness is scoped to the Workspace database, but not to student/Activity. PO/architecture must choose resource namespace before SQL change.
 - G15-M02: per-Series `FOR UPDATE` has no deterministic two-session race test; add a fresh-database lock-observation test and measured negative control.
 - G-16: design only, 299 planned acceptance IDs, zero executable tests and no schema/functions/roles/API/migration implementation. X-03/X-06/X-07, PO semantics and lock findings remain open.
+
+
+## 2026-12-10 — G15-M02 concurrency closure
+
+PR #15 exact HEAD `8843aa16953d4c7dda4fb98dea6b328c7b9f1db8` passed GitHub Actions run #1042 (`48610738567`). Four new G-15 two-session assertions passed: same-key replay, alias-key generation, rollback recovery, and a measured no-lock negative control. G15-M02 is closed for the tested scenarios. G15-M01 remains open pending PO decision on the Series-start idempotency namespace. G-16 remains design-only with 299 planned acceptance IDs and zero executable G-16 tests. Phase 2 NOT READY; Phase 3 NOT AUTHORIZED; D-014 synthetic-only.
