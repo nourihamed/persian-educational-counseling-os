@@ -310,3 +310,7 @@ Product Owner selected Option A and the canonical schema/test change is present 
 ## 2026-12-10 correction — G-17 overdue schema choice remains open
 
 The temporary Option A schema experiment was withdrawn because the user's Option A confirmation concerned continued Phase 2 execution, not the separate G-17 schema decision. The canonical schema and tests were restored. Neither overdue schema option is selected; do not count run #946 (which tested the withdrawn experiment) as current-schema evidence. Phase 2 remains NOT READY; Phase 3 NOT AUTHORIZED; D-014 synthetic-only.
+
+## 2026-12-10 — G-15 independent review gate update
+
+G-15 has a synthetic-only implementation and earlier CI evidence, but is not accepted for Phase 2 exit. Independent static review recorded G15-M01 (MEDIUM: globally scoped Series idempotency key) and G15-M02 (MEDIUM: missing concurrent generation race test) in `G15_INDEPENDENT_REVIEW_2026-12-10.md`. Required: approve idempotency namespace, scope the unique constraint and replay lookup consistently, add the two-session race suite, then run full PostgreSQL 16 CI on the exact final head. Remaining Product Owner semantics stay fail-closed. No production Review writes. Phase 2 remains NOT READY.
