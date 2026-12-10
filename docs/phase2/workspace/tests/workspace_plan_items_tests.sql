@@ -238,7 +238,7 @@ SELECT pln_err('PLN-16 a plan item cannot be DELETED (no DELETE privilege)', $q$
 -- Additional synthetic fixtures: one item per actor/from/to tuple in the exhaustive 2 x 7 x 7 matrix.
 -- They are inserted while the normalized version is still DRAFT, before its publication above.
 INSERT INTO plan_items(plan_item_id,plan_version_id,plan_id,student_id,item_no,topic_id,planned_local_date,timezone_name,created_by_membership_id)
-SELECT ('a4600000-0000-0000-0000-' || lpad(to_hex(n),12,'0'))::uuid,
+SELECT ('a4620000-0000-0000-0000-' || lpad(to_hex(n),12,'0'))::uuid,
        'a4510000-0000-0000-0000-000000000001','a4500000-0000-0000-0000-000000000001',
        'e4000000-0000-0000-0000-000000000001',n+1000,'a4320000-0000-0000-0000-000000000001',
        DATE '2026-12-10','Asia/Tehran','b4000000-0000-0000-0000-00000000000a'
@@ -666,7 +666,7 @@ BEGIN;
 SELECT test_establish('student','e4000000-0000-0000-0000-000000000001');
 
 SELECT pln_err('PLN-H4-MATRIX-008 student planned -> planned denied edge', $q$INSERT INTO plan_item_status_events(event_id,plan_item_id,student_id,seq_no,from_status,to_status,deferral_reason,reason_note,actor_kind,actor_membership_id)
-VALUES (gen_random_uuid(),'a4600000-0000-0000-0000-000000000008','e4000000-0000-0000-0000-000000000001',1,'planned','planned',NULL,'matrix test','student',NULL);$q$,'42501');
+VALUES (gen_random_uuid(),'a4620000-0000-0000-0000-000000000008','e4000000-0000-0000-0000-000000000001',1,'planned','planned',NULL,'matrix test','student',NULL);$q$,'42501');
 
 COMMIT;
 
@@ -674,7 +674,7 @@ BEGIN;
 SELECT test_establish('student','e4000000-0000-0000-0000-000000000001');
 
 SELECT pln_ok('PLN-H4-MATRIX-009 student planned -> in_progress approved edge', $q$INSERT INTO plan_item_status_events(event_id,plan_item_id,student_id,seq_no,from_status,to_status,deferral_reason,reason_note,actor_kind,actor_membership_id)
-VALUES (gen_random_uuid(),'a4600000-0000-0000-0000-000000000009','e4000000-0000-0000-0000-000000000001',1,'planned','in_progress',NULL,'matrix test','student',NULL);$q$);
+VALUES (gen_random_uuid(),'a4620000-0000-0000-0000-000000000009','e4000000-0000-0000-0000-000000000001',1,'planned','in_progress',NULL,'matrix test','student',NULL);$q$);
 
 COMMIT;
 
@@ -682,7 +682,7 @@ BEGIN;
 SELECT test_establish('student','e4000000-0000-0000-0000-000000000001');
 
 SELECT pln_ok('PLN-H4-MATRIX-010 student planned -> completed approved edge', $q$INSERT INTO plan_item_status_events(event_id,plan_item_id,student_id,seq_no,from_status,to_status,deferral_reason,reason_note,actor_kind,actor_membership_id)
-VALUES (gen_random_uuid(),'a4600000-0000-0000-0000-000000000010','e4000000-0000-0000-0000-000000000001',1,'planned','completed',NULL,'matrix test','student',NULL);$q$);
+VALUES (gen_random_uuid(),'a4620000-0000-0000-0000-000000000010','e4000000-0000-0000-0000-000000000001',1,'planned','completed',NULL,'matrix test','student',NULL);$q$);
 
 COMMIT;
 
@@ -690,7 +690,7 @@ BEGIN;
 SELECT test_establish('student','e4000000-0000-0000-0000-000000000001');
 
 SELECT pln_ok('PLN-H4-MATRIX-011 student planned -> partially_completed approved edge', $q$INSERT INTO plan_item_status_events(event_id,plan_item_id,student_id,seq_no,from_status,to_status,deferral_reason,reason_note,actor_kind,actor_membership_id)
-VALUES (gen_random_uuid(),'a4600000-0000-0000-0000-000000000011','e4000000-0000-0000-0000-000000000001',1,'planned','partially_completed',NULL,'matrix test','student',NULL);$q$);
+VALUES (gen_random_uuid(),'a4620000-0000-0000-0000-000000000011','e4000000-0000-0000-0000-000000000001',1,'planned','partially_completed',NULL,'matrix test','student',NULL);$q$);
 
 COMMIT;
 
@@ -698,7 +698,7 @@ BEGIN;
 SELECT test_establish('student','e4000000-0000-0000-0000-000000000001');
 
 SELECT pln_err('PLN-H4-MATRIX-012 student planned -> deferred denied edge', $q$INSERT INTO plan_item_status_events(event_id,plan_item_id,student_id,seq_no,from_status,to_status,deferral_reason,reason_note,actor_kind,actor_membership_id)
-VALUES (gen_random_uuid(),'a4600000-0000-0000-0000-000000000012','e4000000-0000-0000-0000-000000000001',1,'planned','deferred','other',NULL,'student',NULL);$q$,'42501');
+VALUES (gen_random_uuid(),'a4620000-0000-0000-0000-000000000012','e4000000-0000-0000-0000-000000000001',1,'planned','deferred','other',NULL,'student',NULL);$q$,'42501');
 
 COMMIT;
 
@@ -706,7 +706,7 @@ BEGIN;
 SELECT test_establish('student','e4000000-0000-0000-0000-000000000001');
 
 SELECT pln_err('PLN-H4-MATRIX-013 student planned -> skipped denied edge', $q$INSERT INTO plan_item_status_events(event_id,plan_item_id,student_id,seq_no,from_status,to_status,deferral_reason,reason_note,actor_kind,actor_membership_id)
-VALUES (gen_random_uuid(),'a4600000-0000-0000-0000-000000000013','e4000000-0000-0000-0000-000000000001',1,'planned','skipped',NULL,'matrix test','student',NULL);$q$,'42501');
+VALUES (gen_random_uuid(),'a4620000-0000-0000-0000-000000000013','e4000000-0000-0000-0000-000000000001',1,'planned','skipped',NULL,'matrix test','student',NULL);$q$,'42501');
 
 COMMIT;
 
@@ -714,595 +714,595 @@ BEGIN;
 SELECT test_establish('student','e4000000-0000-0000-0000-000000000001');
 
 SELECT pln_err('PLN-H4-MATRIX-014 student planned -> cancelled denied edge', $q$INSERT INTO plan_item_status_events(event_id,plan_item_id,student_id,seq_no,from_status,to_status,deferral_reason,reason_note,actor_kind,actor_membership_id)
-VALUES (gen_random_uuid(),'a4600000-0000-0000-0000-000000000014','e4000000-0000-0000-0000-000000000001',1,'planned','cancelled',NULL,'matrix test','student',NULL);$q$,'42501');
+VALUES (gen_random_uuid(),'a4620000-0000-0000-0000-000000000014','e4000000-0000-0000-0000-000000000001',1,'planned','cancelled',NULL,'matrix test','student',NULL);$q$,'42501');
 
 COMMIT;
 
 BEGIN;
 SELECT test_establish('student','e4000000-0000-0000-0000-000000000001');
 SELECT pln_ok('PLN-H4-MATRIX-SETUP-15 student establishes in_progress', $q$INSERT INTO plan_item_status_events(event_id,plan_item_id,student_id,seq_no,from_status,to_status,deferral_reason,reason_note,actor_kind,actor_membership_id)
-VALUES (gen_random_uuid(),'a4600000-0000-0000-0000-000000000015','e4000000-0000-0000-0000-000000000001',1,'planned','in_progress',NULL,'matrix test','student',NULL);$q$);
+VALUES (gen_random_uuid(),'a4620000-0000-0000-0000-000000000015','e4000000-0000-0000-0000-000000000001',1,'planned','in_progress',NULL,'matrix test','student',NULL);$q$);
 COMMIT;
 
 BEGIN;
 SELECT test_establish('student','e4000000-0000-0000-0000-000000000001');
 
 SELECT pln_err('PLN-H4-MATRIX-015 student in_progress -> planned denied edge', $q$INSERT INTO plan_item_status_events(event_id,plan_item_id,student_id,seq_no,from_status,to_status,deferral_reason,reason_note,actor_kind,actor_membership_id)
-VALUES (gen_random_uuid(),'a4600000-0000-0000-0000-000000000015','e4000000-0000-0000-0000-000000000001',2,'in_progress','planned',NULL,'matrix test','student',NULL);$q$,'42501');
+VALUES (gen_random_uuid(),'a4620000-0000-0000-0000-000000000015','e4000000-0000-0000-0000-000000000001',2,'in_progress','planned',NULL,'matrix test','student',NULL);$q$,'42501');
 
 COMMIT;
 
 BEGIN;
 SELECT test_establish('student','e4000000-0000-0000-0000-000000000001');
 SELECT pln_ok('PLN-H4-MATRIX-SETUP-16 student establishes in_progress', $q$INSERT INTO plan_item_status_events(event_id,plan_item_id,student_id,seq_no,from_status,to_status,deferral_reason,reason_note,actor_kind,actor_membership_id)
-VALUES (gen_random_uuid(),'a4600000-0000-0000-0000-000000000016','e4000000-0000-0000-0000-000000000001',1,'planned','in_progress',NULL,'matrix test','student',NULL);$q$);
+VALUES (gen_random_uuid(),'a4620000-0000-0000-0000-000000000016','e4000000-0000-0000-0000-000000000001',1,'planned','in_progress',NULL,'matrix test','student',NULL);$q$);
 COMMIT;
 
 BEGIN;
 SELECT test_establish('student','e4000000-0000-0000-0000-000000000001');
 
 SELECT pln_err('PLN-H4-MATRIX-016 student in_progress -> in_progress denied edge', $q$INSERT INTO plan_item_status_events(event_id,plan_item_id,student_id,seq_no,from_status,to_status,deferral_reason,reason_note,actor_kind,actor_membership_id)
-VALUES (gen_random_uuid(),'a4600000-0000-0000-0000-000000000016','e4000000-0000-0000-0000-000000000001',2,'in_progress','in_progress',NULL,'matrix test','student',NULL);$q$,'42501');
+VALUES (gen_random_uuid(),'a4620000-0000-0000-0000-000000000016','e4000000-0000-0000-0000-000000000001',2,'in_progress','in_progress',NULL,'matrix test','student',NULL);$q$,'42501');
 
 COMMIT;
 
 BEGIN;
 SELECT test_establish('student','e4000000-0000-0000-0000-000000000001');
 SELECT pln_ok('PLN-H4-MATRIX-SETUP-17 student establishes in_progress', $q$INSERT INTO plan_item_status_events(event_id,plan_item_id,student_id,seq_no,from_status,to_status,deferral_reason,reason_note,actor_kind,actor_membership_id)
-VALUES (gen_random_uuid(),'a4600000-0000-0000-0000-000000000017','e4000000-0000-0000-0000-000000000001',1,'planned','in_progress',NULL,'matrix test','student',NULL);$q$);
+VALUES (gen_random_uuid(),'a4620000-0000-0000-0000-000000000017','e4000000-0000-0000-0000-000000000001',1,'planned','in_progress',NULL,'matrix test','student',NULL);$q$);
 COMMIT;
 
 BEGIN;
 SELECT test_establish('student','e4000000-0000-0000-0000-000000000001');
 
 SELECT pln_ok('PLN-H4-MATRIX-017 student in_progress -> completed approved edge', $q$INSERT INTO plan_item_status_events(event_id,plan_item_id,student_id,seq_no,from_status,to_status,deferral_reason,reason_note,actor_kind,actor_membership_id)
-VALUES (gen_random_uuid(),'a4600000-0000-0000-0000-000000000017','e4000000-0000-0000-0000-000000000001',2,'in_progress','completed',NULL,'matrix test','student',NULL);$q$);
+VALUES (gen_random_uuid(),'a4620000-0000-0000-0000-000000000017','e4000000-0000-0000-0000-000000000001',2,'in_progress','completed',NULL,'matrix test','student',NULL);$q$);
 
 COMMIT;
 
 BEGIN;
 SELECT test_establish('student','e4000000-0000-0000-0000-000000000001');
 SELECT pln_ok('PLN-H4-MATRIX-SETUP-18 student establishes in_progress', $q$INSERT INTO plan_item_status_events(event_id,plan_item_id,student_id,seq_no,from_status,to_status,deferral_reason,reason_note,actor_kind,actor_membership_id)
-VALUES (gen_random_uuid(),'a4600000-0000-0000-0000-000000000018','e4000000-0000-0000-0000-000000000001',1,'planned','in_progress',NULL,'matrix test','student',NULL);$q$);
+VALUES (gen_random_uuid(),'a4620000-0000-0000-0000-000000000018','e4000000-0000-0000-0000-000000000001',1,'planned','in_progress',NULL,'matrix test','student',NULL);$q$);
 COMMIT;
 
 BEGIN;
 SELECT test_establish('student','e4000000-0000-0000-0000-000000000001');
 
 SELECT pln_ok('PLN-H4-MATRIX-018 student in_progress -> partially_completed approved edge', $q$INSERT INTO plan_item_status_events(event_id,plan_item_id,student_id,seq_no,from_status,to_status,deferral_reason,reason_note,actor_kind,actor_membership_id)
-VALUES (gen_random_uuid(),'a4600000-0000-0000-0000-000000000018','e4000000-0000-0000-0000-000000000001',2,'in_progress','partially_completed',NULL,'matrix test','student',NULL);$q$);
+VALUES (gen_random_uuid(),'a4620000-0000-0000-0000-000000000018','e4000000-0000-0000-0000-000000000001',2,'in_progress','partially_completed',NULL,'matrix test','student',NULL);$q$);
 
 COMMIT;
 
 BEGIN;
 SELECT test_establish('student','e4000000-0000-0000-0000-000000000001');
 SELECT pln_ok('PLN-H4-MATRIX-SETUP-19 student establishes in_progress', $q$INSERT INTO plan_item_status_events(event_id,plan_item_id,student_id,seq_no,from_status,to_status,deferral_reason,reason_note,actor_kind,actor_membership_id)
-VALUES (gen_random_uuid(),'a4600000-0000-0000-0000-000000000019','e4000000-0000-0000-0000-000000000001',1,'planned','in_progress',NULL,'matrix test','student',NULL);$q$);
+VALUES (gen_random_uuid(),'a4620000-0000-0000-0000-000000000019','e4000000-0000-0000-0000-000000000001',1,'planned','in_progress',NULL,'matrix test','student',NULL);$q$);
 COMMIT;
 
 BEGIN;
 SELECT test_establish('student','e4000000-0000-0000-0000-000000000001');
 
 SELECT pln_err('PLN-H4-MATRIX-019 student in_progress -> deferred denied edge', $q$INSERT INTO plan_item_status_events(event_id,plan_item_id,student_id,seq_no,from_status,to_status,deferral_reason,reason_note,actor_kind,actor_membership_id)
-VALUES (gen_random_uuid(),'a4600000-0000-0000-0000-000000000019','e4000000-0000-0000-0000-000000000001',2,'in_progress','deferred','other',NULL,'student',NULL);$q$,'42501');
+VALUES (gen_random_uuid(),'a4620000-0000-0000-0000-000000000019','e4000000-0000-0000-0000-000000000001',2,'in_progress','deferred','other',NULL,'student',NULL);$q$,'42501');
 
 COMMIT;
 
 BEGIN;
 SELECT test_establish('student','e4000000-0000-0000-0000-000000000001');
 SELECT pln_ok('PLN-H4-MATRIX-SETUP-20 student establishes in_progress', $q$INSERT INTO plan_item_status_events(event_id,plan_item_id,student_id,seq_no,from_status,to_status,deferral_reason,reason_note,actor_kind,actor_membership_id)
-VALUES (gen_random_uuid(),'a4600000-0000-0000-0000-000000000020','e4000000-0000-0000-0000-000000000001',1,'planned','in_progress',NULL,'matrix test','student',NULL);$q$);
+VALUES (gen_random_uuid(),'a4620000-0000-0000-0000-000000000020','e4000000-0000-0000-0000-000000000001',1,'planned','in_progress',NULL,'matrix test','student',NULL);$q$);
 COMMIT;
 
 BEGIN;
 SELECT test_establish('student','e4000000-0000-0000-0000-000000000001');
 
 SELECT pln_err('PLN-H4-MATRIX-020 student in_progress -> skipped denied edge', $q$INSERT INTO plan_item_status_events(event_id,plan_item_id,student_id,seq_no,from_status,to_status,deferral_reason,reason_note,actor_kind,actor_membership_id)
-VALUES (gen_random_uuid(),'a4600000-0000-0000-0000-000000000020','e4000000-0000-0000-0000-000000000001',2,'in_progress','skipped',NULL,'matrix test','student',NULL);$q$,'42501');
+VALUES (gen_random_uuid(),'a4620000-0000-0000-0000-000000000020','e4000000-0000-0000-0000-000000000001',2,'in_progress','skipped',NULL,'matrix test','student',NULL);$q$,'42501');
 
 COMMIT;
 
 BEGIN;
 SELECT test_establish('student','e4000000-0000-0000-0000-000000000001');
 SELECT pln_ok('PLN-H4-MATRIX-SETUP-21 student establishes in_progress', $q$INSERT INTO plan_item_status_events(event_id,plan_item_id,student_id,seq_no,from_status,to_status,deferral_reason,reason_note,actor_kind,actor_membership_id)
-VALUES (gen_random_uuid(),'a4600000-0000-0000-0000-000000000021','e4000000-0000-0000-0000-000000000001',1,'planned','in_progress',NULL,'matrix test','student',NULL);$q$);
+VALUES (gen_random_uuid(),'a4620000-0000-0000-0000-000000000021','e4000000-0000-0000-0000-000000000001',1,'planned','in_progress',NULL,'matrix test','student',NULL);$q$);
 COMMIT;
 
 BEGIN;
 SELECT test_establish('student','e4000000-0000-0000-0000-000000000001');
 
 SELECT pln_err('PLN-H4-MATRIX-021 student in_progress -> cancelled denied edge', $q$INSERT INTO plan_item_status_events(event_id,plan_item_id,student_id,seq_no,from_status,to_status,deferral_reason,reason_note,actor_kind,actor_membership_id)
-VALUES (gen_random_uuid(),'a4600000-0000-0000-0000-000000000021','e4000000-0000-0000-0000-000000000001',2,'in_progress','cancelled',NULL,'matrix test','student',NULL);$q$,'42501');
+VALUES (gen_random_uuid(),'a4620000-0000-0000-0000-000000000021','e4000000-0000-0000-0000-000000000001',2,'in_progress','cancelled',NULL,'matrix test','student',NULL);$q$,'42501');
 
 COMMIT;
 
 BEGIN;
 SELECT test_establish('student','e4000000-0000-0000-0000-000000000001');
 SELECT pln_ok('PLN-H4-MATRIX-SETUP-22 student establishes completed', $q$INSERT INTO plan_item_status_events(event_id,plan_item_id,student_id,seq_no,from_status,to_status,deferral_reason,reason_note,actor_kind,actor_membership_id)
-VALUES (gen_random_uuid(),'a4600000-0000-0000-0000-000000000022','e4000000-0000-0000-0000-000000000001',1,'planned','completed',NULL,'matrix test','student',NULL);$q$);
+VALUES (gen_random_uuid(),'a4620000-0000-0000-0000-000000000022','e4000000-0000-0000-0000-000000000001',1,'planned','completed',NULL,'matrix test','student',NULL);$q$);
 COMMIT;
 
 BEGIN;
 SELECT test_establish('student','e4000000-0000-0000-0000-000000000001');
 
 SELECT pln_err('PLN-H4-MATRIX-022 student completed -> planned denied edge', $q$INSERT INTO plan_item_status_events(event_id,plan_item_id,student_id,seq_no,from_status,to_status,deferral_reason,reason_note,actor_kind,actor_membership_id)
-VALUES (gen_random_uuid(),'a4600000-0000-0000-0000-000000000022','e4000000-0000-0000-0000-000000000001',2,'completed','planned',NULL,'matrix test','student',NULL);$q$,'23514');
+VALUES (gen_random_uuid(),'a4620000-0000-0000-0000-000000000022','e4000000-0000-0000-0000-000000000001',2,'completed','planned',NULL,'matrix test','student',NULL);$q$,'23514');
 
 COMMIT;
 
 BEGIN;
 SELECT test_establish('student','e4000000-0000-0000-0000-000000000001');
 SELECT pln_ok('PLN-H4-MATRIX-SETUP-23 student establishes completed', $q$INSERT INTO plan_item_status_events(event_id,plan_item_id,student_id,seq_no,from_status,to_status,deferral_reason,reason_note,actor_kind,actor_membership_id)
-VALUES (gen_random_uuid(),'a4600000-0000-0000-0000-000000000023','e4000000-0000-0000-0000-000000000001',1,'planned','completed',NULL,'matrix test','student',NULL);$q$);
+VALUES (gen_random_uuid(),'a4620000-0000-0000-0000-000000000023','e4000000-0000-0000-0000-000000000001',1,'planned','completed',NULL,'matrix test','student',NULL);$q$);
 COMMIT;
 
 BEGIN;
 SELECT test_establish('student','e4000000-0000-0000-0000-000000000001');
 
 SELECT pln_err('PLN-H4-MATRIX-023 student completed -> in_progress denied edge', $q$INSERT INTO plan_item_status_events(event_id,plan_item_id,student_id,seq_no,from_status,to_status,deferral_reason,reason_note,actor_kind,actor_membership_id)
-VALUES (gen_random_uuid(),'a4600000-0000-0000-0000-000000000023','e4000000-0000-0000-0000-000000000001',2,'completed','in_progress',NULL,'matrix test','student',NULL);$q$,'23514');
+VALUES (gen_random_uuid(),'a4620000-0000-0000-0000-000000000023','e4000000-0000-0000-0000-000000000001',2,'completed','in_progress',NULL,'matrix test','student',NULL);$q$,'23514');
 
 COMMIT;
 
 BEGIN;
 SELECT test_establish('student','e4000000-0000-0000-0000-000000000001');
 SELECT pln_ok('PLN-H4-MATRIX-SETUP-24 student establishes completed', $q$INSERT INTO plan_item_status_events(event_id,plan_item_id,student_id,seq_no,from_status,to_status,deferral_reason,reason_note,actor_kind,actor_membership_id)
-VALUES (gen_random_uuid(),'a4600000-0000-0000-0000-000000000024','e4000000-0000-0000-0000-000000000001',1,'planned','completed',NULL,'matrix test','student',NULL);$q$);
+VALUES (gen_random_uuid(),'a4620000-0000-0000-0000-000000000024','e4000000-0000-0000-0000-000000000001',1,'planned','completed',NULL,'matrix test','student',NULL);$q$);
 COMMIT;
 
 BEGIN;
 SELECT test_establish('student','e4000000-0000-0000-0000-000000000001');
 
 SELECT pln_err('PLN-H4-MATRIX-024 student completed -> completed denied edge', $q$INSERT INTO plan_item_status_events(event_id,plan_item_id,student_id,seq_no,from_status,to_status,deferral_reason,reason_note,actor_kind,actor_membership_id)
-VALUES (gen_random_uuid(),'a4600000-0000-0000-0000-000000000024','e4000000-0000-0000-0000-000000000001',2,'completed','completed',NULL,'matrix test','student',NULL);$q$,'23514');
+VALUES (gen_random_uuid(),'a4620000-0000-0000-0000-000000000024','e4000000-0000-0000-0000-000000000001',2,'completed','completed',NULL,'matrix test','student',NULL);$q$,'23514');
 
 COMMIT;
 
 BEGIN;
 SELECT test_establish('student','e4000000-0000-0000-0000-000000000001');
 SELECT pln_ok('PLN-H4-MATRIX-SETUP-25 student establishes completed', $q$INSERT INTO plan_item_status_events(event_id,plan_item_id,student_id,seq_no,from_status,to_status,deferral_reason,reason_note,actor_kind,actor_membership_id)
-VALUES (gen_random_uuid(),'a4600000-0000-0000-0000-000000000025','e4000000-0000-0000-0000-000000000001',1,'planned','completed',NULL,'matrix test','student',NULL);$q$);
+VALUES (gen_random_uuid(),'a4620000-0000-0000-0000-000000000025','e4000000-0000-0000-0000-000000000001',1,'planned','completed',NULL,'matrix test','student',NULL);$q$);
 COMMIT;
 
 BEGIN;
 SELECT test_establish('student','e4000000-0000-0000-0000-000000000001');
 
 SELECT pln_err('PLN-H4-MATRIX-025 student completed -> partially_completed denied edge', $q$INSERT INTO plan_item_status_events(event_id,plan_item_id,student_id,seq_no,from_status,to_status,deferral_reason,reason_note,actor_kind,actor_membership_id)
-VALUES (gen_random_uuid(),'a4600000-0000-0000-0000-000000000025','e4000000-0000-0000-0000-000000000001',2,'completed','partially_completed',NULL,'matrix test','student',NULL);$q$,'23514');
+VALUES (gen_random_uuid(),'a4620000-0000-0000-0000-000000000025','e4000000-0000-0000-0000-000000000001',2,'completed','partially_completed',NULL,'matrix test','student',NULL);$q$,'23514');
 
 COMMIT;
 
 BEGIN;
 SELECT test_establish('student','e4000000-0000-0000-0000-000000000001');
 SELECT pln_ok('PLN-H4-MATRIX-SETUP-26 student establishes completed', $q$INSERT INTO plan_item_status_events(event_id,plan_item_id,student_id,seq_no,from_status,to_status,deferral_reason,reason_note,actor_kind,actor_membership_id)
-VALUES (gen_random_uuid(),'a4600000-0000-0000-0000-000000000026','e4000000-0000-0000-0000-000000000001',1,'planned','completed',NULL,'matrix test','student',NULL);$q$);
+VALUES (gen_random_uuid(),'a4620000-0000-0000-0000-000000000026','e4000000-0000-0000-0000-000000000001',1,'planned','completed',NULL,'matrix test','student',NULL);$q$);
 COMMIT;
 
 BEGIN;
 SELECT test_establish('student','e4000000-0000-0000-0000-000000000001');
 
 SELECT pln_err('PLN-H4-MATRIX-026 student completed -> deferred denied edge', $q$INSERT INTO plan_item_status_events(event_id,plan_item_id,student_id,seq_no,from_status,to_status,deferral_reason,reason_note,actor_kind,actor_membership_id)
-VALUES (gen_random_uuid(),'a4600000-0000-0000-0000-000000000026','e4000000-0000-0000-0000-000000000001',2,'completed','deferred','other',NULL,'student',NULL);$q$,'23514');
+VALUES (gen_random_uuid(),'a4620000-0000-0000-0000-000000000026','e4000000-0000-0000-0000-000000000001',2,'completed','deferred','other',NULL,'student',NULL);$q$,'23514');
 
 COMMIT;
 
 BEGIN;
 SELECT test_establish('student','e4000000-0000-0000-0000-000000000001');
 SELECT pln_ok('PLN-H4-MATRIX-SETUP-27 student establishes completed', $q$INSERT INTO plan_item_status_events(event_id,plan_item_id,student_id,seq_no,from_status,to_status,deferral_reason,reason_note,actor_kind,actor_membership_id)
-VALUES (gen_random_uuid(),'a4600000-0000-0000-0000-000000000027','e4000000-0000-0000-0000-000000000001',1,'planned','completed',NULL,'matrix test','student',NULL);$q$);
+VALUES (gen_random_uuid(),'a4620000-0000-0000-0000-000000000027','e4000000-0000-0000-0000-000000000001',1,'planned','completed',NULL,'matrix test','student',NULL);$q$);
 COMMIT;
 
 BEGIN;
 SELECT test_establish('student','e4000000-0000-0000-0000-000000000001');
 
 SELECT pln_err('PLN-H4-MATRIX-027 student completed -> skipped denied edge', $q$INSERT INTO plan_item_status_events(event_id,plan_item_id,student_id,seq_no,from_status,to_status,deferral_reason,reason_note,actor_kind,actor_membership_id)
-VALUES (gen_random_uuid(),'a4600000-0000-0000-0000-000000000027','e4000000-0000-0000-0000-000000000001',2,'completed','skipped',NULL,'matrix test','student',NULL);$q$,'23514');
+VALUES (gen_random_uuid(),'a4620000-0000-0000-0000-000000000027','e4000000-0000-0000-0000-000000000001',2,'completed','skipped',NULL,'matrix test','student',NULL);$q$,'23514');
 
 COMMIT;
 
 BEGIN;
 SELECT test_establish('student','e4000000-0000-0000-0000-000000000001');
 SELECT pln_ok('PLN-H4-MATRIX-SETUP-28 student establishes completed', $q$INSERT INTO plan_item_status_events(event_id,plan_item_id,student_id,seq_no,from_status,to_status,deferral_reason,reason_note,actor_kind,actor_membership_id)
-VALUES (gen_random_uuid(),'a4600000-0000-0000-0000-000000000028','e4000000-0000-0000-0000-000000000001',1,'planned','completed',NULL,'matrix test','student',NULL);$q$);
+VALUES (gen_random_uuid(),'a4620000-0000-0000-0000-000000000028','e4000000-0000-0000-0000-000000000001',1,'planned','completed',NULL,'matrix test','student',NULL);$q$);
 COMMIT;
 
 BEGIN;
 SELECT test_establish('student','e4000000-0000-0000-0000-000000000001');
 
 SELECT pln_err('PLN-H4-MATRIX-028 student completed -> cancelled denied edge', $q$INSERT INTO plan_item_status_events(event_id,plan_item_id,student_id,seq_no,from_status,to_status,deferral_reason,reason_note,actor_kind,actor_membership_id)
-VALUES (gen_random_uuid(),'a4600000-0000-0000-0000-000000000028','e4000000-0000-0000-0000-000000000001',2,'completed','cancelled',NULL,'matrix test','student',NULL);$q$,'23514');
+VALUES (gen_random_uuid(),'a4620000-0000-0000-0000-000000000028','e4000000-0000-0000-0000-000000000001',2,'completed','cancelled',NULL,'matrix test','student',NULL);$q$,'23514');
 
 COMMIT;
 
 BEGIN;
 SELECT test_establish('student','e4000000-0000-0000-0000-000000000001');
 SELECT pln_ok('PLN-H4-MATRIX-SETUP-29 student establishes partially_completed', $q$INSERT INTO plan_item_status_events(event_id,plan_item_id,student_id,seq_no,from_status,to_status,deferral_reason,reason_note,actor_kind,actor_membership_id)
-VALUES (gen_random_uuid(),'a4600000-0000-0000-0000-000000000029','e4000000-0000-0000-0000-000000000001',1,'planned','partially_completed',NULL,'matrix test','student',NULL);$q$);
+VALUES (gen_random_uuid(),'a4620000-0000-0000-0000-000000000029','e4000000-0000-0000-0000-000000000001',1,'planned','partially_completed',NULL,'matrix test','student',NULL);$q$);
 COMMIT;
 
 BEGIN;
 SELECT test_establish('student','e4000000-0000-0000-0000-000000000001');
 
 SELECT pln_err('PLN-H4-MATRIX-029 student partially_completed -> planned denied edge', $q$INSERT INTO plan_item_status_events(event_id,plan_item_id,student_id,seq_no,from_status,to_status,deferral_reason,reason_note,actor_kind,actor_membership_id)
-VALUES (gen_random_uuid(),'a4600000-0000-0000-0000-000000000029','e4000000-0000-0000-0000-000000000001',2,'partially_completed','planned',NULL,'matrix test','student',NULL);$q$,'42501');
+VALUES (gen_random_uuid(),'a4620000-0000-0000-0000-000000000029','e4000000-0000-0000-0000-000000000001',2,'partially_completed','planned',NULL,'matrix test','student',NULL);$q$,'42501');
 
 COMMIT;
 
 BEGIN;
 SELECT test_establish('student','e4000000-0000-0000-0000-000000000001');
 SELECT pln_ok('PLN-H4-MATRIX-SETUP-30 student establishes partially_completed', $q$INSERT INTO plan_item_status_events(event_id,plan_item_id,student_id,seq_no,from_status,to_status,deferral_reason,reason_note,actor_kind,actor_membership_id)
-VALUES (gen_random_uuid(),'a4600000-0000-0000-0000-000000000030','e4000000-0000-0000-0000-000000000001',1,'planned','partially_completed',NULL,'matrix test','student',NULL);$q$);
+VALUES (gen_random_uuid(),'a4620000-0000-0000-0000-000000000030','e4000000-0000-0000-0000-000000000001',1,'planned','partially_completed',NULL,'matrix test','student',NULL);$q$);
 COMMIT;
 
 BEGIN;
 SELECT test_establish('student','e4000000-0000-0000-0000-000000000001');
 
 SELECT pln_ok('PLN-H4-MATRIX-030 student partially_completed -> in_progress approved edge', $q$INSERT INTO plan_item_status_events(event_id,plan_item_id,student_id,seq_no,from_status,to_status,deferral_reason,reason_note,actor_kind,actor_membership_id)
-VALUES (gen_random_uuid(),'a4600000-0000-0000-0000-000000000030','e4000000-0000-0000-0000-000000000001',2,'partially_completed','in_progress',NULL,'matrix test','student',NULL);$q$);
+VALUES (gen_random_uuid(),'a4620000-0000-0000-0000-000000000030','e4000000-0000-0000-0000-000000000001',2,'partially_completed','in_progress',NULL,'matrix test','student',NULL);$q$);
 
 COMMIT;
 
 BEGIN;
 SELECT test_establish('student','e4000000-0000-0000-0000-000000000001');
 SELECT pln_ok('PLN-H4-MATRIX-SETUP-31 student establishes partially_completed', $q$INSERT INTO plan_item_status_events(event_id,plan_item_id,student_id,seq_no,from_status,to_status,deferral_reason,reason_note,actor_kind,actor_membership_id)
-VALUES (gen_random_uuid(),'a4600000-0000-0000-0000-000000000031','e4000000-0000-0000-0000-000000000001',1,'planned','partially_completed',NULL,'matrix test','student',NULL);$q$);
+VALUES (gen_random_uuid(),'a4620000-0000-0000-0000-000000000031','e4000000-0000-0000-0000-000000000001',1,'planned','partially_completed',NULL,'matrix test','student',NULL);$q$);
 COMMIT;
 
 BEGIN;
 SELECT test_establish('student','e4000000-0000-0000-0000-000000000001');
 
 SELECT pln_ok('PLN-H4-MATRIX-031 student partially_completed -> completed approved edge', $q$INSERT INTO plan_item_status_events(event_id,plan_item_id,student_id,seq_no,from_status,to_status,deferral_reason,reason_note,actor_kind,actor_membership_id)
-VALUES (gen_random_uuid(),'a4600000-0000-0000-0000-000000000031','e4000000-0000-0000-0000-000000000001',2,'partially_completed','completed',NULL,'matrix test','student',NULL);$q$);
+VALUES (gen_random_uuid(),'a4620000-0000-0000-0000-000000000031','e4000000-0000-0000-0000-000000000001',2,'partially_completed','completed',NULL,'matrix test','student',NULL);$q$);
 
 COMMIT;
 
 BEGIN;
 SELECT test_establish('student','e4000000-0000-0000-0000-000000000001');
 SELECT pln_ok('PLN-H4-MATRIX-SETUP-32 student establishes partially_completed', $q$INSERT INTO plan_item_status_events(event_id,plan_item_id,student_id,seq_no,from_status,to_status,deferral_reason,reason_note,actor_kind,actor_membership_id)
-VALUES (gen_random_uuid(),'a4600000-0000-0000-0000-000000000032','e4000000-0000-0000-0000-000000000001',1,'planned','partially_completed',NULL,'matrix test','student',NULL);$q$);
+VALUES (gen_random_uuid(),'a4620000-0000-0000-0000-000000000032','e4000000-0000-0000-0000-000000000001',1,'planned','partially_completed',NULL,'matrix test','student',NULL);$q$);
 COMMIT;
 
 BEGIN;
 SELECT test_establish('student','e4000000-0000-0000-0000-000000000001');
 
 SELECT pln_err('PLN-H4-MATRIX-032 student partially_completed -> partially_completed denied edge', $q$INSERT INTO plan_item_status_events(event_id,plan_item_id,student_id,seq_no,from_status,to_status,deferral_reason,reason_note,actor_kind,actor_membership_id)
-VALUES (gen_random_uuid(),'a4600000-0000-0000-0000-000000000032','e4000000-0000-0000-0000-000000000001',2,'partially_completed','partially_completed',NULL,'matrix test','student',NULL);$q$,'42501');
+VALUES (gen_random_uuid(),'a4620000-0000-0000-0000-000000000032','e4000000-0000-0000-0000-000000000001',2,'partially_completed','partially_completed',NULL,'matrix test','student',NULL);$q$,'42501');
 
 COMMIT;
 
 BEGIN;
 SELECT test_establish('student','e4000000-0000-0000-0000-000000000001');
 SELECT pln_ok('PLN-H4-MATRIX-SETUP-33 student establishes partially_completed', $q$INSERT INTO plan_item_status_events(event_id,plan_item_id,student_id,seq_no,from_status,to_status,deferral_reason,reason_note,actor_kind,actor_membership_id)
-VALUES (gen_random_uuid(),'a4600000-0000-0000-0000-000000000033','e4000000-0000-0000-0000-000000000001',1,'planned','partially_completed',NULL,'matrix test','student',NULL);$q$);
+VALUES (gen_random_uuid(),'a4620000-0000-0000-0000-000000000033','e4000000-0000-0000-0000-000000000001',1,'planned','partially_completed',NULL,'matrix test','student',NULL);$q$);
 COMMIT;
 
 BEGIN;
 SELECT test_establish('student','e4000000-0000-0000-0000-000000000001');
 
 SELECT pln_err('PLN-H4-MATRIX-033 student partially_completed -> deferred denied edge', $q$INSERT INTO plan_item_status_events(event_id,plan_item_id,student_id,seq_no,from_status,to_status,deferral_reason,reason_note,actor_kind,actor_membership_id)
-VALUES (gen_random_uuid(),'a4600000-0000-0000-0000-000000000033','e4000000-0000-0000-0000-000000000001',2,'partially_completed','deferred','other',NULL,'student',NULL);$q$,'42501');
+VALUES (gen_random_uuid(),'a4620000-0000-0000-0000-000000000033','e4000000-0000-0000-0000-000000000001',2,'partially_completed','deferred','other',NULL,'student',NULL);$q$,'42501');
 
 COMMIT;
 
 BEGIN;
 SELECT test_establish('student','e4000000-0000-0000-0000-000000000001');
 SELECT pln_ok('PLN-H4-MATRIX-SETUP-34 student establishes partially_completed', $q$INSERT INTO plan_item_status_events(event_id,plan_item_id,student_id,seq_no,from_status,to_status,deferral_reason,reason_note,actor_kind,actor_membership_id)
-VALUES (gen_random_uuid(),'a4600000-0000-0000-0000-000000000034','e4000000-0000-0000-0000-000000000001',1,'planned','partially_completed',NULL,'matrix test','student',NULL);$q$);
+VALUES (gen_random_uuid(),'a4620000-0000-0000-0000-000000000034','e4000000-0000-0000-0000-000000000001',1,'planned','partially_completed',NULL,'matrix test','student',NULL);$q$);
 COMMIT;
 
 BEGIN;
 SELECT test_establish('student','e4000000-0000-0000-0000-000000000001');
 
 SELECT pln_err('PLN-H4-MATRIX-034 student partially_completed -> skipped denied edge', $q$INSERT INTO plan_item_status_events(event_id,plan_item_id,student_id,seq_no,from_status,to_status,deferral_reason,reason_note,actor_kind,actor_membership_id)
-VALUES (gen_random_uuid(),'a4600000-0000-0000-0000-000000000034','e4000000-0000-0000-0000-000000000001',2,'partially_completed','skipped',NULL,'matrix test','student',NULL);$q$,'42501');
+VALUES (gen_random_uuid(),'a4620000-0000-0000-0000-000000000034','e4000000-0000-0000-0000-000000000001',2,'partially_completed','skipped',NULL,'matrix test','student',NULL);$q$,'42501');
 
 COMMIT;
 
 BEGIN;
 SELECT test_establish('student','e4000000-0000-0000-0000-000000000001');
 SELECT pln_ok('PLN-H4-MATRIX-SETUP-35 student establishes partially_completed', $q$INSERT INTO plan_item_status_events(event_id,plan_item_id,student_id,seq_no,from_status,to_status,deferral_reason,reason_note,actor_kind,actor_membership_id)
-VALUES (gen_random_uuid(),'a4600000-0000-0000-0000-000000000035','e4000000-0000-0000-0000-000000000001',1,'planned','partially_completed',NULL,'matrix test','student',NULL);$q$);
+VALUES (gen_random_uuid(),'a4620000-0000-0000-0000-000000000035','e4000000-0000-0000-0000-000000000001',1,'planned','partially_completed',NULL,'matrix test','student',NULL);$q$);
 COMMIT;
 
 BEGIN;
 SELECT test_establish('student','e4000000-0000-0000-0000-000000000001');
 
 SELECT pln_err('PLN-H4-MATRIX-035 student partially_completed -> cancelled denied edge', $q$INSERT INTO plan_item_status_events(event_id,plan_item_id,student_id,seq_no,from_status,to_status,deferral_reason,reason_note,actor_kind,actor_membership_id)
-VALUES (gen_random_uuid(),'a4600000-0000-0000-0000-000000000035','e4000000-0000-0000-0000-000000000001',2,'partially_completed','cancelled',NULL,'matrix test','student',NULL);$q$,'42501');
+VALUES (gen_random_uuid(),'a4620000-0000-0000-0000-000000000035','e4000000-0000-0000-0000-000000000001',2,'partially_completed','cancelled',NULL,'matrix test','student',NULL);$q$,'42501');
 
 COMMIT;
 
 BEGIN;
 SELECT test_establish('counselor','b4000000-0000-0000-0000-00000000000a');
 SELECT pln_ok('PLN-H4-MATRIX-SETUP-36 membership establishes deferred', $q$INSERT INTO plan_item_status_events(event_id,plan_item_id,student_id,seq_no,from_status,to_status,deferral_reason,reason_note,actor_kind,actor_membership_id)
-VALUES (gen_random_uuid(),'a4600000-0000-0000-0000-000000000036','e4000000-0000-0000-0000-000000000001',1,'planned','deferred','other',NULL,'membership','b4000000-0000-0000-0000-00000000000a');$q$);
+VALUES (gen_random_uuid(),'a4620000-0000-0000-0000-000000000036','e4000000-0000-0000-0000-000000000001',1,'planned','deferred','other',NULL,'membership','b4000000-0000-0000-0000-00000000000a');$q$);
 COMMIT;
 
 BEGIN;
 SELECT test_establish('student','e4000000-0000-0000-0000-000000000001');
 
 SELECT pln_err('PLN-H4-MATRIX-036 student deferred -> planned denied edge', $q$INSERT INTO plan_item_status_events(event_id,plan_item_id,student_id,seq_no,from_status,to_status,deferral_reason,reason_note,actor_kind,actor_membership_id)
-VALUES (gen_random_uuid(),'a4600000-0000-0000-0000-000000000036','e4000000-0000-0000-0000-000000000001',2,'deferred','planned',NULL,'matrix test','student',NULL);$q$,'42501');
+VALUES (gen_random_uuid(),'a4620000-0000-0000-0000-000000000036','e4000000-0000-0000-0000-000000000001',2,'deferred','planned',NULL,'matrix test','student',NULL);$q$,'42501');
 
 COMMIT;
 
 BEGIN;
 SELECT test_establish('counselor','b4000000-0000-0000-0000-00000000000a');
 SELECT pln_ok('PLN-H4-MATRIX-SETUP-37 membership establishes deferred', $q$INSERT INTO plan_item_status_events(event_id,plan_item_id,student_id,seq_no,from_status,to_status,deferral_reason,reason_note,actor_kind,actor_membership_id)
-VALUES (gen_random_uuid(),'a4600000-0000-0000-0000-000000000037','e4000000-0000-0000-0000-000000000001',1,'planned','deferred','other',NULL,'membership','b4000000-0000-0000-0000-00000000000a');$q$);
+VALUES (gen_random_uuid(),'a4620000-0000-0000-0000-000000000037','e4000000-0000-0000-0000-000000000001',1,'planned','deferred','other',NULL,'membership','b4000000-0000-0000-0000-00000000000a');$q$);
 COMMIT;
 
 BEGIN;
 SELECT test_establish('student','e4000000-0000-0000-0000-000000000001');
 
 SELECT pln_ok('PLN-H4-MATRIX-037 student deferred -> in_progress approved edge', $q$INSERT INTO plan_item_status_events(event_id,plan_item_id,student_id,seq_no,from_status,to_status,deferral_reason,reason_note,actor_kind,actor_membership_id)
-VALUES (gen_random_uuid(),'a4600000-0000-0000-0000-000000000037','e4000000-0000-0000-0000-000000000001',2,'deferred','in_progress',NULL,'matrix test','student',NULL);$q$);
+VALUES (gen_random_uuid(),'a4620000-0000-0000-0000-000000000037','e4000000-0000-0000-0000-000000000001',2,'deferred','in_progress',NULL,'matrix test','student',NULL);$q$);
 
 COMMIT;
 
 BEGIN;
 SELECT test_establish('counselor','b4000000-0000-0000-0000-00000000000a');
 SELECT pln_ok('PLN-H4-MATRIX-SETUP-38 membership establishes deferred', $q$INSERT INTO plan_item_status_events(event_id,plan_item_id,student_id,seq_no,from_status,to_status,deferral_reason,reason_note,actor_kind,actor_membership_id)
-VALUES (gen_random_uuid(),'a4600000-0000-0000-0000-000000000038','e4000000-0000-0000-0000-000000000001',1,'planned','deferred','other',NULL,'membership','b4000000-0000-0000-0000-00000000000a');$q$);
+VALUES (gen_random_uuid(),'a4620000-0000-0000-0000-000000000038','e4000000-0000-0000-0000-000000000001',1,'planned','deferred','other',NULL,'membership','b4000000-0000-0000-0000-00000000000a');$q$);
 COMMIT;
 
 BEGIN;
 SELECT test_establish('student','e4000000-0000-0000-0000-000000000001');
 
 SELECT pln_ok('PLN-H4-MATRIX-038 student deferred -> completed approved edge', $q$INSERT INTO plan_item_status_events(event_id,plan_item_id,student_id,seq_no,from_status,to_status,deferral_reason,reason_note,actor_kind,actor_membership_id)
-VALUES (gen_random_uuid(),'a4600000-0000-0000-0000-000000000038','e4000000-0000-0000-0000-000000000001',2,'deferred','completed',NULL,'matrix test','student',NULL);$q$);
+VALUES (gen_random_uuid(),'a4620000-0000-0000-0000-000000000038','e4000000-0000-0000-0000-000000000001',2,'deferred','completed',NULL,'matrix test','student',NULL);$q$);
 
 COMMIT;
 
 BEGIN;
 SELECT test_establish('counselor','b4000000-0000-0000-0000-00000000000a');
 SELECT pln_ok('PLN-H4-MATRIX-SETUP-39 membership establishes deferred', $q$INSERT INTO plan_item_status_events(event_id,plan_item_id,student_id,seq_no,from_status,to_status,deferral_reason,reason_note,actor_kind,actor_membership_id)
-VALUES (gen_random_uuid(),'a4600000-0000-0000-0000-000000000039','e4000000-0000-0000-0000-000000000001',1,'planned','deferred','other',NULL,'membership','b4000000-0000-0000-0000-00000000000a');$q$);
+VALUES (gen_random_uuid(),'a4620000-0000-0000-0000-000000000039','e4000000-0000-0000-0000-000000000001',1,'planned','deferred','other',NULL,'membership','b4000000-0000-0000-0000-00000000000a');$q$);
 COMMIT;
 
 BEGIN;
 SELECT test_establish('student','e4000000-0000-0000-0000-000000000001');
 
 SELECT pln_ok('PLN-H4-MATRIX-039 student deferred -> partially_completed approved edge', $q$INSERT INTO plan_item_status_events(event_id,plan_item_id,student_id,seq_no,from_status,to_status,deferral_reason,reason_note,actor_kind,actor_membership_id)
-VALUES (gen_random_uuid(),'a4600000-0000-0000-0000-000000000039','e4000000-0000-0000-0000-000000000001',2,'deferred','partially_completed',NULL,'matrix test','student',NULL);$q$);
+VALUES (gen_random_uuid(),'a4620000-0000-0000-0000-000000000039','e4000000-0000-0000-0000-000000000001',2,'deferred','partially_completed',NULL,'matrix test','student',NULL);$q$);
 
 COMMIT;
 
 BEGIN;
 SELECT test_establish('counselor','b4000000-0000-0000-0000-00000000000a');
 SELECT pln_ok('PLN-H4-MATRIX-SETUP-40 membership establishes deferred', $q$INSERT INTO plan_item_status_events(event_id,plan_item_id,student_id,seq_no,from_status,to_status,deferral_reason,reason_note,actor_kind,actor_membership_id)
-VALUES (gen_random_uuid(),'a4600000-0000-0000-0000-000000000040','e4000000-0000-0000-0000-000000000001',1,'planned','deferred','other',NULL,'membership','b4000000-0000-0000-0000-00000000000a');$q$);
+VALUES (gen_random_uuid(),'a4620000-0000-0000-0000-000000000040','e4000000-0000-0000-0000-000000000001',1,'planned','deferred','other',NULL,'membership','b4000000-0000-0000-0000-00000000000a');$q$);
 COMMIT;
 
 BEGIN;
 SELECT test_establish('student','e4000000-0000-0000-0000-000000000001');
 
 SELECT pln_err('PLN-H4-MATRIX-040 student deferred -> deferred denied edge', $q$INSERT INTO plan_item_status_events(event_id,plan_item_id,student_id,seq_no,from_status,to_status,deferral_reason,reason_note,actor_kind,actor_membership_id)
-VALUES (gen_random_uuid(),'a4600000-0000-0000-0000-000000000040','e4000000-0000-0000-0000-000000000001',2,'deferred','deferred','other',NULL,'student',NULL);$q$,'42501');
+VALUES (gen_random_uuid(),'a4620000-0000-0000-0000-000000000040','e4000000-0000-0000-0000-000000000001',2,'deferred','deferred','other',NULL,'student',NULL);$q$,'42501');
 
 COMMIT;
 
 BEGIN;
 SELECT test_establish('counselor','b4000000-0000-0000-0000-00000000000a');
 SELECT pln_ok('PLN-H4-MATRIX-SETUP-41 membership establishes deferred', $q$INSERT INTO plan_item_status_events(event_id,plan_item_id,student_id,seq_no,from_status,to_status,deferral_reason,reason_note,actor_kind,actor_membership_id)
-VALUES (gen_random_uuid(),'a4600000-0000-0000-0000-000000000041','e4000000-0000-0000-0000-000000000001',1,'planned','deferred','other',NULL,'membership','b4000000-0000-0000-0000-00000000000a');$q$);
+VALUES (gen_random_uuid(),'a4620000-0000-0000-0000-000000000041','e4000000-0000-0000-0000-000000000001',1,'planned','deferred','other',NULL,'membership','b4000000-0000-0000-0000-00000000000a');$q$);
 COMMIT;
 
 BEGIN;
 SELECT test_establish('student','e4000000-0000-0000-0000-000000000001');
 
 SELECT pln_err('PLN-H4-MATRIX-041 student deferred -> skipped denied edge', $q$INSERT INTO plan_item_status_events(event_id,plan_item_id,student_id,seq_no,from_status,to_status,deferral_reason,reason_note,actor_kind,actor_membership_id)
-VALUES (gen_random_uuid(),'a4600000-0000-0000-0000-000000000041','e4000000-0000-0000-0000-000000000001',2,'deferred','skipped',NULL,'matrix test','student',NULL);$q$,'42501');
+VALUES (gen_random_uuid(),'a4620000-0000-0000-0000-000000000041','e4000000-0000-0000-0000-000000000001',2,'deferred','skipped',NULL,'matrix test','student',NULL);$q$,'42501');
 
 COMMIT;
 
 BEGIN;
 SELECT test_establish('counselor','b4000000-0000-0000-0000-00000000000a');
 SELECT pln_ok('PLN-H4-MATRIX-SETUP-42 membership establishes deferred', $q$INSERT INTO plan_item_status_events(event_id,plan_item_id,student_id,seq_no,from_status,to_status,deferral_reason,reason_note,actor_kind,actor_membership_id)
-VALUES (gen_random_uuid(),'a4600000-0000-0000-0000-000000000042','e4000000-0000-0000-0000-000000000001',1,'planned','deferred','other',NULL,'membership','b4000000-0000-0000-0000-00000000000a');$q$);
+VALUES (gen_random_uuid(),'a4620000-0000-0000-0000-000000000042','e4000000-0000-0000-0000-000000000001',1,'planned','deferred','other',NULL,'membership','b4000000-0000-0000-0000-00000000000a');$q$);
 COMMIT;
 
 BEGIN;
 SELECT test_establish('student','e4000000-0000-0000-0000-000000000001');
 
 SELECT pln_err('PLN-H4-MATRIX-042 student deferred -> cancelled denied edge', $q$INSERT INTO plan_item_status_events(event_id,plan_item_id,student_id,seq_no,from_status,to_status,deferral_reason,reason_note,actor_kind,actor_membership_id)
-VALUES (gen_random_uuid(),'a4600000-0000-0000-0000-000000000042','e4000000-0000-0000-0000-000000000001',2,'deferred','cancelled',NULL,'matrix test','student',NULL);$q$,'42501');
+VALUES (gen_random_uuid(),'a4620000-0000-0000-0000-000000000042','e4000000-0000-0000-0000-000000000001',2,'deferred','cancelled',NULL,'matrix test','student',NULL);$q$,'42501');
 
 COMMIT;
 
 BEGIN;
 SELECT test_establish('counselor','b4000000-0000-0000-0000-00000000000a');
 SELECT pln_ok('PLN-H4-MATRIX-SETUP-43 membership establishes skipped', $q$INSERT INTO plan_item_status_events(event_id,plan_item_id,student_id,seq_no,from_status,to_status,deferral_reason,reason_note,actor_kind,actor_membership_id)
-VALUES (gen_random_uuid(),'a4600000-0000-0000-0000-000000000043','e4000000-0000-0000-0000-000000000001',1,'planned','skipped',NULL,'matrix test','membership','b4000000-0000-0000-0000-00000000000a');$q$);
+VALUES (gen_random_uuid(),'a4620000-0000-0000-0000-000000000043','e4000000-0000-0000-0000-000000000001',1,'planned','skipped',NULL,'matrix test','membership','b4000000-0000-0000-0000-00000000000a');$q$);
 COMMIT;
 
 BEGIN;
 SELECT test_establish('student','e4000000-0000-0000-0000-000000000001');
 
 SELECT pln_err('PLN-H4-MATRIX-043 student skipped -> planned denied edge', $q$INSERT INTO plan_item_status_events(event_id,plan_item_id,student_id,seq_no,from_status,to_status,deferral_reason,reason_note,actor_kind,actor_membership_id)
-VALUES (gen_random_uuid(),'a4600000-0000-0000-0000-000000000043','e4000000-0000-0000-0000-000000000001',2,'skipped','planned',NULL,'matrix test','student',NULL);$q$,'23514');
+VALUES (gen_random_uuid(),'a4620000-0000-0000-0000-000000000043','e4000000-0000-0000-0000-000000000001',2,'skipped','planned',NULL,'matrix test','student',NULL);$q$,'23514');
 
 COMMIT;
 
 BEGIN;
 SELECT test_establish('counselor','b4000000-0000-0000-0000-00000000000a');
 SELECT pln_ok('PLN-H4-MATRIX-SETUP-44 membership establishes skipped', $q$INSERT INTO plan_item_status_events(event_id,plan_item_id,student_id,seq_no,from_status,to_status,deferral_reason,reason_note,actor_kind,actor_membership_id)
-VALUES (gen_random_uuid(),'a4600000-0000-0000-0000-000000000044','e4000000-0000-0000-0000-000000000001',1,'planned','skipped',NULL,'matrix test','membership','b4000000-0000-0000-0000-00000000000a');$q$);
+VALUES (gen_random_uuid(),'a4620000-0000-0000-0000-000000000044','e4000000-0000-0000-0000-000000000001',1,'planned','skipped',NULL,'matrix test','membership','b4000000-0000-0000-0000-00000000000a');$q$);
 COMMIT;
 
 BEGIN;
 SELECT test_establish('student','e4000000-0000-0000-0000-000000000001');
 
 SELECT pln_err('PLN-H4-MATRIX-044 student skipped -> in_progress denied edge', $q$INSERT INTO plan_item_status_events(event_id,plan_item_id,student_id,seq_no,from_status,to_status,deferral_reason,reason_note,actor_kind,actor_membership_id)
-VALUES (gen_random_uuid(),'a4600000-0000-0000-0000-000000000044','e4000000-0000-0000-0000-000000000001',2,'skipped','in_progress',NULL,'matrix test','student',NULL);$q$,'23514');
+VALUES (gen_random_uuid(),'a4620000-0000-0000-0000-000000000044','e4000000-0000-0000-0000-000000000001',2,'skipped','in_progress',NULL,'matrix test','student',NULL);$q$,'23514');
 
 COMMIT;
 
 BEGIN;
 SELECT test_establish('counselor','b4000000-0000-0000-0000-00000000000a');
 SELECT pln_ok('PLN-H4-MATRIX-SETUP-45 membership establishes skipped', $q$INSERT INTO plan_item_status_events(event_id,plan_item_id,student_id,seq_no,from_status,to_status,deferral_reason,reason_note,actor_kind,actor_membership_id)
-VALUES (gen_random_uuid(),'a4600000-0000-0000-0000-000000000045','e4000000-0000-0000-0000-000000000001',1,'planned','skipped',NULL,'matrix test','membership','b4000000-0000-0000-0000-00000000000a');$q$);
+VALUES (gen_random_uuid(),'a4620000-0000-0000-0000-000000000045','e4000000-0000-0000-0000-000000000001',1,'planned','skipped',NULL,'matrix test','membership','b4000000-0000-0000-0000-00000000000a');$q$);
 COMMIT;
 
 BEGIN;
 SELECT test_establish('student','e4000000-0000-0000-0000-000000000001');
 
 SELECT pln_err('PLN-H4-MATRIX-045 student skipped -> completed denied edge', $q$INSERT INTO plan_item_status_events(event_id,plan_item_id,student_id,seq_no,from_status,to_status,deferral_reason,reason_note,actor_kind,actor_membership_id)
-VALUES (gen_random_uuid(),'a4600000-0000-0000-0000-000000000045','e4000000-0000-0000-0000-000000000001',2,'skipped','completed',NULL,'matrix test','student',NULL);$q$,'23514');
+VALUES (gen_random_uuid(),'a4620000-0000-0000-0000-000000000045','e4000000-0000-0000-0000-000000000001',2,'skipped','completed',NULL,'matrix test','student',NULL);$q$,'23514');
 
 COMMIT;
 
 BEGIN;
 SELECT test_establish('counselor','b4000000-0000-0000-0000-00000000000a');
 SELECT pln_ok('PLN-H4-MATRIX-SETUP-46 membership establishes skipped', $q$INSERT INTO plan_item_status_events(event_id,plan_item_id,student_id,seq_no,from_status,to_status,deferral_reason,reason_note,actor_kind,actor_membership_id)
-VALUES (gen_random_uuid(),'a4600000-0000-0000-0000-000000000046','e4000000-0000-0000-0000-000000000001',1,'planned','skipped',NULL,'matrix test','membership','b4000000-0000-0000-0000-00000000000a');$q$);
+VALUES (gen_random_uuid(),'a4620000-0000-0000-0000-000000000046','e4000000-0000-0000-0000-000000000001',1,'planned','skipped',NULL,'matrix test','membership','b4000000-0000-0000-0000-00000000000a');$q$);
 COMMIT;
 
 BEGIN;
 SELECT test_establish('student','e4000000-0000-0000-0000-000000000001');
 
 SELECT pln_err('PLN-H4-MATRIX-046 student skipped -> partially_completed denied edge', $q$INSERT INTO plan_item_status_events(event_id,plan_item_id,student_id,seq_no,from_status,to_status,deferral_reason,reason_note,actor_kind,actor_membership_id)
-VALUES (gen_random_uuid(),'a4600000-0000-0000-0000-000000000046','e4000000-0000-0000-0000-000000000001',2,'skipped','partially_completed',NULL,'matrix test','student',NULL);$q$,'23514');
+VALUES (gen_random_uuid(),'a4620000-0000-0000-0000-000000000046','e4000000-0000-0000-0000-000000000001',2,'skipped','partially_completed',NULL,'matrix test','student',NULL);$q$,'23514');
 
 COMMIT;
 
 BEGIN;
 SELECT test_establish('counselor','b4000000-0000-0000-0000-00000000000a');
 SELECT pln_ok('PLN-H4-MATRIX-SETUP-47 membership establishes skipped', $q$INSERT INTO plan_item_status_events(event_id,plan_item_id,student_id,seq_no,from_status,to_status,deferral_reason,reason_note,actor_kind,actor_membership_id)
-VALUES (gen_random_uuid(),'a4600000-0000-0000-0000-000000000047','e4000000-0000-0000-0000-000000000001',1,'planned','skipped',NULL,'matrix test','membership','b4000000-0000-0000-0000-00000000000a');$q$);
+VALUES (gen_random_uuid(),'a4620000-0000-0000-0000-000000000047','e4000000-0000-0000-0000-000000000001',1,'planned','skipped',NULL,'matrix test','membership','b4000000-0000-0000-0000-00000000000a');$q$);
 COMMIT;
 
 BEGIN;
 SELECT test_establish('student','e4000000-0000-0000-0000-000000000001');
 
 SELECT pln_err('PLN-H4-MATRIX-047 student skipped -> deferred denied edge', $q$INSERT INTO plan_item_status_events(event_id,plan_item_id,student_id,seq_no,from_status,to_status,deferral_reason,reason_note,actor_kind,actor_membership_id)
-VALUES (gen_random_uuid(),'a4600000-0000-0000-0000-000000000047','e4000000-0000-0000-0000-000000000001',2,'skipped','deferred','other',NULL,'student',NULL);$q$,'23514');
+VALUES (gen_random_uuid(),'a4620000-0000-0000-0000-000000000047','e4000000-0000-0000-0000-000000000001',2,'skipped','deferred','other',NULL,'student',NULL);$q$,'23514');
 
 COMMIT;
 
 BEGIN;
 SELECT test_establish('counselor','b4000000-0000-0000-0000-00000000000a');
 SELECT pln_ok('PLN-H4-MATRIX-SETUP-48 membership establishes skipped', $q$INSERT INTO plan_item_status_events(event_id,plan_item_id,student_id,seq_no,from_status,to_status,deferral_reason,reason_note,actor_kind,actor_membership_id)
-VALUES (gen_random_uuid(),'a4600000-0000-0000-0000-000000000048','e4000000-0000-0000-0000-000000000001',1,'planned','skipped',NULL,'matrix test','membership','b4000000-0000-0000-0000-00000000000a');$q$);
+VALUES (gen_random_uuid(),'a4620000-0000-0000-0000-000000000048','e4000000-0000-0000-0000-000000000001',1,'planned','skipped',NULL,'matrix test','membership','b4000000-0000-0000-0000-00000000000a');$q$);
 COMMIT;
 
 BEGIN;
 SELECT test_establish('student','e4000000-0000-0000-0000-000000000001');
 
 SELECT pln_err('PLN-H4-MATRIX-048 student skipped -> skipped denied edge', $q$INSERT INTO plan_item_status_events(event_id,plan_item_id,student_id,seq_no,from_status,to_status,deferral_reason,reason_note,actor_kind,actor_membership_id)
-VALUES (gen_random_uuid(),'a4600000-0000-0000-0000-000000000048','e4000000-0000-0000-0000-000000000001',2,'skipped','skipped',NULL,'matrix test','student',NULL);$q$,'23514');
+VALUES (gen_random_uuid(),'a4620000-0000-0000-0000-000000000048','e4000000-0000-0000-0000-000000000001',2,'skipped','skipped',NULL,'matrix test','student',NULL);$q$,'23514');
 
 COMMIT;
 
 BEGIN;
 SELECT test_establish('counselor','b4000000-0000-0000-0000-00000000000a');
 SELECT pln_ok('PLN-H4-MATRIX-SETUP-49 membership establishes skipped', $q$INSERT INTO plan_item_status_events(event_id,plan_item_id,student_id,seq_no,from_status,to_status,deferral_reason,reason_note,actor_kind,actor_membership_id)
-VALUES (gen_random_uuid(),'a4600000-0000-0000-0000-000000000049','e4000000-0000-0000-0000-000000000001',1,'planned','skipped',NULL,'matrix test','membership','b4000000-0000-0000-0000-00000000000a');$q$);
+VALUES (gen_random_uuid(),'a4620000-0000-0000-0000-000000000049','e4000000-0000-0000-0000-000000000001',1,'planned','skipped',NULL,'matrix test','membership','b4000000-0000-0000-0000-00000000000a');$q$);
 COMMIT;
 
 BEGIN;
 SELECT test_establish('student','e4000000-0000-0000-0000-000000000001');
 
 SELECT pln_err('PLN-H4-MATRIX-049 student skipped -> cancelled denied edge', $q$INSERT INTO plan_item_status_events(event_id,plan_item_id,student_id,seq_no,from_status,to_status,deferral_reason,reason_note,actor_kind,actor_membership_id)
-VALUES (gen_random_uuid(),'a4600000-0000-0000-0000-000000000049','e4000000-0000-0000-0000-000000000001',2,'skipped','cancelled',NULL,'matrix test','student',NULL);$q$,'23514');
+VALUES (gen_random_uuid(),'a4620000-0000-0000-0000-000000000049','e4000000-0000-0000-0000-000000000001',2,'skipped','cancelled',NULL,'matrix test','student',NULL);$q$,'23514');
 
 COMMIT;
 
 BEGIN;
 SELECT test_establish('counselor','b4000000-0000-0000-0000-00000000000a');
 SELECT pln_ok('PLN-H4-MATRIX-SETUP-50 membership establishes cancelled', $q$INSERT INTO plan_item_status_events(event_id,plan_item_id,student_id,seq_no,from_status,to_status,deferral_reason,reason_note,actor_kind,actor_membership_id)
-VALUES (gen_random_uuid(),'a4600000-0000-0000-0000-000000000050','e4000000-0000-0000-0000-000000000001',1,'planned','cancelled',NULL,'matrix test','membership','b4000000-0000-0000-0000-00000000000a');$q$);
+VALUES (gen_random_uuid(),'a4620000-0000-0000-0000-000000000050','e4000000-0000-0000-0000-000000000001',1,'planned','cancelled',NULL,'matrix test','membership','b4000000-0000-0000-0000-00000000000a');$q$);
 COMMIT;
 
 BEGIN;
 SELECT test_establish('student','e4000000-0000-0000-0000-000000000001');
 
 SELECT pln_err('PLN-H4-MATRIX-050 student cancelled -> planned denied edge', $q$INSERT INTO plan_item_status_events(event_id,plan_item_id,student_id,seq_no,from_status,to_status,deferral_reason,reason_note,actor_kind,actor_membership_id)
-VALUES (gen_random_uuid(),'a4600000-0000-0000-0000-000000000050','e4000000-0000-0000-0000-000000000001',2,'cancelled','planned',NULL,'matrix test','student',NULL);$q$,'23514');
+VALUES (gen_random_uuid(),'a4620000-0000-0000-0000-000000000050','e4000000-0000-0000-0000-000000000001',2,'cancelled','planned',NULL,'matrix test','student',NULL);$q$,'23514');
 
 COMMIT;
 
 BEGIN;
 SELECT test_establish('counselor','b4000000-0000-0000-0000-00000000000a');
 SELECT pln_ok('PLN-H4-MATRIX-SETUP-51 membership establishes cancelled', $q$INSERT INTO plan_item_status_events(event_id,plan_item_id,student_id,seq_no,from_status,to_status,deferral_reason,reason_note,actor_kind,actor_membership_id)
-VALUES (gen_random_uuid(),'a4600000-0000-0000-0000-000000000051','e4000000-0000-0000-0000-000000000001',1,'planned','cancelled',NULL,'matrix test','membership','b4000000-0000-0000-0000-00000000000a');$q$);
+VALUES (gen_random_uuid(),'a4620000-0000-0000-0000-000000000051','e4000000-0000-0000-0000-000000000001',1,'planned','cancelled',NULL,'matrix test','membership','b4000000-0000-0000-0000-00000000000a');$q$);
 COMMIT;
 
 BEGIN;
 SELECT test_establish('student','e4000000-0000-0000-0000-000000000001');
 
 SELECT pln_err('PLN-H4-MATRIX-051 student cancelled -> in_progress denied edge', $q$INSERT INTO plan_item_status_events(event_id,plan_item_id,student_id,seq_no,from_status,to_status,deferral_reason,reason_note,actor_kind,actor_membership_id)
-VALUES (gen_random_uuid(),'a4600000-0000-0000-0000-000000000051','e4000000-0000-0000-0000-000000000001',2,'cancelled','in_progress',NULL,'matrix test','student',NULL);$q$,'23514');
+VALUES (gen_random_uuid(),'a4620000-0000-0000-0000-000000000051','e4000000-0000-0000-0000-000000000001',2,'cancelled','in_progress',NULL,'matrix test','student',NULL);$q$,'23514');
 
 COMMIT;
 
 BEGIN;
 SELECT test_establish('counselor','b4000000-0000-0000-0000-00000000000a');
 SELECT pln_ok('PLN-H4-MATRIX-SETUP-52 membership establishes cancelled', $q$INSERT INTO plan_item_status_events(event_id,plan_item_id,student_id,seq_no,from_status,to_status,deferral_reason,reason_note,actor_kind,actor_membership_id)
-VALUES (gen_random_uuid(),'a4600000-0000-0000-0000-000000000052','e4000000-0000-0000-0000-000000000001',1,'planned','cancelled',NULL,'matrix test','membership','b4000000-0000-0000-0000-00000000000a');$q$);
+VALUES (gen_random_uuid(),'a4620000-0000-0000-0000-000000000052','e4000000-0000-0000-0000-000000000001',1,'planned','cancelled',NULL,'matrix test','membership','b4000000-0000-0000-0000-00000000000a');$q$);
 COMMIT;
 
 BEGIN;
 SELECT test_establish('student','e4000000-0000-0000-0000-000000000001');
 
 SELECT pln_err('PLN-H4-MATRIX-052 student cancelled -> completed denied edge', $q$INSERT INTO plan_item_status_events(event_id,plan_item_id,student_id,seq_no,from_status,to_status,deferral_reason,reason_note,actor_kind,actor_membership_id)
-VALUES (gen_random_uuid(),'a4600000-0000-0000-0000-000000000052','e4000000-0000-0000-0000-000000000001',2,'cancelled','completed',NULL,'matrix test','student',NULL);$q$,'23514');
+VALUES (gen_random_uuid(),'a4620000-0000-0000-0000-000000000052','e4000000-0000-0000-0000-000000000001',2,'cancelled','completed',NULL,'matrix test','student',NULL);$q$,'23514');
 
 COMMIT;
 
 BEGIN;
 SELECT test_establish('counselor','b4000000-0000-0000-0000-00000000000a');
 SELECT pln_ok('PLN-H4-MATRIX-SETUP-53 membership establishes cancelled', $q$INSERT INTO plan_item_status_events(event_id,plan_item_id,student_id,seq_no,from_status,to_status,deferral_reason,reason_note,actor_kind,actor_membership_id)
-VALUES (gen_random_uuid(),'a4600000-0000-0000-0000-000000000053','e4000000-0000-0000-0000-000000000001',1,'planned','cancelled',NULL,'matrix test','membership','b4000000-0000-0000-0000-00000000000a');$q$);
+VALUES (gen_random_uuid(),'a4620000-0000-0000-0000-000000000053','e4000000-0000-0000-0000-000000000001',1,'planned','cancelled',NULL,'matrix test','membership','b4000000-0000-0000-0000-00000000000a');$q$);
 COMMIT;
 
 BEGIN;
 SELECT test_establish('student','e4000000-0000-0000-0000-000000000001');
 
 SELECT pln_err('PLN-H4-MATRIX-053 student cancelled -> partially_completed denied edge', $q$INSERT INTO plan_item_status_events(event_id,plan_item_id,student_id,seq_no,from_status,to_status,deferral_reason,reason_note,actor_kind,actor_membership_id)
-VALUES (gen_random_uuid(),'a4600000-0000-0000-0000-000000000053','e4000000-0000-0000-0000-000000000001',2,'cancelled','partially_completed',NULL,'matrix test','student',NULL);$q$,'23514');
+VALUES (gen_random_uuid(),'a4620000-0000-0000-0000-000000000053','e4000000-0000-0000-0000-000000000001',2,'cancelled','partially_completed',NULL,'matrix test','student',NULL);$q$,'23514');
 
 COMMIT;
 
 BEGIN;
 SELECT test_establish('counselor','b4000000-0000-0000-0000-00000000000a');
 SELECT pln_ok('PLN-H4-MATRIX-SETUP-54 membership establishes cancelled', $q$INSERT INTO plan_item_status_events(event_id,plan_item_id,student_id,seq_no,from_status,to_status,deferral_reason,reason_note,actor_kind,actor_membership_id)
-VALUES (gen_random_uuid(),'a4600000-0000-0000-0000-000000000054','e4000000-0000-0000-0000-000000000001',1,'planned','cancelled',NULL,'matrix test','membership','b4000000-0000-0000-0000-00000000000a');$q$);
+VALUES (gen_random_uuid(),'a4620000-0000-0000-0000-000000000054','e4000000-0000-0000-0000-000000000001',1,'planned','cancelled',NULL,'matrix test','membership','b4000000-0000-0000-0000-00000000000a');$q$);
 COMMIT;
 
 BEGIN;
 SELECT test_establish('student','e4000000-0000-0000-0000-000000000001');
 
 SELECT pln_err('PLN-H4-MATRIX-054 student cancelled -> deferred denied edge', $q$INSERT INTO plan_item_status_events(event_id,plan_item_id,student_id,seq_no,from_status,to_status,deferral_reason,reason_note,actor_kind,actor_membership_id)
-VALUES (gen_random_uuid(),'a4600000-0000-0000-0000-000000000054','e4000000-0000-0000-0000-000000000001',2,'cancelled','deferred','other',NULL,'student',NULL);$q$,'23514');
+VALUES (gen_random_uuid(),'a4620000-0000-0000-0000-000000000054','e4000000-0000-0000-0000-000000000001',2,'cancelled','deferred','other',NULL,'student',NULL);$q$,'23514');
 
 COMMIT;
 
 BEGIN;
 SELECT test_establish('counselor','b4000000-0000-0000-0000-00000000000a');
 SELECT pln_ok('PLN-H4-MATRIX-SETUP-55 membership establishes cancelled', $q$INSERT INTO plan_item_status_events(event_id,plan_item_id,student_id,seq_no,from_status,to_status,deferral_reason,reason_note,actor_kind,actor_membership_id)
-VALUES (gen_random_uuid(),'a4600000-0000-0000-0000-000000000055','e4000000-0000-0000-0000-000000000001',1,'planned','cancelled',NULL,'matrix test','membership','b4000000-0000-0000-0000-00000000000a');$q$);
+VALUES (gen_random_uuid(),'a4620000-0000-0000-0000-000000000055','e4000000-0000-0000-0000-000000000001',1,'planned','cancelled',NULL,'matrix test','membership','b4000000-0000-0000-0000-00000000000a');$q$);
 COMMIT;
 
 BEGIN;
 SELECT test_establish('student','e4000000-0000-0000-0000-000000000001');
 
 SELECT pln_err('PLN-H4-MATRIX-055 student cancelled -> skipped denied edge', $q$INSERT INTO plan_item_status_events(event_id,plan_item_id,student_id,seq_no,from_status,to_status,deferral_reason,reason_note,actor_kind,actor_membership_id)
-VALUES (gen_random_uuid(),'a4600000-0000-0000-0000-000000000055','e4000000-0000-0000-0000-000000000001',2,'cancelled','skipped',NULL,'matrix test','student',NULL);$q$,'23514');
+VALUES (gen_random_uuid(),'a4620000-0000-0000-0000-000000000055','e4000000-0000-0000-0000-000000000001',2,'cancelled','skipped',NULL,'matrix test','student',NULL);$q$,'23514');
 
 COMMIT;
 
 BEGIN;
 SELECT test_establish('counselor','b4000000-0000-0000-0000-00000000000a');
 SELECT pln_ok('PLN-H4-MATRIX-SETUP-56 membership establishes cancelled', $q$INSERT INTO plan_item_status_events(event_id,plan_item_id,student_id,seq_no,from_status,to_status,deferral_reason,reason_note,actor_kind,actor_membership_id)
-VALUES (gen_random_uuid(),'a4600000-0000-0000-0000-000000000056','e4000000-0000-0000-0000-000000000001',1,'planned','cancelled',NULL,'matrix test','membership','b4000000-0000-0000-0000-00000000000a');$q$);
+VALUES (gen_random_uuid(),'a4620000-0000-0000-0000-000000000056','e4000000-0000-0000-0000-000000000001',1,'planned','cancelled',NULL,'matrix test','membership','b4000000-0000-0000-0000-00000000000a');$q$);
 COMMIT;
 
 BEGIN;
 SELECT test_establish('student','e4000000-0000-0000-0000-000000000001');
 
 SELECT pln_err('PLN-H4-MATRIX-056 student cancelled -> cancelled denied edge', $q$INSERT INTO plan_item_status_events(event_id,plan_item_id,student_id,seq_no,from_status,to_status,deferral_reason,reason_note,actor_kind,actor_membership_id)
-VALUES (gen_random_uuid(),'a4600000-0000-0000-0000-000000000056','e4000000-0000-0000-0000-000000000001',2,'cancelled','cancelled',NULL,'matrix test','student',NULL);$q$,'23514');
+VALUES (gen_random_uuid(),'a4620000-0000-0000-0000-000000000056','e4000000-0000-0000-0000-000000000001',2,'cancelled','cancelled',NULL,'matrix test','student',NULL);$q$,'23514');
 
 COMMIT;
 
@@ -1310,7 +1310,7 @@ BEGIN;
 SELECT test_establish('counselor','b4000000-0000-0000-0000-00000000000a');
 
 SELECT pln_err('PLN-H4-MATRIX-057 membership planned -> planned denied edge', $q$INSERT INTO plan_item_status_events(event_id,plan_item_id,student_id,seq_no,from_status,to_status,deferral_reason,reason_note,actor_kind,actor_membership_id)
-VALUES (gen_random_uuid(),'a4600000-0000-0000-0000-000000000057','e4000000-0000-0000-0000-000000000001',1,'planned','planned',NULL,'matrix test','membership','b4000000-0000-0000-0000-00000000000a');$q$,'42501');
+VALUES (gen_random_uuid(),'a4620000-0000-0000-0000-000000000057','e4000000-0000-0000-0000-000000000001',1,'planned','planned',NULL,'matrix test','membership','b4000000-0000-0000-0000-00000000000a');$q$,'42501');
 
 COMMIT;
 
@@ -1318,7 +1318,7 @@ BEGIN;
 SELECT test_establish('counselor','b4000000-0000-0000-0000-00000000000a');
 
 SELECT pln_err('PLN-H4-MATRIX-058 membership planned -> in_progress denied edge', $q$INSERT INTO plan_item_status_events(event_id,plan_item_id,student_id,seq_no,from_status,to_status,deferral_reason,reason_note,actor_kind,actor_membership_id)
-VALUES (gen_random_uuid(),'a4600000-0000-0000-0000-000000000058','e4000000-0000-0000-0000-000000000001',1,'planned','in_progress',NULL,'matrix test','membership','b4000000-0000-0000-0000-00000000000a');$q$,'42501');
+VALUES (gen_random_uuid(),'a4620000-0000-0000-0000-000000000058','e4000000-0000-0000-0000-000000000001',1,'planned','in_progress',NULL,'matrix test','membership','b4000000-0000-0000-0000-00000000000a');$q$,'42501');
 
 COMMIT;
 
@@ -1326,7 +1326,7 @@ BEGIN;
 SELECT test_establish('counselor','b4000000-0000-0000-0000-00000000000a');
 
 SELECT pln_err('PLN-H4-MATRIX-059 membership planned -> completed denied edge', $q$INSERT INTO plan_item_status_events(event_id,plan_item_id,student_id,seq_no,from_status,to_status,deferral_reason,reason_note,actor_kind,actor_membership_id)
-VALUES (gen_random_uuid(),'a4600000-0000-0000-0000-000000000059','e4000000-0000-0000-0000-000000000001',1,'planned','completed',NULL,'matrix test','membership','b4000000-0000-0000-0000-00000000000a');$q$,'42501');
+VALUES (gen_random_uuid(),'a4620000-0000-0000-0000-000000000059','e4000000-0000-0000-0000-000000000001',1,'planned','completed',NULL,'matrix test','membership','b4000000-0000-0000-0000-00000000000a');$q$,'42501');
 
 COMMIT;
 
@@ -1334,7 +1334,7 @@ BEGIN;
 SELECT test_establish('counselor','b4000000-0000-0000-0000-00000000000a');
 
 SELECT pln_err('PLN-H4-MATRIX-060 membership planned -> partially_completed denied edge', $q$INSERT INTO plan_item_status_events(event_id,plan_item_id,student_id,seq_no,from_status,to_status,deferral_reason,reason_note,actor_kind,actor_membership_id)
-VALUES (gen_random_uuid(),'a4600000-0000-0000-0000-000000000060','e4000000-0000-0000-0000-000000000001',1,'planned','partially_completed',NULL,'matrix test','membership','b4000000-0000-0000-0000-00000000000a');$q$,'42501');
+VALUES (gen_random_uuid(),'a4620000-0000-0000-0000-000000000060','e4000000-0000-0000-0000-000000000001',1,'planned','partially_completed',NULL,'matrix test','membership','b4000000-0000-0000-0000-00000000000a');$q$,'42501');
 
 COMMIT;
 
@@ -1342,7 +1342,7 @@ BEGIN;
 SELECT test_establish('counselor','b4000000-0000-0000-0000-00000000000a');
 
 SELECT pln_ok('PLN-H4-MATRIX-061 membership planned -> deferred approved edge', $q$INSERT INTO plan_item_status_events(event_id,plan_item_id,student_id,seq_no,from_status,to_status,deferral_reason,reason_note,actor_kind,actor_membership_id)
-VALUES (gen_random_uuid(),'a4600000-0000-0000-0000-000000000061','e4000000-0000-0000-0000-000000000001',1,'planned','deferred','other',NULL,'membership','b4000000-0000-0000-0000-00000000000a');$q$);
+VALUES (gen_random_uuid(),'a4620000-0000-0000-0000-000000000061','e4000000-0000-0000-0000-000000000001',1,'planned','deferred','other',NULL,'membership','b4000000-0000-0000-0000-00000000000a');$q$);
 
 COMMIT;
 
@@ -1350,7 +1350,7 @@ BEGIN;
 SELECT test_establish('counselor','b4000000-0000-0000-0000-00000000000a');
 
 SELECT pln_ok('PLN-H4-MATRIX-062 membership planned -> skipped approved edge', $q$INSERT INTO plan_item_status_events(event_id,plan_item_id,student_id,seq_no,from_status,to_status,deferral_reason,reason_note,actor_kind,actor_membership_id)
-VALUES (gen_random_uuid(),'a4600000-0000-0000-0000-000000000062','e4000000-0000-0000-0000-000000000001',1,'planned','skipped',NULL,'matrix test','membership','b4000000-0000-0000-0000-00000000000a');$q$);
+VALUES (gen_random_uuid(),'a4620000-0000-0000-0000-000000000062','e4000000-0000-0000-0000-000000000001',1,'planned','skipped',NULL,'matrix test','membership','b4000000-0000-0000-0000-00000000000a');$q$);
 
 COMMIT;
 
@@ -1358,595 +1358,595 @@ BEGIN;
 SELECT test_establish('counselor','b4000000-0000-0000-0000-00000000000a');
 
 SELECT pln_ok('PLN-H4-MATRIX-063 membership planned -> cancelled approved edge', $q$INSERT INTO plan_item_status_events(event_id,plan_item_id,student_id,seq_no,from_status,to_status,deferral_reason,reason_note,actor_kind,actor_membership_id)
-VALUES (gen_random_uuid(),'a4600000-0000-0000-0000-000000000063','e4000000-0000-0000-0000-000000000001',1,'planned','cancelled',NULL,'matrix test','membership','b4000000-0000-0000-0000-00000000000a');$q$);
+VALUES (gen_random_uuid(),'a4620000-0000-0000-0000-000000000063','e4000000-0000-0000-0000-000000000001',1,'planned','cancelled',NULL,'matrix test','membership','b4000000-0000-0000-0000-00000000000a');$q$);
 
 COMMIT;
 
 BEGIN;
 SELECT test_establish('student','e4000000-0000-0000-0000-000000000001');
 SELECT pln_ok('PLN-H4-MATRIX-SETUP-64 student establishes in_progress', $q$INSERT INTO plan_item_status_events(event_id,plan_item_id,student_id,seq_no,from_status,to_status,deferral_reason,reason_note,actor_kind,actor_membership_id)
-VALUES (gen_random_uuid(),'a4600000-0000-0000-0000-000000000064','e4000000-0000-0000-0000-000000000001',1,'planned','in_progress',NULL,'matrix test','student',NULL);$q$);
+VALUES (gen_random_uuid(),'a4620000-0000-0000-0000-000000000064','e4000000-0000-0000-0000-000000000001',1,'planned','in_progress',NULL,'matrix test','student',NULL);$q$);
 COMMIT;
 
 BEGIN;
 SELECT test_establish('counselor','b4000000-0000-0000-0000-00000000000a');
 
 SELECT pln_err('PLN-H4-MATRIX-064 membership in_progress -> planned denied edge', $q$INSERT INTO plan_item_status_events(event_id,plan_item_id,student_id,seq_no,from_status,to_status,deferral_reason,reason_note,actor_kind,actor_membership_id)
-VALUES (gen_random_uuid(),'a4600000-0000-0000-0000-000000000064','e4000000-0000-0000-0000-000000000001',2,'in_progress','planned',NULL,'matrix test','membership','b4000000-0000-0000-0000-00000000000a');$q$,'42501');
+VALUES (gen_random_uuid(),'a4620000-0000-0000-0000-000000000064','e4000000-0000-0000-0000-000000000001',2,'in_progress','planned',NULL,'matrix test','membership','b4000000-0000-0000-0000-00000000000a');$q$,'42501');
 
 COMMIT;
 
 BEGIN;
 SELECT test_establish('student','e4000000-0000-0000-0000-000000000001');
 SELECT pln_ok('PLN-H4-MATRIX-SETUP-65 student establishes in_progress', $q$INSERT INTO plan_item_status_events(event_id,plan_item_id,student_id,seq_no,from_status,to_status,deferral_reason,reason_note,actor_kind,actor_membership_id)
-VALUES (gen_random_uuid(),'a4600000-0000-0000-0000-000000000065','e4000000-0000-0000-0000-000000000001',1,'planned','in_progress',NULL,'matrix test','student',NULL);$q$);
+VALUES (gen_random_uuid(),'a4620000-0000-0000-0000-000000000065','e4000000-0000-0000-0000-000000000001',1,'planned','in_progress',NULL,'matrix test','student',NULL);$q$);
 COMMIT;
 
 BEGIN;
 SELECT test_establish('counselor','b4000000-0000-0000-0000-00000000000a');
 
 SELECT pln_err('PLN-H4-MATRIX-065 membership in_progress -> in_progress denied edge', $q$INSERT INTO plan_item_status_events(event_id,plan_item_id,student_id,seq_no,from_status,to_status,deferral_reason,reason_note,actor_kind,actor_membership_id)
-VALUES (gen_random_uuid(),'a4600000-0000-0000-0000-000000000065','e4000000-0000-0000-0000-000000000001',2,'in_progress','in_progress',NULL,'matrix test','membership','b4000000-0000-0000-0000-00000000000a');$q$,'42501');
+VALUES (gen_random_uuid(),'a4620000-0000-0000-0000-000000000065','e4000000-0000-0000-0000-000000000001',2,'in_progress','in_progress',NULL,'matrix test','membership','b4000000-0000-0000-0000-00000000000a');$q$,'42501');
 
 COMMIT;
 
 BEGIN;
 SELECT test_establish('student','e4000000-0000-0000-0000-000000000001');
 SELECT pln_ok('PLN-H4-MATRIX-SETUP-66 student establishes in_progress', $q$INSERT INTO plan_item_status_events(event_id,plan_item_id,student_id,seq_no,from_status,to_status,deferral_reason,reason_note,actor_kind,actor_membership_id)
-VALUES (gen_random_uuid(),'a4600000-0000-0000-0000-000000000066','e4000000-0000-0000-0000-000000000001',1,'planned','in_progress',NULL,'matrix test','student',NULL);$q$);
+VALUES (gen_random_uuid(),'a4620000-0000-0000-0000-000000000066','e4000000-0000-0000-0000-000000000001',1,'planned','in_progress',NULL,'matrix test','student',NULL);$q$);
 COMMIT;
 
 BEGIN;
 SELECT test_establish('counselor','b4000000-0000-0000-0000-00000000000a');
 
 SELECT pln_err('PLN-H4-MATRIX-066 membership in_progress -> completed denied edge', $q$INSERT INTO plan_item_status_events(event_id,plan_item_id,student_id,seq_no,from_status,to_status,deferral_reason,reason_note,actor_kind,actor_membership_id)
-VALUES (gen_random_uuid(),'a4600000-0000-0000-0000-000000000066','e4000000-0000-0000-0000-000000000001',2,'in_progress','completed',NULL,'matrix test','membership','b4000000-0000-0000-0000-00000000000a');$q$,'42501');
+VALUES (gen_random_uuid(),'a4620000-0000-0000-0000-000000000066','e4000000-0000-0000-0000-000000000001',2,'in_progress','completed',NULL,'matrix test','membership','b4000000-0000-0000-0000-00000000000a');$q$,'42501');
 
 COMMIT;
 
 BEGIN;
 SELECT test_establish('student','e4000000-0000-0000-0000-000000000001');
 SELECT pln_ok('PLN-H4-MATRIX-SETUP-67 student establishes in_progress', $q$INSERT INTO plan_item_status_events(event_id,plan_item_id,student_id,seq_no,from_status,to_status,deferral_reason,reason_note,actor_kind,actor_membership_id)
-VALUES (gen_random_uuid(),'a4600000-0000-0000-0000-000000000067','e4000000-0000-0000-0000-000000000001',1,'planned','in_progress',NULL,'matrix test','student',NULL);$q$);
+VALUES (gen_random_uuid(),'a4620000-0000-0000-0000-000000000067','e4000000-0000-0000-0000-000000000001',1,'planned','in_progress',NULL,'matrix test','student',NULL);$q$);
 COMMIT;
 
 BEGIN;
 SELECT test_establish('counselor','b4000000-0000-0000-0000-00000000000a');
 
 SELECT pln_err('PLN-H4-MATRIX-067 membership in_progress -> partially_completed denied edge', $q$INSERT INTO plan_item_status_events(event_id,plan_item_id,student_id,seq_no,from_status,to_status,deferral_reason,reason_note,actor_kind,actor_membership_id)
-VALUES (gen_random_uuid(),'a4600000-0000-0000-0000-000000000067','e4000000-0000-0000-0000-000000000001',2,'in_progress','partially_completed',NULL,'matrix test','membership','b4000000-0000-0000-0000-00000000000a');$q$,'42501');
+VALUES (gen_random_uuid(),'a4620000-0000-0000-0000-000000000067','e4000000-0000-0000-0000-000000000001',2,'in_progress','partially_completed',NULL,'matrix test','membership','b4000000-0000-0000-0000-00000000000a');$q$,'42501');
 
 COMMIT;
 
 BEGIN;
 SELECT test_establish('student','e4000000-0000-0000-0000-000000000001');
 SELECT pln_ok('PLN-H4-MATRIX-SETUP-68 student establishes in_progress', $q$INSERT INTO plan_item_status_events(event_id,plan_item_id,student_id,seq_no,from_status,to_status,deferral_reason,reason_note,actor_kind,actor_membership_id)
-VALUES (gen_random_uuid(),'a4600000-0000-0000-0000-000000000068','e4000000-0000-0000-0000-000000000001',1,'planned','in_progress',NULL,'matrix test','student',NULL);$q$);
+VALUES (gen_random_uuid(),'a4620000-0000-0000-0000-000000000068','e4000000-0000-0000-0000-000000000001',1,'planned','in_progress',NULL,'matrix test','student',NULL);$q$);
 COMMIT;
 
 BEGIN;
 SELECT test_establish('counselor','b4000000-0000-0000-0000-00000000000a');
 
 SELECT pln_ok('PLN-H4-MATRIX-068 membership in_progress -> deferred approved edge', $q$INSERT INTO plan_item_status_events(event_id,plan_item_id,student_id,seq_no,from_status,to_status,deferral_reason,reason_note,actor_kind,actor_membership_id)
-VALUES (gen_random_uuid(),'a4600000-0000-0000-0000-000000000068','e4000000-0000-0000-0000-000000000001',2,'in_progress','deferred','other',NULL,'membership','b4000000-0000-0000-0000-00000000000a');$q$);
+VALUES (gen_random_uuid(),'a4620000-0000-0000-0000-000000000068','e4000000-0000-0000-0000-000000000001',2,'in_progress','deferred','other',NULL,'membership','b4000000-0000-0000-0000-00000000000a');$q$);
 
 COMMIT;
 
 BEGIN;
 SELECT test_establish('student','e4000000-0000-0000-0000-000000000001');
 SELECT pln_ok('PLN-H4-MATRIX-SETUP-69 student establishes in_progress', $q$INSERT INTO plan_item_status_events(event_id,plan_item_id,student_id,seq_no,from_status,to_status,deferral_reason,reason_note,actor_kind,actor_membership_id)
-VALUES (gen_random_uuid(),'a4600000-0000-0000-0000-000000000069','e4000000-0000-0000-0000-000000000001',1,'planned','in_progress',NULL,'matrix test','student',NULL);$q$);
+VALUES (gen_random_uuid(),'a4620000-0000-0000-0000-000000000069','e4000000-0000-0000-0000-000000000001',1,'planned','in_progress',NULL,'matrix test','student',NULL);$q$);
 COMMIT;
 
 BEGIN;
 SELECT test_establish('counselor','b4000000-0000-0000-0000-00000000000a');
 
 SELECT pln_ok('PLN-H4-MATRIX-069 membership in_progress -> skipped approved edge', $q$INSERT INTO plan_item_status_events(event_id,plan_item_id,student_id,seq_no,from_status,to_status,deferral_reason,reason_note,actor_kind,actor_membership_id)
-VALUES (gen_random_uuid(),'a4600000-0000-0000-0000-000000000069','e4000000-0000-0000-0000-000000000001',2,'in_progress','skipped',NULL,'matrix test','membership','b4000000-0000-0000-0000-00000000000a');$q$);
+VALUES (gen_random_uuid(),'a4620000-0000-0000-0000-000000000069','e4000000-0000-0000-0000-000000000001',2,'in_progress','skipped',NULL,'matrix test','membership','b4000000-0000-0000-0000-00000000000a');$q$);
 
 COMMIT;
 
 BEGIN;
 SELECT test_establish('student','e4000000-0000-0000-0000-000000000001');
 SELECT pln_ok('PLN-H4-MATRIX-SETUP-70 student establishes in_progress', $q$INSERT INTO plan_item_status_events(event_id,plan_item_id,student_id,seq_no,from_status,to_status,deferral_reason,reason_note,actor_kind,actor_membership_id)
-VALUES (gen_random_uuid(),'a4600000-0000-0000-0000-000000000070','e4000000-0000-0000-0000-000000000001',1,'planned','in_progress',NULL,'matrix test','student',NULL);$q$);
+VALUES (gen_random_uuid(),'a4620000-0000-0000-0000-000000000070','e4000000-0000-0000-0000-000000000001',1,'planned','in_progress',NULL,'matrix test','student',NULL);$q$);
 COMMIT;
 
 BEGIN;
 SELECT test_establish('counselor','b4000000-0000-0000-0000-00000000000a');
 
 SELECT pln_ok('PLN-H4-MATRIX-070 membership in_progress -> cancelled approved edge', $q$INSERT INTO plan_item_status_events(event_id,plan_item_id,student_id,seq_no,from_status,to_status,deferral_reason,reason_note,actor_kind,actor_membership_id)
-VALUES (gen_random_uuid(),'a4600000-0000-0000-0000-000000000070','e4000000-0000-0000-0000-000000000001',2,'in_progress','cancelled',NULL,'matrix test','membership','b4000000-0000-0000-0000-00000000000a');$q$);
+VALUES (gen_random_uuid(),'a4620000-0000-0000-0000-000000000070','e4000000-0000-0000-0000-000000000001',2,'in_progress','cancelled',NULL,'matrix test','membership','b4000000-0000-0000-0000-00000000000a');$q$);
 
 COMMIT;
 
 BEGIN;
 SELECT test_establish('student','e4000000-0000-0000-0000-000000000001');
 SELECT pln_ok('PLN-H4-MATRIX-SETUP-71 student establishes completed', $q$INSERT INTO plan_item_status_events(event_id,plan_item_id,student_id,seq_no,from_status,to_status,deferral_reason,reason_note,actor_kind,actor_membership_id)
-VALUES (gen_random_uuid(),'a4600000-0000-0000-0000-000000000071','e4000000-0000-0000-0000-000000000001',1,'planned','completed',NULL,'matrix test','student',NULL);$q$);
+VALUES (gen_random_uuid(),'a4620000-0000-0000-0000-000000000071','e4000000-0000-0000-0000-000000000001',1,'planned','completed',NULL,'matrix test','student',NULL);$q$);
 COMMIT;
 
 BEGIN;
 SELECT test_establish('counselor','b4000000-0000-0000-0000-00000000000a');
 
 SELECT pln_err('PLN-H4-MATRIX-071 membership completed -> planned denied edge', $q$INSERT INTO plan_item_status_events(event_id,plan_item_id,student_id,seq_no,from_status,to_status,deferral_reason,reason_note,actor_kind,actor_membership_id)
-VALUES (gen_random_uuid(),'a4600000-0000-0000-0000-000000000071','e4000000-0000-0000-0000-000000000001',2,'completed','planned',NULL,'matrix test','membership','b4000000-0000-0000-0000-00000000000a');$q$,'23514');
+VALUES (gen_random_uuid(),'a4620000-0000-0000-0000-000000000071','e4000000-0000-0000-0000-000000000001',2,'completed','planned',NULL,'matrix test','membership','b4000000-0000-0000-0000-00000000000a');$q$,'23514');
 
 COMMIT;
 
 BEGIN;
 SELECT test_establish('student','e4000000-0000-0000-0000-000000000001');
 SELECT pln_ok('PLN-H4-MATRIX-SETUP-72 student establishes completed', $q$INSERT INTO plan_item_status_events(event_id,plan_item_id,student_id,seq_no,from_status,to_status,deferral_reason,reason_note,actor_kind,actor_membership_id)
-VALUES (gen_random_uuid(),'a4600000-0000-0000-0000-000000000072','e4000000-0000-0000-0000-000000000001',1,'planned','completed',NULL,'matrix test','student',NULL);$q$);
+VALUES (gen_random_uuid(),'a4620000-0000-0000-0000-000000000072','e4000000-0000-0000-0000-000000000001',1,'planned','completed',NULL,'matrix test','student',NULL);$q$);
 COMMIT;
 
 BEGIN;
 SELECT test_establish('counselor','b4000000-0000-0000-0000-00000000000a');
 
 SELECT pln_err('PLN-H4-MATRIX-072 membership completed -> in_progress denied edge', $q$INSERT INTO plan_item_status_events(event_id,plan_item_id,student_id,seq_no,from_status,to_status,deferral_reason,reason_note,actor_kind,actor_membership_id)
-VALUES (gen_random_uuid(),'a4600000-0000-0000-0000-000000000072','e4000000-0000-0000-0000-000000000001',2,'completed','in_progress',NULL,'matrix test','membership','b4000000-0000-0000-0000-00000000000a');$q$,'23514');
+VALUES (gen_random_uuid(),'a4620000-0000-0000-0000-000000000072','e4000000-0000-0000-0000-000000000001',2,'completed','in_progress',NULL,'matrix test','membership','b4000000-0000-0000-0000-00000000000a');$q$,'23514');
 
 COMMIT;
 
 BEGIN;
 SELECT test_establish('student','e4000000-0000-0000-0000-000000000001');
 SELECT pln_ok('PLN-H4-MATRIX-SETUP-73 student establishes completed', $q$INSERT INTO plan_item_status_events(event_id,plan_item_id,student_id,seq_no,from_status,to_status,deferral_reason,reason_note,actor_kind,actor_membership_id)
-VALUES (gen_random_uuid(),'a4600000-0000-0000-0000-000000000073','e4000000-0000-0000-0000-000000000001',1,'planned','completed',NULL,'matrix test','student',NULL);$q$);
+VALUES (gen_random_uuid(),'a4620000-0000-0000-0000-000000000073','e4000000-0000-0000-0000-000000000001',1,'planned','completed',NULL,'matrix test','student',NULL);$q$);
 COMMIT;
 
 BEGIN;
 SELECT test_establish('counselor','b4000000-0000-0000-0000-00000000000a');
 
 SELECT pln_err('PLN-H4-MATRIX-073 membership completed -> completed denied edge', $q$INSERT INTO plan_item_status_events(event_id,plan_item_id,student_id,seq_no,from_status,to_status,deferral_reason,reason_note,actor_kind,actor_membership_id)
-VALUES (gen_random_uuid(),'a4600000-0000-0000-0000-000000000073','e4000000-0000-0000-0000-000000000001',2,'completed','completed',NULL,'matrix test','membership','b4000000-0000-0000-0000-00000000000a');$q$,'23514');
+VALUES (gen_random_uuid(),'a4620000-0000-0000-0000-000000000073','e4000000-0000-0000-0000-000000000001',2,'completed','completed',NULL,'matrix test','membership','b4000000-0000-0000-0000-00000000000a');$q$,'23514');
 
 COMMIT;
 
 BEGIN;
 SELECT test_establish('student','e4000000-0000-0000-0000-000000000001');
 SELECT pln_ok('PLN-H4-MATRIX-SETUP-74 student establishes completed', $q$INSERT INTO plan_item_status_events(event_id,plan_item_id,student_id,seq_no,from_status,to_status,deferral_reason,reason_note,actor_kind,actor_membership_id)
-VALUES (gen_random_uuid(),'a4600000-0000-0000-0000-000000000074','e4000000-0000-0000-0000-000000000001',1,'planned','completed',NULL,'matrix test','student',NULL);$q$);
+VALUES (gen_random_uuid(),'a4620000-0000-0000-0000-000000000074','e4000000-0000-0000-0000-000000000001',1,'planned','completed',NULL,'matrix test','student',NULL);$q$);
 COMMIT;
 
 BEGIN;
 SELECT test_establish('counselor','b4000000-0000-0000-0000-00000000000a');
 
 SELECT pln_err('PLN-H4-MATRIX-074 membership completed -> partially_completed denied edge', $q$INSERT INTO plan_item_status_events(event_id,plan_item_id,student_id,seq_no,from_status,to_status,deferral_reason,reason_note,actor_kind,actor_membership_id)
-VALUES (gen_random_uuid(),'a4600000-0000-0000-0000-000000000074','e4000000-0000-0000-0000-000000000001',2,'completed','partially_completed',NULL,'matrix test','membership','b4000000-0000-0000-0000-00000000000a');$q$,'23514');
+VALUES (gen_random_uuid(),'a4620000-0000-0000-0000-000000000074','e4000000-0000-0000-0000-000000000001',2,'completed','partially_completed',NULL,'matrix test','membership','b4000000-0000-0000-0000-00000000000a');$q$,'23514');
 
 COMMIT;
 
 BEGIN;
 SELECT test_establish('student','e4000000-0000-0000-0000-000000000001');
 SELECT pln_ok('PLN-H4-MATRIX-SETUP-75 student establishes completed', $q$INSERT INTO plan_item_status_events(event_id,plan_item_id,student_id,seq_no,from_status,to_status,deferral_reason,reason_note,actor_kind,actor_membership_id)
-VALUES (gen_random_uuid(),'a4600000-0000-0000-0000-000000000075','e4000000-0000-0000-0000-000000000001',1,'planned','completed',NULL,'matrix test','student',NULL);$q$);
+VALUES (gen_random_uuid(),'a4620000-0000-0000-0000-000000000075','e4000000-0000-0000-0000-000000000001',1,'planned','completed',NULL,'matrix test','student',NULL);$q$);
 COMMIT;
 
 BEGIN;
 SELECT test_establish('counselor','b4000000-0000-0000-0000-00000000000a');
 
 SELECT pln_err('PLN-H4-MATRIX-075 membership completed -> deferred denied edge', $q$INSERT INTO plan_item_status_events(event_id,plan_item_id,student_id,seq_no,from_status,to_status,deferral_reason,reason_note,actor_kind,actor_membership_id)
-VALUES (gen_random_uuid(),'a4600000-0000-0000-0000-000000000075','e4000000-0000-0000-0000-000000000001',2,'completed','deferred','other',NULL,'membership','b4000000-0000-0000-0000-00000000000a');$q$,'23514');
+VALUES (gen_random_uuid(),'a4620000-0000-0000-0000-000000000075','e4000000-0000-0000-0000-000000000001',2,'completed','deferred','other',NULL,'membership','b4000000-0000-0000-0000-00000000000a');$q$,'23514');
 
 COMMIT;
 
 BEGIN;
 SELECT test_establish('student','e4000000-0000-0000-0000-000000000001');
 SELECT pln_ok('PLN-H4-MATRIX-SETUP-76 student establishes completed', $q$INSERT INTO plan_item_status_events(event_id,plan_item_id,student_id,seq_no,from_status,to_status,deferral_reason,reason_note,actor_kind,actor_membership_id)
-VALUES (gen_random_uuid(),'a4600000-0000-0000-0000-000000000076','e4000000-0000-0000-0000-000000000001',1,'planned','completed',NULL,'matrix test','student',NULL);$q$);
+VALUES (gen_random_uuid(),'a4620000-0000-0000-0000-000000000076','e4000000-0000-0000-0000-000000000001',1,'planned','completed',NULL,'matrix test','student',NULL);$q$);
 COMMIT;
 
 BEGIN;
 SELECT test_establish('counselor','b4000000-0000-0000-0000-00000000000a');
 
 SELECT pln_err('PLN-H4-MATRIX-076 membership completed -> skipped denied edge', $q$INSERT INTO plan_item_status_events(event_id,plan_item_id,student_id,seq_no,from_status,to_status,deferral_reason,reason_note,actor_kind,actor_membership_id)
-VALUES (gen_random_uuid(),'a4600000-0000-0000-0000-000000000076','e4000000-0000-0000-0000-000000000001',2,'completed','skipped',NULL,'matrix test','membership','b4000000-0000-0000-0000-00000000000a');$q$,'23514');
+VALUES (gen_random_uuid(),'a4620000-0000-0000-0000-000000000076','e4000000-0000-0000-0000-000000000001',2,'completed','skipped',NULL,'matrix test','membership','b4000000-0000-0000-0000-00000000000a');$q$,'23514');
 
 COMMIT;
 
 BEGIN;
 SELECT test_establish('student','e4000000-0000-0000-0000-000000000001');
 SELECT pln_ok('PLN-H4-MATRIX-SETUP-77 student establishes completed', $q$INSERT INTO plan_item_status_events(event_id,plan_item_id,student_id,seq_no,from_status,to_status,deferral_reason,reason_note,actor_kind,actor_membership_id)
-VALUES (gen_random_uuid(),'a4600000-0000-0000-0000-000000000077','e4000000-0000-0000-0000-000000000001',1,'planned','completed',NULL,'matrix test','student',NULL);$q$);
+VALUES (gen_random_uuid(),'a4620000-0000-0000-0000-000000000077','e4000000-0000-0000-0000-000000000001',1,'planned','completed',NULL,'matrix test','student',NULL);$q$);
 COMMIT;
 
 BEGIN;
 SELECT test_establish('counselor','b4000000-0000-0000-0000-00000000000a');
 
 SELECT pln_err('PLN-H4-MATRIX-077 membership completed -> cancelled denied edge', $q$INSERT INTO plan_item_status_events(event_id,plan_item_id,student_id,seq_no,from_status,to_status,deferral_reason,reason_note,actor_kind,actor_membership_id)
-VALUES (gen_random_uuid(),'a4600000-0000-0000-0000-000000000077','e4000000-0000-0000-0000-000000000001',2,'completed','cancelled',NULL,'matrix test','membership','b4000000-0000-0000-0000-00000000000a');$q$,'23514');
+VALUES (gen_random_uuid(),'a4620000-0000-0000-0000-000000000077','e4000000-0000-0000-0000-000000000001',2,'completed','cancelled',NULL,'matrix test','membership','b4000000-0000-0000-0000-00000000000a');$q$,'23514');
 
 COMMIT;
 
 BEGIN;
 SELECT test_establish('student','e4000000-0000-0000-0000-000000000001');
 SELECT pln_ok('PLN-H4-MATRIX-SETUP-78 student establishes partially_completed', $q$INSERT INTO plan_item_status_events(event_id,plan_item_id,student_id,seq_no,from_status,to_status,deferral_reason,reason_note,actor_kind,actor_membership_id)
-VALUES (gen_random_uuid(),'a4600000-0000-0000-0000-000000000078','e4000000-0000-0000-0000-000000000001',1,'planned','partially_completed',NULL,'matrix test','student',NULL);$q$);
+VALUES (gen_random_uuid(),'a4620000-0000-0000-0000-000000000078','e4000000-0000-0000-0000-000000000001',1,'planned','partially_completed',NULL,'matrix test','student',NULL);$q$);
 COMMIT;
 
 BEGIN;
 SELECT test_establish('counselor','b4000000-0000-0000-0000-00000000000a');
 
 SELECT pln_err('PLN-H4-MATRIX-078 membership partially_completed -> planned denied edge', $q$INSERT INTO plan_item_status_events(event_id,plan_item_id,student_id,seq_no,from_status,to_status,deferral_reason,reason_note,actor_kind,actor_membership_id)
-VALUES (gen_random_uuid(),'a4600000-0000-0000-0000-000000000078','e4000000-0000-0000-0000-000000000001',2,'partially_completed','planned',NULL,'matrix test','membership','b4000000-0000-0000-0000-00000000000a');$q$,'42501');
+VALUES (gen_random_uuid(),'a4620000-0000-0000-0000-000000000078','e4000000-0000-0000-0000-000000000001',2,'partially_completed','planned',NULL,'matrix test','membership','b4000000-0000-0000-0000-00000000000a');$q$,'42501');
 
 COMMIT;
 
 BEGIN;
 SELECT test_establish('student','e4000000-0000-0000-0000-000000000001');
 SELECT pln_ok('PLN-H4-MATRIX-SETUP-79 student establishes partially_completed', $q$INSERT INTO plan_item_status_events(event_id,plan_item_id,student_id,seq_no,from_status,to_status,deferral_reason,reason_note,actor_kind,actor_membership_id)
-VALUES (gen_random_uuid(),'a4600000-0000-0000-0000-000000000079','e4000000-0000-0000-0000-000000000001',1,'planned','partially_completed',NULL,'matrix test','student',NULL);$q$);
+VALUES (gen_random_uuid(),'a4620000-0000-0000-0000-000000000079','e4000000-0000-0000-0000-000000000001',1,'planned','partially_completed',NULL,'matrix test','student',NULL);$q$);
 COMMIT;
 
 BEGIN;
 SELECT test_establish('counselor','b4000000-0000-0000-0000-00000000000a');
 
 SELECT pln_err('PLN-H4-MATRIX-079 membership partially_completed -> in_progress denied edge', $q$INSERT INTO plan_item_status_events(event_id,plan_item_id,student_id,seq_no,from_status,to_status,deferral_reason,reason_note,actor_kind,actor_membership_id)
-VALUES (gen_random_uuid(),'a4600000-0000-0000-0000-000000000079','e4000000-0000-0000-0000-000000000001',2,'partially_completed','in_progress',NULL,'matrix test','membership','b4000000-0000-0000-0000-00000000000a');$q$,'42501');
+VALUES (gen_random_uuid(),'a4620000-0000-0000-0000-000000000079','e4000000-0000-0000-0000-000000000001',2,'partially_completed','in_progress',NULL,'matrix test','membership','b4000000-0000-0000-0000-00000000000a');$q$,'42501');
 
 COMMIT;
 
 BEGIN;
 SELECT test_establish('student','e4000000-0000-0000-0000-000000000001');
 SELECT pln_ok('PLN-H4-MATRIX-SETUP-80 student establishes partially_completed', $q$INSERT INTO plan_item_status_events(event_id,plan_item_id,student_id,seq_no,from_status,to_status,deferral_reason,reason_note,actor_kind,actor_membership_id)
-VALUES (gen_random_uuid(),'a4600000-0000-0000-0000-000000000080','e4000000-0000-0000-0000-000000000001',1,'planned','partially_completed',NULL,'matrix test','student',NULL);$q$);
+VALUES (gen_random_uuid(),'a4620000-0000-0000-0000-000000000080','e4000000-0000-0000-0000-000000000001',1,'planned','partially_completed',NULL,'matrix test','student',NULL);$q$);
 COMMIT;
 
 BEGIN;
 SELECT test_establish('counselor','b4000000-0000-0000-0000-00000000000a');
 
 SELECT pln_err('PLN-H4-MATRIX-080 membership partially_completed -> completed denied edge', $q$INSERT INTO plan_item_status_events(event_id,plan_item_id,student_id,seq_no,from_status,to_status,deferral_reason,reason_note,actor_kind,actor_membership_id)
-VALUES (gen_random_uuid(),'a4600000-0000-0000-0000-000000000080','e4000000-0000-0000-0000-000000000001',2,'partially_completed','completed',NULL,'matrix test','membership','b4000000-0000-0000-0000-00000000000a');$q$,'42501');
+VALUES (gen_random_uuid(),'a4620000-0000-0000-0000-000000000080','e4000000-0000-0000-0000-000000000001',2,'partially_completed','completed',NULL,'matrix test','membership','b4000000-0000-0000-0000-00000000000a');$q$,'42501');
 
 COMMIT;
 
 BEGIN;
 SELECT test_establish('student','e4000000-0000-0000-0000-000000000001');
 SELECT pln_ok('PLN-H4-MATRIX-SETUP-81 student establishes partially_completed', $q$INSERT INTO plan_item_status_events(event_id,plan_item_id,student_id,seq_no,from_status,to_status,deferral_reason,reason_note,actor_kind,actor_membership_id)
-VALUES (gen_random_uuid(),'a4600000-0000-0000-0000-000000000081','e4000000-0000-0000-0000-000000000001',1,'planned','partially_completed',NULL,'matrix test','student',NULL);$q$);
+VALUES (gen_random_uuid(),'a4620000-0000-0000-0000-000000000081','e4000000-0000-0000-0000-000000000001',1,'planned','partially_completed',NULL,'matrix test','student',NULL);$q$);
 COMMIT;
 
 BEGIN;
 SELECT test_establish('counselor','b4000000-0000-0000-0000-00000000000a');
 
 SELECT pln_err('PLN-H4-MATRIX-081 membership partially_completed -> partially_completed denied edge', $q$INSERT INTO plan_item_status_events(event_id,plan_item_id,student_id,seq_no,from_status,to_status,deferral_reason,reason_note,actor_kind,actor_membership_id)
-VALUES (gen_random_uuid(),'a4600000-0000-0000-0000-000000000081','e4000000-0000-0000-0000-000000000001',2,'partially_completed','partially_completed',NULL,'matrix test','membership','b4000000-0000-0000-0000-00000000000a');$q$,'42501');
+VALUES (gen_random_uuid(),'a4620000-0000-0000-0000-000000000081','e4000000-0000-0000-0000-000000000001',2,'partially_completed','partially_completed',NULL,'matrix test','membership','b4000000-0000-0000-0000-00000000000a');$q$,'42501');
 
 COMMIT;
 
 BEGIN;
 SELECT test_establish('student','e4000000-0000-0000-0000-000000000001');
 SELECT pln_ok('PLN-H4-MATRIX-SETUP-82 student establishes partially_completed', $q$INSERT INTO plan_item_status_events(event_id,plan_item_id,student_id,seq_no,from_status,to_status,deferral_reason,reason_note,actor_kind,actor_membership_id)
-VALUES (gen_random_uuid(),'a4600000-0000-0000-0000-000000000082','e4000000-0000-0000-0000-000000000001',1,'planned','partially_completed',NULL,'matrix test','student',NULL);$q$);
+VALUES (gen_random_uuid(),'a4620000-0000-0000-0000-000000000082','e4000000-0000-0000-0000-000000000001',1,'planned','partially_completed',NULL,'matrix test','student',NULL);$q$);
 COMMIT;
 
 BEGIN;
 SELECT test_establish('counselor','b4000000-0000-0000-0000-00000000000a');
 
 SELECT pln_ok('PLN-H4-MATRIX-082 membership partially_completed -> deferred approved edge', $q$INSERT INTO plan_item_status_events(event_id,plan_item_id,student_id,seq_no,from_status,to_status,deferral_reason,reason_note,actor_kind,actor_membership_id)
-VALUES (gen_random_uuid(),'a4600000-0000-0000-0000-000000000082','e4000000-0000-0000-0000-000000000001',2,'partially_completed','deferred','other',NULL,'membership','b4000000-0000-0000-0000-00000000000a');$q$);
+VALUES (gen_random_uuid(),'a4620000-0000-0000-0000-000000000082','e4000000-0000-0000-0000-000000000001',2,'partially_completed','deferred','other',NULL,'membership','b4000000-0000-0000-0000-00000000000a');$q$);
 
 COMMIT;
 
 BEGIN;
 SELECT test_establish('student','e4000000-0000-0000-0000-000000000001');
 SELECT pln_ok('PLN-H4-MATRIX-SETUP-83 student establishes partially_completed', $q$INSERT INTO plan_item_status_events(event_id,plan_item_id,student_id,seq_no,from_status,to_status,deferral_reason,reason_note,actor_kind,actor_membership_id)
-VALUES (gen_random_uuid(),'a4600000-0000-0000-0000-000000000083','e4000000-0000-0000-0000-000000000001',1,'planned','partially_completed',NULL,'matrix test','student',NULL);$q$);
+VALUES (gen_random_uuid(),'a4620000-0000-0000-0000-000000000083','e4000000-0000-0000-0000-000000000001',1,'planned','partially_completed',NULL,'matrix test','student',NULL);$q$);
 COMMIT;
 
 BEGIN;
 SELECT test_establish('counselor','b4000000-0000-0000-0000-00000000000a');
 
 SELECT pln_ok('PLN-H4-MATRIX-083 membership partially_completed -> skipped approved edge', $q$INSERT INTO plan_item_status_events(event_id,plan_item_id,student_id,seq_no,from_status,to_status,deferral_reason,reason_note,actor_kind,actor_membership_id)
-VALUES (gen_random_uuid(),'a4600000-0000-0000-0000-000000000083','e4000000-0000-0000-0000-000000000001',2,'partially_completed','skipped',NULL,'matrix test','membership','b4000000-0000-0000-0000-00000000000a');$q$);
+VALUES (gen_random_uuid(),'a4620000-0000-0000-0000-000000000083','e4000000-0000-0000-0000-000000000001',2,'partially_completed','skipped',NULL,'matrix test','membership','b4000000-0000-0000-0000-00000000000a');$q$);
 
 COMMIT;
 
 BEGIN;
 SELECT test_establish('student','e4000000-0000-0000-0000-000000000001');
 SELECT pln_ok('PLN-H4-MATRIX-SETUP-84 student establishes partially_completed', $q$INSERT INTO plan_item_status_events(event_id,plan_item_id,student_id,seq_no,from_status,to_status,deferral_reason,reason_note,actor_kind,actor_membership_id)
-VALUES (gen_random_uuid(),'a4600000-0000-0000-0000-000000000084','e4000000-0000-0000-0000-000000000001',1,'planned','partially_completed',NULL,'matrix test','student',NULL);$q$);
+VALUES (gen_random_uuid(),'a4620000-0000-0000-0000-000000000084','e4000000-0000-0000-0000-000000000001',1,'planned','partially_completed',NULL,'matrix test','student',NULL);$q$);
 COMMIT;
 
 BEGIN;
 SELECT test_establish('counselor','b4000000-0000-0000-0000-00000000000a');
 
 SELECT pln_ok('PLN-H4-MATRIX-084 membership partially_completed -> cancelled approved edge', $q$INSERT INTO plan_item_status_events(event_id,plan_item_id,student_id,seq_no,from_status,to_status,deferral_reason,reason_note,actor_kind,actor_membership_id)
-VALUES (gen_random_uuid(),'a4600000-0000-0000-0000-000000000084','e4000000-0000-0000-0000-000000000001',2,'partially_completed','cancelled',NULL,'matrix test','membership','b4000000-0000-0000-0000-00000000000a');$q$);
+VALUES (gen_random_uuid(),'a4620000-0000-0000-0000-000000000084','e4000000-0000-0000-0000-000000000001',2,'partially_completed','cancelled',NULL,'matrix test','membership','b4000000-0000-0000-0000-00000000000a');$q$);
 
 COMMIT;
 
 BEGIN;
 SELECT test_establish('counselor','b4000000-0000-0000-0000-00000000000a');
 SELECT pln_ok('PLN-H4-MATRIX-SETUP-85 membership establishes deferred', $q$INSERT INTO plan_item_status_events(event_id,plan_item_id,student_id,seq_no,from_status,to_status,deferral_reason,reason_note,actor_kind,actor_membership_id)
-VALUES (gen_random_uuid(),'a4600000-0000-0000-0000-000000000085','e4000000-0000-0000-0000-000000000001',1,'planned','deferred','other',NULL,'membership','b4000000-0000-0000-0000-00000000000a');$q$);
+VALUES (gen_random_uuid(),'a4620000-0000-0000-0000-000000000085','e4000000-0000-0000-0000-000000000001',1,'planned','deferred','other',NULL,'membership','b4000000-0000-0000-0000-00000000000a');$q$);
 COMMIT;
 
 BEGIN;
 SELECT test_establish('counselor','b4000000-0000-0000-0000-00000000000a');
 
 SELECT pln_err('PLN-H4-MATRIX-085 membership deferred -> planned denied edge', $q$INSERT INTO plan_item_status_events(event_id,plan_item_id,student_id,seq_no,from_status,to_status,deferral_reason,reason_note,actor_kind,actor_membership_id)
-VALUES (gen_random_uuid(),'a4600000-0000-0000-0000-000000000085','e4000000-0000-0000-0000-000000000001',2,'deferred','planned',NULL,'matrix test','membership','b4000000-0000-0000-0000-00000000000a');$q$,'42501');
+VALUES (gen_random_uuid(),'a4620000-0000-0000-0000-000000000085','e4000000-0000-0000-0000-000000000001',2,'deferred','planned',NULL,'matrix test','membership','b4000000-0000-0000-0000-00000000000a');$q$,'42501');
 
 COMMIT;
 
 BEGIN;
 SELECT test_establish('counselor','b4000000-0000-0000-0000-00000000000a');
 SELECT pln_ok('PLN-H4-MATRIX-SETUP-86 membership establishes deferred', $q$INSERT INTO plan_item_status_events(event_id,plan_item_id,student_id,seq_no,from_status,to_status,deferral_reason,reason_note,actor_kind,actor_membership_id)
-VALUES (gen_random_uuid(),'a4600000-0000-0000-0000-000000000086','e4000000-0000-0000-0000-000000000001',1,'planned','deferred','other',NULL,'membership','b4000000-0000-0000-0000-00000000000a');$q$);
+VALUES (gen_random_uuid(),'a4620000-0000-0000-0000-000000000086','e4000000-0000-0000-0000-000000000001',1,'planned','deferred','other',NULL,'membership','b4000000-0000-0000-0000-00000000000a');$q$);
 COMMIT;
 
 BEGIN;
 SELECT test_establish('counselor','b4000000-0000-0000-0000-00000000000a');
 
 SELECT pln_err('PLN-H4-MATRIX-086 membership deferred -> in_progress denied edge', $q$INSERT INTO plan_item_status_events(event_id,plan_item_id,student_id,seq_no,from_status,to_status,deferral_reason,reason_note,actor_kind,actor_membership_id)
-VALUES (gen_random_uuid(),'a4600000-0000-0000-0000-000000000086','e4000000-0000-0000-0000-000000000001',2,'deferred','in_progress',NULL,'matrix test','membership','b4000000-0000-0000-0000-00000000000a');$q$,'42501');
+VALUES (gen_random_uuid(),'a4620000-0000-0000-0000-000000000086','e4000000-0000-0000-0000-000000000001',2,'deferred','in_progress',NULL,'matrix test','membership','b4000000-0000-0000-0000-00000000000a');$q$,'42501');
 
 COMMIT;
 
 BEGIN;
 SELECT test_establish('counselor','b4000000-0000-0000-0000-00000000000a');
 SELECT pln_ok('PLN-H4-MATRIX-SETUP-87 membership establishes deferred', $q$INSERT INTO plan_item_status_events(event_id,plan_item_id,student_id,seq_no,from_status,to_status,deferral_reason,reason_note,actor_kind,actor_membership_id)
-VALUES (gen_random_uuid(),'a4600000-0000-0000-0000-000000000087','e4000000-0000-0000-0000-000000000001',1,'planned','deferred','other',NULL,'membership','b4000000-0000-0000-0000-00000000000a');$q$);
+VALUES (gen_random_uuid(),'a4620000-0000-0000-0000-000000000087','e4000000-0000-0000-0000-000000000001',1,'planned','deferred','other',NULL,'membership','b4000000-0000-0000-0000-00000000000a');$q$);
 COMMIT;
 
 BEGIN;
 SELECT test_establish('counselor','b4000000-0000-0000-0000-00000000000a');
 
 SELECT pln_err('PLN-H4-MATRIX-087 membership deferred -> completed denied edge', $q$INSERT INTO plan_item_status_events(event_id,plan_item_id,student_id,seq_no,from_status,to_status,deferral_reason,reason_note,actor_kind,actor_membership_id)
-VALUES (gen_random_uuid(),'a4600000-0000-0000-0000-000000000087','e4000000-0000-0000-0000-000000000001',2,'deferred','completed',NULL,'matrix test','membership','b4000000-0000-0000-0000-00000000000a');$q$,'42501');
+VALUES (gen_random_uuid(),'a4620000-0000-0000-0000-000000000087','e4000000-0000-0000-0000-000000000001',2,'deferred','completed',NULL,'matrix test','membership','b4000000-0000-0000-0000-00000000000a');$q$,'42501');
 
 COMMIT;
 
 BEGIN;
 SELECT test_establish('counselor','b4000000-0000-0000-0000-00000000000a');
 SELECT pln_ok('PLN-H4-MATRIX-SETUP-88 membership establishes deferred', $q$INSERT INTO plan_item_status_events(event_id,plan_item_id,student_id,seq_no,from_status,to_status,deferral_reason,reason_note,actor_kind,actor_membership_id)
-VALUES (gen_random_uuid(),'a4600000-0000-0000-0000-000000000088','e4000000-0000-0000-0000-000000000001',1,'planned','deferred','other',NULL,'membership','b4000000-0000-0000-0000-00000000000a');$q$);
+VALUES (gen_random_uuid(),'a4620000-0000-0000-0000-000000000088','e4000000-0000-0000-0000-000000000001',1,'planned','deferred','other',NULL,'membership','b4000000-0000-0000-0000-00000000000a');$q$);
 COMMIT;
 
 BEGIN;
 SELECT test_establish('counselor','b4000000-0000-0000-0000-00000000000a');
 
 SELECT pln_err('PLN-H4-MATRIX-088 membership deferred -> partially_completed denied edge', $q$INSERT INTO plan_item_status_events(event_id,plan_item_id,student_id,seq_no,from_status,to_status,deferral_reason,reason_note,actor_kind,actor_membership_id)
-VALUES (gen_random_uuid(),'a4600000-0000-0000-0000-000000000088','e4000000-0000-0000-0000-000000000001',2,'deferred','partially_completed',NULL,'matrix test','membership','b4000000-0000-0000-0000-00000000000a');$q$,'42501');
+VALUES (gen_random_uuid(),'a4620000-0000-0000-0000-000000000088','e4000000-0000-0000-0000-000000000001',2,'deferred','partially_completed',NULL,'matrix test','membership','b4000000-0000-0000-0000-00000000000a');$q$,'42501');
 
 COMMIT;
 
 BEGIN;
 SELECT test_establish('counselor','b4000000-0000-0000-0000-00000000000a');
 SELECT pln_ok('PLN-H4-MATRIX-SETUP-89 membership establishes deferred', $q$INSERT INTO plan_item_status_events(event_id,plan_item_id,student_id,seq_no,from_status,to_status,deferral_reason,reason_note,actor_kind,actor_membership_id)
-VALUES (gen_random_uuid(),'a4600000-0000-0000-0000-000000000089','e4000000-0000-0000-0000-000000000001',1,'planned','deferred','other',NULL,'membership','b4000000-0000-0000-0000-00000000000a');$q$);
+VALUES (gen_random_uuid(),'a4620000-0000-0000-0000-000000000089','e4000000-0000-0000-0000-000000000001',1,'planned','deferred','other',NULL,'membership','b4000000-0000-0000-0000-00000000000a');$q$);
 COMMIT;
 
 BEGIN;
 SELECT test_establish('counselor','b4000000-0000-0000-0000-00000000000a');
 
 SELECT pln_err('PLN-H4-MATRIX-089 membership deferred -> deferred denied edge', $q$INSERT INTO plan_item_status_events(event_id,plan_item_id,student_id,seq_no,from_status,to_status,deferral_reason,reason_note,actor_kind,actor_membership_id)
-VALUES (gen_random_uuid(),'a4600000-0000-0000-0000-000000000089','e4000000-0000-0000-0000-000000000001',2,'deferred','deferred','other',NULL,'membership','b4000000-0000-0000-0000-00000000000a');$q$,'42501');
+VALUES (gen_random_uuid(),'a4620000-0000-0000-0000-000000000089','e4000000-0000-0000-0000-000000000001',2,'deferred','deferred','other',NULL,'membership','b4000000-0000-0000-0000-00000000000a');$q$,'42501');
 
 COMMIT;
 
 BEGIN;
 SELECT test_establish('counselor','b4000000-0000-0000-0000-00000000000a');
 SELECT pln_ok('PLN-H4-MATRIX-SETUP-90 membership establishes deferred', $q$INSERT INTO plan_item_status_events(event_id,plan_item_id,student_id,seq_no,from_status,to_status,deferral_reason,reason_note,actor_kind,actor_membership_id)
-VALUES (gen_random_uuid(),'a4600000-0000-0000-0000-000000000090','e4000000-0000-0000-0000-000000000001',1,'planned','deferred','other',NULL,'membership','b4000000-0000-0000-0000-00000000000a');$q$);
+VALUES (gen_random_uuid(),'a4620000-0000-0000-0000-000000000090','e4000000-0000-0000-0000-000000000001',1,'planned','deferred','other',NULL,'membership','b4000000-0000-0000-0000-00000000000a');$q$);
 COMMIT;
 
 BEGIN;
 SELECT test_establish('counselor','b4000000-0000-0000-0000-00000000000a');
 
 SELECT pln_ok('PLN-H4-MATRIX-090 membership deferred -> skipped approved edge', $q$INSERT INTO plan_item_status_events(event_id,plan_item_id,student_id,seq_no,from_status,to_status,deferral_reason,reason_note,actor_kind,actor_membership_id)
-VALUES (gen_random_uuid(),'a4600000-0000-0000-0000-000000000090','e4000000-0000-0000-0000-000000000001',2,'deferred','skipped',NULL,'matrix test','membership','b4000000-0000-0000-0000-00000000000a');$q$);
+VALUES (gen_random_uuid(),'a4620000-0000-0000-0000-000000000090','e4000000-0000-0000-0000-000000000001',2,'deferred','skipped',NULL,'matrix test','membership','b4000000-0000-0000-0000-00000000000a');$q$);
 
 COMMIT;
 
 BEGIN;
 SELECT test_establish('counselor','b4000000-0000-0000-0000-00000000000a');
 SELECT pln_ok('PLN-H4-MATRIX-SETUP-91 membership establishes deferred', $q$INSERT INTO plan_item_status_events(event_id,plan_item_id,student_id,seq_no,from_status,to_status,deferral_reason,reason_note,actor_kind,actor_membership_id)
-VALUES (gen_random_uuid(),'a4600000-0000-0000-0000-000000000091','e4000000-0000-0000-0000-000000000001',1,'planned','deferred','other',NULL,'membership','b4000000-0000-0000-0000-00000000000a');$q$);
+VALUES (gen_random_uuid(),'a4620000-0000-0000-0000-000000000091','e4000000-0000-0000-0000-000000000001',1,'planned','deferred','other',NULL,'membership','b4000000-0000-0000-0000-00000000000a');$q$);
 COMMIT;
 
 BEGIN;
 SELECT test_establish('counselor','b4000000-0000-0000-0000-00000000000a');
 
 SELECT pln_ok('PLN-H4-MATRIX-091 membership deferred -> cancelled approved edge', $q$INSERT INTO plan_item_status_events(event_id,plan_item_id,student_id,seq_no,from_status,to_status,deferral_reason,reason_note,actor_kind,actor_membership_id)
-VALUES (gen_random_uuid(),'a4600000-0000-0000-0000-000000000091','e4000000-0000-0000-0000-000000000001',2,'deferred','cancelled',NULL,'matrix test','membership','b4000000-0000-0000-0000-00000000000a');$q$);
+VALUES (gen_random_uuid(),'a4620000-0000-0000-0000-000000000091','e4000000-0000-0000-0000-000000000001',2,'deferred','cancelled',NULL,'matrix test','membership','b4000000-0000-0000-0000-00000000000a');$q$);
 
 COMMIT;
 
 BEGIN;
 SELECT test_establish('counselor','b4000000-0000-0000-0000-00000000000a');
 SELECT pln_ok('PLN-H4-MATRIX-SETUP-92 membership establishes skipped', $q$INSERT INTO plan_item_status_events(event_id,plan_item_id,student_id,seq_no,from_status,to_status,deferral_reason,reason_note,actor_kind,actor_membership_id)
-VALUES (gen_random_uuid(),'a4600000-0000-0000-0000-000000000092','e4000000-0000-0000-0000-000000000001',1,'planned','skipped',NULL,'matrix test','membership','b4000000-0000-0000-0000-00000000000a');$q$);
+VALUES (gen_random_uuid(),'a4620000-0000-0000-0000-000000000092','e4000000-0000-0000-0000-000000000001',1,'planned','skipped',NULL,'matrix test','membership','b4000000-0000-0000-0000-00000000000a');$q$);
 COMMIT;
 
 BEGIN;
 SELECT test_establish('counselor','b4000000-0000-0000-0000-00000000000a');
 
 SELECT pln_err('PLN-H4-MATRIX-092 membership skipped -> planned denied edge', $q$INSERT INTO plan_item_status_events(event_id,plan_item_id,student_id,seq_no,from_status,to_status,deferral_reason,reason_note,actor_kind,actor_membership_id)
-VALUES (gen_random_uuid(),'a4600000-0000-0000-0000-000000000092','e4000000-0000-0000-0000-000000000001',2,'skipped','planned',NULL,'matrix test','membership','b4000000-0000-0000-0000-00000000000a');$q$,'23514');
+VALUES (gen_random_uuid(),'a4620000-0000-0000-0000-000000000092','e4000000-0000-0000-0000-000000000001',2,'skipped','planned',NULL,'matrix test','membership','b4000000-0000-0000-0000-00000000000a');$q$,'23514');
 
 COMMIT;
 
 BEGIN;
 SELECT test_establish('counselor','b4000000-0000-0000-0000-00000000000a');
 SELECT pln_ok('PLN-H4-MATRIX-SETUP-93 membership establishes skipped', $q$INSERT INTO plan_item_status_events(event_id,plan_item_id,student_id,seq_no,from_status,to_status,deferral_reason,reason_note,actor_kind,actor_membership_id)
-VALUES (gen_random_uuid(),'a4600000-0000-0000-0000-000000000093','e4000000-0000-0000-0000-000000000001',1,'planned','skipped',NULL,'matrix test','membership','b4000000-0000-0000-0000-00000000000a');$q$);
+VALUES (gen_random_uuid(),'a4620000-0000-0000-0000-000000000093','e4000000-0000-0000-0000-000000000001',1,'planned','skipped',NULL,'matrix test','membership','b4000000-0000-0000-0000-00000000000a');$q$);
 COMMIT;
 
 BEGIN;
 SELECT test_establish('counselor','b4000000-0000-0000-0000-00000000000a');
 
 SELECT pln_err('PLN-H4-MATRIX-093 membership skipped -> in_progress denied edge', $q$INSERT INTO plan_item_status_events(event_id,plan_item_id,student_id,seq_no,from_status,to_status,deferral_reason,reason_note,actor_kind,actor_membership_id)
-VALUES (gen_random_uuid(),'a4600000-0000-0000-0000-000000000093','e4000000-0000-0000-0000-000000000001',2,'skipped','in_progress',NULL,'matrix test','membership','b4000000-0000-0000-0000-00000000000a');$q$,'23514');
+VALUES (gen_random_uuid(),'a4620000-0000-0000-0000-000000000093','e4000000-0000-0000-0000-000000000001',2,'skipped','in_progress',NULL,'matrix test','membership','b4000000-0000-0000-0000-00000000000a');$q$,'23514');
 
 COMMIT;
 
 BEGIN;
 SELECT test_establish('counselor','b4000000-0000-0000-0000-00000000000a');
 SELECT pln_ok('PLN-H4-MATRIX-SETUP-94 membership establishes skipped', $q$INSERT INTO plan_item_status_events(event_id,plan_item_id,student_id,seq_no,from_status,to_status,deferral_reason,reason_note,actor_kind,actor_membership_id)
-VALUES (gen_random_uuid(),'a4600000-0000-0000-0000-000000000094','e4000000-0000-0000-0000-000000000001',1,'planned','skipped',NULL,'matrix test','membership','b4000000-0000-0000-0000-00000000000a');$q$);
+VALUES (gen_random_uuid(),'a4620000-0000-0000-0000-000000000094','e4000000-0000-0000-0000-000000000001',1,'planned','skipped',NULL,'matrix test','membership','b4000000-0000-0000-0000-00000000000a');$q$);
 COMMIT;
 
 BEGIN;
 SELECT test_establish('counselor','b4000000-0000-0000-0000-00000000000a');
 
 SELECT pln_err('PLN-H4-MATRIX-094 membership skipped -> completed denied edge', $q$INSERT INTO plan_item_status_events(event_id,plan_item_id,student_id,seq_no,from_status,to_status,deferral_reason,reason_note,actor_kind,actor_membership_id)
-VALUES (gen_random_uuid(),'a4600000-0000-0000-0000-000000000094','e4000000-0000-0000-0000-000000000001',2,'skipped','completed',NULL,'matrix test','membership','b4000000-0000-0000-0000-00000000000a');$q$,'23514');
+VALUES (gen_random_uuid(),'a4620000-0000-0000-0000-000000000094','e4000000-0000-0000-0000-000000000001',2,'skipped','completed',NULL,'matrix test','membership','b4000000-0000-0000-0000-00000000000a');$q$,'23514');
 
 COMMIT;
 
 BEGIN;
 SELECT test_establish('counselor','b4000000-0000-0000-0000-00000000000a');
 SELECT pln_ok('PLN-H4-MATRIX-SETUP-95 membership establishes skipped', $q$INSERT INTO plan_item_status_events(event_id,plan_item_id,student_id,seq_no,from_status,to_status,deferral_reason,reason_note,actor_kind,actor_membership_id)
-VALUES (gen_random_uuid(),'a4600000-0000-0000-0000-000000000095','e4000000-0000-0000-0000-000000000001',1,'planned','skipped',NULL,'matrix test','membership','b4000000-0000-0000-0000-00000000000a');$q$);
+VALUES (gen_random_uuid(),'a4620000-0000-0000-0000-000000000095','e4000000-0000-0000-0000-000000000001',1,'planned','skipped',NULL,'matrix test','membership','b4000000-0000-0000-0000-00000000000a');$q$);
 COMMIT;
 
 BEGIN;
 SELECT test_establish('counselor','b4000000-0000-0000-0000-00000000000a');
 
 SELECT pln_err('PLN-H4-MATRIX-095 membership skipped -> partially_completed denied edge', $q$INSERT INTO plan_item_status_events(event_id,plan_item_id,student_id,seq_no,from_status,to_status,deferral_reason,reason_note,actor_kind,actor_membership_id)
-VALUES (gen_random_uuid(),'a4600000-0000-0000-0000-000000000095','e4000000-0000-0000-0000-000000000001',2,'skipped','partially_completed',NULL,'matrix test','membership','b4000000-0000-0000-0000-00000000000a');$q$,'23514');
+VALUES (gen_random_uuid(),'a4620000-0000-0000-0000-000000000095','e4000000-0000-0000-0000-000000000001',2,'skipped','partially_completed',NULL,'matrix test','membership','b4000000-0000-0000-0000-00000000000a');$q$,'23514');
 
 COMMIT;
 
 BEGIN;
 SELECT test_establish('counselor','b4000000-0000-0000-0000-00000000000a');
 SELECT pln_ok('PLN-H4-MATRIX-SETUP-96 membership establishes skipped', $q$INSERT INTO plan_item_status_events(event_id,plan_item_id,student_id,seq_no,from_status,to_status,deferral_reason,reason_note,actor_kind,actor_membership_id)
-VALUES (gen_random_uuid(),'a4600000-0000-0000-0000-000000000096','e4000000-0000-0000-0000-000000000001',1,'planned','skipped',NULL,'matrix test','membership','b4000000-0000-0000-0000-00000000000a');$q$);
+VALUES (gen_random_uuid(),'a4620000-0000-0000-0000-000000000096','e4000000-0000-0000-0000-000000000001',1,'planned','skipped',NULL,'matrix test','membership','b4000000-0000-0000-0000-00000000000a');$q$);
 COMMIT;
 
 BEGIN;
 SELECT test_establish('counselor','b4000000-0000-0000-0000-00000000000a');
 
 SELECT pln_err('PLN-H4-MATRIX-096 membership skipped -> deferred denied edge', $q$INSERT INTO plan_item_status_events(event_id,plan_item_id,student_id,seq_no,from_status,to_status,deferral_reason,reason_note,actor_kind,actor_membership_id)
-VALUES (gen_random_uuid(),'a4600000-0000-0000-0000-000000000096','e4000000-0000-0000-0000-000000000001',2,'skipped','deferred','other',NULL,'membership','b4000000-0000-0000-0000-00000000000a');$q$,'23514');
+VALUES (gen_random_uuid(),'a4620000-0000-0000-0000-000000000096','e4000000-0000-0000-0000-000000000001',2,'skipped','deferred','other',NULL,'membership','b4000000-0000-0000-0000-00000000000a');$q$,'23514');
 
 COMMIT;
 
 BEGIN;
 SELECT test_establish('counselor','b4000000-0000-0000-0000-00000000000a');
 SELECT pln_ok('PLN-H4-MATRIX-SETUP-97 membership establishes skipped', $q$INSERT INTO plan_item_status_events(event_id,plan_item_id,student_id,seq_no,from_status,to_status,deferral_reason,reason_note,actor_kind,actor_membership_id)
-VALUES (gen_random_uuid(),'a4600000-0000-0000-0000-000000000097','e4000000-0000-0000-0000-000000000001',1,'planned','skipped',NULL,'matrix test','membership','b4000000-0000-0000-0000-00000000000a');$q$);
+VALUES (gen_random_uuid(),'a4620000-0000-0000-0000-000000000097','e4000000-0000-0000-0000-000000000001',1,'planned','skipped',NULL,'matrix test','membership','b4000000-0000-0000-0000-00000000000a');$q$);
 COMMIT;
 
 BEGIN;
 SELECT test_establish('counselor','b4000000-0000-0000-0000-00000000000a');
 
 SELECT pln_err('PLN-H4-MATRIX-097 membership skipped -> skipped denied edge', $q$INSERT INTO plan_item_status_events(event_id,plan_item_id,student_id,seq_no,from_status,to_status,deferral_reason,reason_note,actor_kind,actor_membership_id)
-VALUES (gen_random_uuid(),'a4600000-0000-0000-0000-000000000097','e4000000-0000-0000-0000-000000000001',2,'skipped','skipped',NULL,'matrix test','membership','b4000000-0000-0000-0000-00000000000a');$q$,'23514');
+VALUES (gen_random_uuid(),'a4620000-0000-0000-0000-000000000097','e4000000-0000-0000-0000-000000000001',2,'skipped','skipped',NULL,'matrix test','membership','b4000000-0000-0000-0000-00000000000a');$q$,'23514');
 
 COMMIT;
 
 BEGIN;
 SELECT test_establish('counselor','b4000000-0000-0000-0000-00000000000a');
 SELECT pln_ok('PLN-H4-MATRIX-SETUP-98 membership establishes skipped', $q$INSERT INTO plan_item_status_events(event_id,plan_item_id,student_id,seq_no,from_status,to_status,deferral_reason,reason_note,actor_kind,actor_membership_id)
-VALUES (gen_random_uuid(),'a4600000-0000-0000-0000-000000000098','e4000000-0000-0000-0000-000000000001',1,'planned','skipped',NULL,'matrix test','membership','b4000000-0000-0000-0000-00000000000a');$q$);
+VALUES (gen_random_uuid(),'a4620000-0000-0000-0000-000000000098','e4000000-0000-0000-0000-000000000001',1,'planned','skipped',NULL,'matrix test','membership','b4000000-0000-0000-0000-00000000000a');$q$);
 COMMIT;
 
 BEGIN;
 SELECT test_establish('counselor','b4000000-0000-0000-0000-00000000000a');
 
 SELECT pln_err('PLN-H4-MATRIX-098 membership skipped -> cancelled denied edge', $q$INSERT INTO plan_item_status_events(event_id,plan_item_id,student_id,seq_no,from_status,to_status,deferral_reason,reason_note,actor_kind,actor_membership_id)
-VALUES (gen_random_uuid(),'a4600000-0000-0000-0000-000000000098','e4000000-0000-0000-0000-000000000001',2,'skipped','cancelled',NULL,'matrix test','membership','b4000000-0000-0000-0000-00000000000a');$q$,'23514');
+VALUES (gen_random_uuid(),'a4620000-0000-0000-0000-000000000098','e4000000-0000-0000-0000-000000000001',2,'skipped','cancelled',NULL,'matrix test','membership','b4000000-0000-0000-0000-00000000000a');$q$,'23514');
 
 COMMIT;
 
 BEGIN;
 SELECT test_establish('counselor','b4000000-0000-0000-0000-00000000000a');
 SELECT pln_ok('PLN-H4-MATRIX-SETUP-99 membership establishes cancelled', $q$INSERT INTO plan_item_status_events(event_id,plan_item_id,student_id,seq_no,from_status,to_status,deferral_reason,reason_note,actor_kind,actor_membership_id)
-VALUES (gen_random_uuid(),'a4600000-0000-0000-0000-000000000099','e4000000-0000-0000-0000-000000000001',1,'planned','cancelled',NULL,'matrix test','membership','b4000000-0000-0000-0000-00000000000a');$q$);
+VALUES (gen_random_uuid(),'a4620000-0000-0000-0000-000000000099','e4000000-0000-0000-0000-000000000001',1,'planned','cancelled',NULL,'matrix test','membership','b4000000-0000-0000-0000-00000000000a');$q$);
 COMMIT;
 
 BEGIN;
 SELECT test_establish('counselor','b4000000-0000-0000-0000-00000000000a');
 
 SELECT pln_err('PLN-H4-MATRIX-099 membership cancelled -> planned denied edge', $q$INSERT INTO plan_item_status_events(event_id,plan_item_id,student_id,seq_no,from_status,to_status,deferral_reason,reason_note,actor_kind,actor_membership_id)
-VALUES (gen_random_uuid(),'a4600000-0000-0000-0000-000000000099','e4000000-0000-0000-0000-000000000001',2,'cancelled','planned',NULL,'matrix test','membership','b4000000-0000-0000-0000-00000000000a');$q$,'23514');
+VALUES (gen_random_uuid(),'a4620000-0000-0000-0000-000000000099','e4000000-0000-0000-0000-000000000001',2,'cancelled','planned',NULL,'matrix test','membership','b4000000-0000-0000-0000-00000000000a');$q$,'23514');
 
 COMMIT;
 
 BEGIN;
 SELECT test_establish('counselor','b4000000-0000-0000-0000-00000000000a');
 SELECT pln_ok('PLN-H4-MATRIX-SETUP-100 membership establishes cancelled', $q$INSERT INTO plan_item_status_events(event_id,plan_item_id,student_id,seq_no,from_status,to_status,deferral_reason,reason_note,actor_kind,actor_membership_id)
-VALUES (gen_random_uuid(),'a4600000-0000-0000-0000-000000000100','e4000000-0000-0000-0000-000000000001',1,'planned','cancelled',NULL,'matrix test','membership','b4000000-0000-0000-0000-00000000000a');$q$);
+VALUES (gen_random_uuid(),'a4620000-0000-0000-0000-000000000100','e4000000-0000-0000-0000-000000000001',1,'planned','cancelled',NULL,'matrix test','membership','b4000000-0000-0000-0000-00000000000a');$q$);
 COMMIT;
 
 BEGIN;
 SELECT test_establish('counselor','b4000000-0000-0000-0000-00000000000a');
 
 SELECT pln_err('PLN-H4-MATRIX-100 membership cancelled -> in_progress denied edge', $q$INSERT INTO plan_item_status_events(event_id,plan_item_id,student_id,seq_no,from_status,to_status,deferral_reason,reason_note,actor_kind,actor_membership_id)
-VALUES (gen_random_uuid(),'a4600000-0000-0000-0000-000000000100','e4000000-0000-0000-0000-000000000001',2,'cancelled','in_progress',NULL,'matrix test','membership','b4000000-0000-0000-0000-00000000000a');$q$,'23514');
+VALUES (gen_random_uuid(),'a4620000-0000-0000-0000-000000000100','e4000000-0000-0000-0000-000000000001',2,'cancelled','in_progress',NULL,'matrix test','membership','b4000000-0000-0000-0000-00000000000a');$q$,'23514');
 
 COMMIT;
 
 BEGIN;
 SELECT test_establish('counselor','b4000000-0000-0000-0000-00000000000a');
 SELECT pln_ok('PLN-H4-MATRIX-SETUP-101 membership establishes cancelled', $q$INSERT INTO plan_item_status_events(event_id,plan_item_id,student_id,seq_no,from_status,to_status,deferral_reason,reason_note,actor_kind,actor_membership_id)
-VALUES (gen_random_uuid(),'a4600000-0000-0000-0000-000000000101','e4000000-0000-0000-0000-000000000001',1,'planned','cancelled',NULL,'matrix test','membership','b4000000-0000-0000-0000-00000000000a');$q$);
+VALUES (gen_random_uuid(),'a4620000-0000-0000-0000-000000000101','e4000000-0000-0000-0000-000000000001',1,'planned','cancelled',NULL,'matrix test','membership','b4000000-0000-0000-0000-00000000000a');$q$);
 COMMIT;
 
 BEGIN;
 SELECT test_establish('counselor','b4000000-0000-0000-0000-00000000000a');
 
 SELECT pln_err('PLN-H4-MATRIX-101 membership cancelled -> completed denied edge', $q$INSERT INTO plan_item_status_events(event_id,plan_item_id,student_id,seq_no,from_status,to_status,deferral_reason,reason_note,actor_kind,actor_membership_id)
-VALUES (gen_random_uuid(),'a4600000-0000-0000-0000-000000000101','e4000000-0000-0000-0000-000000000001',2,'cancelled','completed',NULL,'matrix test','membership','b4000000-0000-0000-0000-00000000000a');$q$,'23514');
+VALUES (gen_random_uuid(),'a4620000-0000-0000-0000-000000000101','e4000000-0000-0000-0000-000000000001',2,'cancelled','completed',NULL,'matrix test','membership','b4000000-0000-0000-0000-00000000000a');$q$,'23514');
 
 COMMIT;
 
 BEGIN;
 SELECT test_establish('counselor','b4000000-0000-0000-0000-00000000000a');
 SELECT pln_ok('PLN-H4-MATRIX-SETUP-102 membership establishes cancelled', $q$INSERT INTO plan_item_status_events(event_id,plan_item_id,student_id,seq_no,from_status,to_status,deferral_reason,reason_note,actor_kind,actor_membership_id)
-VALUES (gen_random_uuid(),'a4600000-0000-0000-0000-000000000102','e4000000-0000-0000-0000-000000000001',1,'planned','cancelled',NULL,'matrix test','membership','b4000000-0000-0000-0000-00000000000a');$q$);
+VALUES (gen_random_uuid(),'a4620000-0000-0000-0000-000000000102','e4000000-0000-0000-0000-000000000001',1,'planned','cancelled',NULL,'matrix test','membership','b4000000-0000-0000-0000-00000000000a');$q$);
 COMMIT;
 
 BEGIN;
 SELECT test_establish('counselor','b4000000-0000-0000-0000-00000000000a');
 
 SELECT pln_err('PLN-H4-MATRIX-102 membership cancelled -> partially_completed denied edge', $q$INSERT INTO plan_item_status_events(event_id,plan_item_id,student_id,seq_no,from_status,to_status,deferral_reason,reason_note,actor_kind,actor_membership_id)
-VALUES (gen_random_uuid(),'a4600000-0000-0000-0000-000000000102','e4000000-0000-0000-0000-000000000001',2,'cancelled','partially_completed',NULL,'matrix test','membership','b4000000-0000-0000-0000-00000000000a');$q$,'23514');
+VALUES (gen_random_uuid(),'a4620000-0000-0000-0000-000000000102','e4000000-0000-0000-0000-000000000001',2,'cancelled','partially_completed',NULL,'matrix test','membership','b4000000-0000-0000-0000-00000000000a');$q$,'23514');
 
 COMMIT;
 
 BEGIN;
 SELECT test_establish('counselor','b4000000-0000-0000-0000-00000000000a');
 SELECT pln_ok('PLN-H4-MATRIX-SETUP-103 membership establishes cancelled', $q$INSERT INTO plan_item_status_events(event_id,plan_item_id,student_id,seq_no,from_status,to_status,deferral_reason,reason_note,actor_kind,actor_membership_id)
-VALUES (gen_random_uuid(),'a4600000-0000-0000-0000-000000000103','e4000000-0000-0000-0000-000000000001',1,'planned','cancelled',NULL,'matrix test','membership','b4000000-0000-0000-0000-00000000000a');$q$);
+VALUES (gen_random_uuid(),'a4620000-0000-0000-0000-000000000103','e4000000-0000-0000-0000-000000000001',1,'planned','cancelled',NULL,'matrix test','membership','b4000000-0000-0000-0000-00000000000a');$q$);
 COMMIT;
 
 BEGIN;
 SELECT test_establish('counselor','b4000000-0000-0000-0000-00000000000a');
 
 SELECT pln_err('PLN-H4-MATRIX-103 membership cancelled -> deferred denied edge', $q$INSERT INTO plan_item_status_events(event_id,plan_item_id,student_id,seq_no,from_status,to_status,deferral_reason,reason_note,actor_kind,actor_membership_id)
-VALUES (gen_random_uuid(),'a4600000-0000-0000-0000-000000000103','e4000000-0000-0000-0000-000000000001',2,'cancelled','deferred','other',NULL,'membership','b4000000-0000-0000-0000-00000000000a');$q$,'23514');
+VALUES (gen_random_uuid(),'a4620000-0000-0000-0000-000000000103','e4000000-0000-0000-0000-000000000001',2,'cancelled','deferred','other',NULL,'membership','b4000000-0000-0000-0000-00000000000a');$q$,'23514');
 
 COMMIT;
 
 BEGIN;
 SELECT test_establish('counselor','b4000000-0000-0000-0000-00000000000a');
 SELECT pln_ok('PLN-H4-MATRIX-SETUP-104 membership establishes cancelled', $q$INSERT INTO plan_item_status_events(event_id,plan_item_id,student_id,seq_no,from_status,to_status,deferral_reason,reason_note,actor_kind,actor_membership_id)
-VALUES (gen_random_uuid(),'a4600000-0000-0000-0000-000000000104','e4000000-0000-0000-0000-000000000001',1,'planned','cancelled',NULL,'matrix test','membership','b4000000-0000-0000-0000-00000000000a');$q$);
+VALUES (gen_random_uuid(),'a4620000-0000-0000-0000-000000000104','e4000000-0000-0000-0000-000000000001',1,'planned','cancelled',NULL,'matrix test','membership','b4000000-0000-0000-0000-00000000000a');$q$);
 COMMIT;
 
 BEGIN;
 SELECT test_establish('counselor','b4000000-0000-0000-0000-00000000000a');
 
 SELECT pln_err('PLN-H4-MATRIX-104 membership cancelled -> skipped denied edge', $q$INSERT INTO plan_item_status_events(event_id,plan_item_id,student_id,seq_no,from_status,to_status,deferral_reason,reason_note,actor_kind,actor_membership_id)
-VALUES (gen_random_uuid(),'a4600000-0000-0000-0000-000000000104','e4000000-0000-0000-0000-000000000001',2,'cancelled','skipped',NULL,'matrix test','membership','b4000000-0000-0000-0000-00000000000a');$q$,'23514');
+VALUES (gen_random_uuid(),'a4620000-0000-0000-0000-000000000104','e4000000-0000-0000-0000-000000000001',2,'cancelled','skipped',NULL,'matrix test','membership','b4000000-0000-0000-0000-00000000000a');$q$,'23514');
 
 COMMIT;
 
 BEGIN;
 SELECT test_establish('counselor','b4000000-0000-0000-0000-00000000000a');
 SELECT pln_ok('PLN-H4-MATRIX-SETUP-105 membership establishes cancelled', $q$INSERT INTO plan_item_status_events(event_id,plan_item_id,student_id,seq_no,from_status,to_status,deferral_reason,reason_note,actor_kind,actor_membership_id)
-VALUES (gen_random_uuid(),'a4600000-0000-0000-0000-000000000105','e4000000-0000-0000-0000-000000000001',1,'planned','cancelled',NULL,'matrix test','membership','b4000000-0000-0000-0000-00000000000a');$q$);
+VALUES (gen_random_uuid(),'a4620000-0000-0000-0000-000000000105','e4000000-0000-0000-0000-000000000001',1,'planned','cancelled',NULL,'matrix test','membership','b4000000-0000-0000-0000-00000000000a');$q$);
 COMMIT;
 
 BEGIN;
 SELECT test_establish('counselor','b4000000-0000-0000-0000-00000000000a');
 
 SELECT pln_err('PLN-H4-MATRIX-105 membership cancelled -> cancelled denied edge', $q$INSERT INTO plan_item_status_events(event_id,plan_item_id,student_id,seq_no,from_status,to_status,deferral_reason,reason_note,actor_kind,actor_membership_id)
-VALUES (gen_random_uuid(),'a4600000-0000-0000-0000-000000000105','e4000000-0000-0000-0000-000000000001',2,'cancelled','cancelled',NULL,'matrix test','membership','b4000000-0000-0000-0000-00000000000a');$q$,'23514');
+VALUES (gen_random_uuid(),'a4620000-0000-0000-0000-000000000105','e4000000-0000-0000-0000-000000000001',2,'cancelled','cancelled',NULL,'matrix test','membership','b4000000-0000-0000-0000-00000000000a');$q$,'23514');
 
 COMMIT;
 
