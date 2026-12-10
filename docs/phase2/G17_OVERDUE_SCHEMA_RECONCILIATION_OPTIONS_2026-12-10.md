@@ -1,6 +1,6 @@
 # G-17 — Overdue schema reconciliation options
 
-**Status:** Product Owner selected Option A (2026-12-10); synthetic schema reconciliation implemented, exact-head CI pending  
+**Status:** PROPOSAL — NOT APPROVED  
 **Date:** 2026-12-10  
 **Decision dependency:** Product Owner approved overdue as derived, not as an independent Assignment/Activity event. This note addresses the resulting schema mismatch only; it does not decide the remaining overdue calculation semantics.
 
@@ -61,7 +61,11 @@ This recommendation is not an approval to change SQL. Option A must be accepted 
 
 ## 5. Decision required
 
-**Selected:** A — remove `overdue` from persisted Assignment/Activity lifecycle states and derive it only in read models. B was not selected.
+**A)** Remove `overdue` from persisted Assignment/Activity lifecycle states and derive it only in read models, with explicit handling of any retained synthetic legacy rows.
+
+**B)** Keep `overdue` as a deprecated legacy-only value, prohibit new writes to it, and add a separate derived read-model indication.
+
+**Recommendation:** A.
 
 ## 6. Decisions still required after schema reconciliation
 
