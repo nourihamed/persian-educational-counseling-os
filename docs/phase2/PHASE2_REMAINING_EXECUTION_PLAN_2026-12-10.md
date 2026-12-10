@@ -53,9 +53,11 @@ Required Platform Security artifact: define a trusted command-execution pattern 
 Until that artifact is approved and tested, L1 is BLOCKED at the architecture boundary. Keep the existing synthetic-only containment unchanged. Archive actor equality and responsible-counselor checks remain unimplemented; Reactivation authority remains separately unresolved.
 
 
-## 4. Work that can proceed without a new Product Owner or Platform Security decision
+## 4. Implementation batches and their blocking prerequisites
 
-### Batch L1 — Lifecycle actor binding and object authorization
+### Batch L1 — Lifecycle actor binding and object authorization — BLOCKED
+
+**Prerequisite:** Platform Security must approve the command-execution pattern in §3.1 before lifecycle SQL, grants, or a principal-enabled test harness are changed.
 
 **Files in scope**
 - `docs/phase2/workspace/workspace_archive_transactions.sql`
@@ -85,12 +87,14 @@ Until that artifact is approved and tested, L1 is BLOCKED at the architecture bo
 
 **Acceptance:** all positive/negative tests pass on PostgreSQL 16; effective privilege catalog assertions pass; no Runtime/Worker/Exporter EXECUTE grant is introduced; independent review confirms actor and object authorization.
 
-### Batch G17-1 — Complete the auditable raw-fact contract
+### Batch G17-1 — Complete the auditable raw-fact contract — BLOCKED pending source-event policy
 
-**Files in scope**
+**Files in scope (after approval of the source-event contract)**
 - `docs/phase2/workspace/workspace_schema_draft.sql`
 - `docs/phase2/workspace/workspace_review_progress_draft.sql`
 - `docs/phase2/workspace/tests/workspace_review_progress_tests.sql`
+
+**Blocker:** current schema enumerates Assignment/Activity states but does not approve transition edges, actor/system authority, or automatic-overdue effective-time semantics. The Activity/Class/Assignment contract remains DRAFT / NOT APPROVED. See `docs/phase2/G17_ASSIGNMENT_ACTIVITY_SOURCE_EVENT_DESIGN_BRIEF_2026-12-10.md`. Do not add event SQL until those policy and trust-boundary inputs are supplied.
 
 **Required implementation**
 1. Add append-only Assignment state-transition facts. Each event must identify the assignment and student, prior/new state, effective time, recorded time, authenticated actor (when known), and an idempotency/correlation identity.
@@ -190,3 +194,13 @@ If a test could not be run, report **NOT RUN** with the reason. Do not convert a
 - Reinspection found the Lifecycle test-wiring proposal in §3 was incomplete: principal establishment is granted to Runtime, while Lifecycle command EXECUTE is confined to the synthetic NOLOGIN role. Section 3.1 records the blocker and supersedes the earlier instruction to simply wire a principal-enabled test database.
 - No Lifecycle SQL or grant was changed. Actor binding, responsible-counselor authorization, and Reactivation policy are not fixed.
 - The next safe work item is G-17 source-event design/implementation, but only where authoritative actor and event semantics are fully defined. Unknown actor/time must remain NULL; unresolved semantics must not be fabricated.
+
+
+## 11. G-17 source-event policy review — 2026-12-10
+
+- Inspected `ACTIVITY_CLASS_DOMAIN_CONTRACT.md`: it remains DRAFT / NOT APPROVED. It describes explicit Activity lifecycle events but does not approve the detailed transition matrix or actor authority.
+- Assignment and Activity schema columns enumerate states only; no approved transition graph was found in the reviewed contracts.
+- Automatic overdue effective-time semantics are not defined. Due time, worker observation time, and database recorded time must not be conflated.
+- Added `docs/phase2/G17_ASSIGNMENT_ACTIVITY_SOURCE_EVENT_DESIGN_BRIEF_2026-12-10.md` with the current schema gap, proposed minimum logical event contract, required tests, and named decision inputs. This is a design brief, not an implementation or approval.
+- G-17 Assignment/Activity event implementation is therefore BLOCKED pending Product Owner / educational domain policy and Platform Security / Operations identity authority. Do not invent transition edges, reason codes, system actor, or effective-time rules.
+- CI run #823 succeeded on exact commit `8da7757e702d3789e8019fef4c7b72d358f3a632`: one PostgreSQL job, 34/34 steps, no failed steps. It validates existing suites only; it does not validate the new design brief or close G-17/Lifecycle blockers.
