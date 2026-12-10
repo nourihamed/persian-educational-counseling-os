@@ -5,7 +5,7 @@
 **Exact HEAD reviewed:** `574cf33e018f3f96de3617920b9ef9e71dbc27fb`  
 **PR state:** Open / Draft / unmerged  
 **Data policy:** D-014 synthetic-only  
-**Disposition:** CI PASS ON THIS SHA; G-15 OPEN; G-16 DESIGN ONLY; Phase 2 NOT READY.
+**Disposition:** CI PASS ON THIS SHA; G15-M02 CLOSED; G15-M01 OPEN; G-16 DESIGN ONLY; Phase 2 NOT READY.
 
 ## 1. Exact-head CI
 
@@ -64,14 +64,23 @@ The current branch does **not** contain G-16 SQL schema, functions, roles/grants
 ## 4. Required work and owners
 
 1. **Product Owner:** decide G15-M01 idempotency scope A/B/C. No SQL change until selected.
-2. **Implementation (safe, non-decision):** prepare G15-M02 deterministic two-session test with measured negative control, then run in fresh PostgreSQL 16 CI.
+2. **Implementation:** G15-M02 deterministic two-session tests and measured negative control are implemented and passed in exact-head run #1042.
 3. **Platform Security/Supervisor:** resolve G16 ownership/read-fencing and production trust dependencies before G-16 implementation.
 4. **Product Owner:** resolve G-16 open semantics/configuration decisions before schema implementation.
 5. Keep PR #15 Draft/unmerged and D-014 synthetic-only.
 
 ## 5. Gate
 
-- G-15: OPEN/BLOCKING (M01 decision and M02 race evidence outstanding).
+- G-15: OPEN/BLOCKING because M01 idempotency namespace is undecided; M02 is closed by run #1042.
 - G-16: DESIGN ONLY / NOT APPROVED.
 - Phase 2: NOT READY.
 - Phase 3: NOT AUTHORIZED.
+
+
+## 6. G15-M02 closure evidence — 2026-12-10
+
+- Exact HEAD: `8843aa16953d4c7dda4fb98dea6b328c7b9f1db8`.
+- GitHub Actions run #1042 / `48610738567`: **completed / success**.
+- Log assertions: `G15-RACE-01`, `G15-RACE-02`, `G15-RACE-03`, `G15-RACE-NC-01` all PASS.
+- The full workflow also passed secret-material and unresolved-register consistency checks (REG-01..09).
+- G15-M02 is closed for these tested scenarios. G15-M01 remains open; G-15 and Phase 2 remain blocking.
