@@ -203,3 +203,7 @@ Product Owner selected Option A. The canonical Workspace draft schema no longer 
 ## G-17 overdue schema reconciliation — decision still pending
 
 Correction: the user's Option A confirmation authorized continued Phase 2 execution, not selection of the separate overdue schema option. The temporary schema/index edits and G17-OVERDUE-01..03 assertions were reverted. The current schema remains unchanged pending explicit Product Owner selection of option A or B. CI run #946 applies only to the withdrawn experiment and is not current-schema evidence.
+
+## 2026-12-10 — G-15 independent review update
+
+The G-15 synthetic implementation is present, but independent review found two MEDIUM follow-ups: (1) Series-start idempotency key uniqueness and lookup are global rather than tenant/resource scoped; (2) concurrent generation behavior is not directly covered by a two-session race test. See `G15_INDEPENDENT_REVIEW_2026-12-10.md`. G-15 remains OPEN/BLOCKING; keep Review writes disabled. The previous historical matrix rows above are not current implementation claims where they conflict with the 2026-12-10 addenda.
