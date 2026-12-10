@@ -305,3 +305,8 @@ This addendum supersedes older CI/status statements above only where they confli
 ## 2026-12-10 — G-17 overdue schema Option A implementation note
 
 Product Owner selected Option A and the canonical schema/test change is present on PR #15. This closes only the persisted-enum/index mismatch at draft-schema level, verified by PostgreSQL 16 Actions run #946 on exact SHA 57ae0f2cabb4db19b8dc094fe5caa2f022080f50. A later documentation-only reconciliation requires a fresh exact-head run. It does not close G-17 Assignment/Activity event history, transition graph, actor/system identity, overdue calculation semantics, G-16 ownership/read-fencing, Lifecycle actor/object authorization, WS-ISO-01 production controls, G-15 remaining policy, G-26 migration evidence, or PR integration. Phase 2 remains NOT READY; Phase 3 is not authorized; D-014 synthetic-only remains mandatory.
+
+
+## 2026-12-10 correction — G-17 overdue schema choice remains open
+
+The temporary Option A schema experiment was withdrawn because the user's Option A confirmation concerned continued Phase 2 execution, not the separate G-17 schema decision. The canonical schema and tests were restored. Neither overdue schema option is selected; do not count run #946 (which tested the withdrawn experiment) as current-schema evidence. Phase 2 remains NOT READY; Phase 3 NOT AUTHORIZED; D-014 synthetic-only.
