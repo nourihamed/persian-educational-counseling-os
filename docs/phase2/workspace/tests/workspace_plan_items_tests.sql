@@ -240,7 +240,7 @@ SELECT pln_err('PLN-16 a plan item cannot be DELETED (no DELETE privilege)', $q$
 INSERT INTO plan_items(plan_item_id,plan_version_id,plan_id,student_id,item_no,topic_id,planned_local_date,timezone_name,created_by_membership_id)
 SELECT ('a4600000-0000-0000-0000-' || lpad(to_hex(n),12,'0'))::uuid,
        'a4510000-0000-0000-0000-000000000001','a4500000-0000-0000-0000-000000000001',
-       'e4000000-0000-0000-0000-000000000001',n,'a4320000-0000-0000-0000-000000000001',
+       'e4000000-0000-0000-0000-000000000001',n+1000,'a4320000-0000-0000-0000-000000000001',
        DATE '2026-12-10','Asia/Tehran','b4000000-0000-0000-0000-00000000000a'
   FROM generate_series(8,105) AS n;
 COMMIT;
