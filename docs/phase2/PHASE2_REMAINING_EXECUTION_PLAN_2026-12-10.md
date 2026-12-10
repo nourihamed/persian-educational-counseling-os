@@ -164,11 +164,11 @@ If a test could not be run, report **NOT RUN** with the reason. Do not convert a
 
 ## 8. Immediate next execution order
 
-1. Inspect and patch Lifecycle principal binding and target-student authorization (L1); add positive/negative regression tests.
-2. Run the lifecycle suite on PostgreSQL 16, including function-owner privileges and failure rollback.
-3. Implement Assignment transition event ledger and Activity completion event source (G17-1).
-4. Extend the typed Progress view and its tests.
-5. Wire all new suites into CI and verify the exact head.
+1. Obtain the Platform Security execution-boundary design specified in §3.1. Until then, preserve Lifecycle EXECUTE containment and do not patch command grants or principal binding.
+2. Continue G17-1 only where authoritative source semantics and actor provenance are fully defined; keep unknown actor/time NULL and do not infer Activity completion authority.
+3. Extend the typed Progress view and tests only after the required append-only source events exist.
+4. Wire new suites into CI and verify the exact head.
+5. Keep Reactivation authority blocked pending an explicit approved actor/authority matrix; do not infer Workspace Manager or generic counselor rights.
 6. Return to G-16 only after Platform Security supplies the proof/read-fencing decisions.
 7. Reconcile all remaining Phase 2 exit gates; only then request independent gate review.
 
