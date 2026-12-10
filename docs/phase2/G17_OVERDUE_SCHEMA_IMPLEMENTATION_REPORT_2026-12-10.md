@@ -24,9 +24,9 @@ The workflow creates a disposable synthetic Workspace database from the canonica
 ## Verification
 
 - Static repository checks: JSON unresolved register parsed successfully; canonical schema contains no persisted Assignment/Activity `overdue` state; all three regression test IDs are present.
-- Exact-head GitHub Actions run: #941, run ID `48582794947`, on commit `c85594bb99f3b7a6d62cb17b80da15382d679b56` — **IN PROGRESS at report creation**.
+- Exact-head GitHub Actions run: **#946**, run ID `48582915159`, on commit `57ae0f2cabb4db19b8dc094fe5caa2f022080f50` — **SUCCESS** (PostgreSQL 16, all 31 workflow steps successful, including schema regression step 17 and repository consistency checks 30–31).
 - The previous CI run #929 tested the pre-change SHA and is not evidence for this change.
-- PostgreSQL tests are therefore **NOT YET VERIFIED** until run #941 completes successfully.
+- Run #946 verifies the schema/test changes and the exact branch tree at the tested SHA. A documentation-only report reconciliation after that SHA requires a fresh exact-head run.
 
 ## Explicitly not implemented or decided
 
