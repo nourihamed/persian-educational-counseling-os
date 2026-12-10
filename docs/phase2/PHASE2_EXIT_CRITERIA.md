@@ -322,3 +322,8 @@ G-15 has a synthetic-only implementation and earlier CI evidence, but is not acc
 ## 2026-12-10 — G-16 independent review gate update
 
 G-16 revision 3 received an independent static review (`G16_INDEPENDENT_REVIEW_2026-12-10.md`). The design is suitable only for continued documentation/decision work; it is not approved for implementation or runtime. X-06 ownership-generation currency proof and post-switch Read Fencing are absent; X-03 / PS-1..PS-8 production principal and Platform projection trust channel remain unavailable; the 299 test IDs are planned, with zero G-16 tests executed. PO decisions X-01, U-01..U-10, X-02, X-04 and X-05 remain open; LE-1..LE-3 are not all closed/accepted. G-16 remains OPEN/BLOCKING. No SQL, migration, runtime grants or production keys. Phase 2 NOT READY; Phase 3 NOT AUTHORIZED; D-014 synthetic-only.
+
+
+## 2026-12-10 — G-17 and Lifecycle review gate
+
+G-17 and Lifecycle remain Phase 2 blocking gates. G-17 requires explicit PO schema reconciliation for overdue, approved Assignment/Activity transition and actor matrices, trusted worker/system identity, effective-time semantics, then immutable event-ledger implementation and PostgreSQL 16 acceptance tests. Lifecycle requires Platform Security approval of a trusted command boundary, PO authorization matrix for Archive/Reactivation, verified-principal binding, target-level counselor/manager checks, and clean-database non-superuser end-to-end tests. Current lifecycle containment must remain unchanged; do not grant Runtime EXECUTE. The latest review documents are `G17_INDEPENDENT_REVIEW_2026-12-10.md` and `LIFECYCLE_AUTHORIZATION_INDEPENDENT_REVIEW_2026-12-10.md`. Phase 2 NOT READY; Phase 3 NOT AUTHORIZED; D-014 synthetic-only.
