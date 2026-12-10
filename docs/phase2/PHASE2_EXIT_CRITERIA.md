@@ -332,3 +332,8 @@ G-17 and Lifecycle remain Phase 2 blocking gates. G-17 requires explicit PO sche
 ## 2026-12-10 — Exact-head test evidence and remaining gates
 
 PR #15 exact HEAD `574cf33e018f3f96de3617920b9ef9e71dbc27fb` passed Actions runs #1022/#1023. This is positive evidence for the existing PostgreSQL 16 workflow, including sequential Review Series tests; it does not close G15-M02 because no two-session Review generation race is wired. G15-M01 still requires a PO decision on idempotency namespace. G-16 remains design-only with 299 planned and zero executed tests; ownership/read fencing, trusted projection/principal channel, PO semantics and lock-order gates remain open. No phase gate is changed: Phase 2 NOT READY; Phase 3 NOT AUTHORIZED; D-014 synthetic-only.
+
+
+## 2026-12-10 — G15-M02 concurrency closure
+
+PR #15 exact HEAD `8843aa16953d4c7dda4fb98dea6b328c7b9f1db8` passed GitHub Actions run #1042 (`48610738567`). Four new G-15 two-session assertions passed: same-key replay, alias-key generation, rollback recovery, and a measured no-lock negative control. G15-M02 is closed for the tested scenarios. G15-M01 remains open pending PO decision on the Series-start idempotency namespace. G-16 remains design-only with 299 planned acceptance IDs and zero executable G-16 tests. Phase 2 NOT READY; Phase 3 NOT AUTHORIZED; D-014 synthetic-only.
