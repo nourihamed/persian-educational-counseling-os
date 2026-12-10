@@ -1286,3 +1286,10 @@ Implementation branch: `implementation/phase2-supervisor-remediation-2026-12-04`
 The Product Owner approved permanent append-only event history for Assignment and Activity state changes: each state change is a distinct event; corrections and reversals append a new event; existing events are never updated, deleted, or overwritten. The decision is recorded in DECISION_LOG.md and the G-17 source-event design brief.
 
 This resolves event-history mutability only. Assignment/Activity transition edges, per-edge actor permissions, trusted member and worker/system identity, reason-code requirements, and automatic-overdue effective-time semantics remain open. G17-1 remains BLOCKED; no event SQL or runtime write path is authorized. The current five-family Progress projection remains incomplete. Phase 2 NOT READY; Phase 3 NOT AUTHORIZED; D-014 synthetic-only.
+
+
+## Product Owner decision update — 2026-12-10 (G-17 overdue)
+
+The Product Owner decided that `overdue` is derived, not an independently persisted Assignment/Activity state-transition event. Passing a due time alone must not append an event or mutate the source lifecycle state; the read/report layer may derive the overdue indication from due-time data and an explicit reference time.
+
+The existing schema includes `overdue` in its state enumeration. This is a known contract/schema discrepancy requiring explicit reconciliation and historical-data migration policy; do not silently remove or reinterpret it. Exact comparison boundary, timezone/DST, eligible underlying states, changed/missing due dates, deferrals/pauses/cancellations and reference-time authority remain open. G17-1 remains BLOCKED; Phase 2 NOT READY; Phase 3 NOT AUTHORIZED; D-014 synthetic-only.
