@@ -301,3 +301,7 @@ This addendum supersedes older CI/status statements above only where they confli
 7. **Integration and documentation:** PR #15 is still Draft/unmerged and targets the Supervisor review branch. PR disposition/integration and final independent exact-head review remain required.
 
 **Gate decision:** Phase 2 **NOT READY**. Phase 3 **NOT AUTHORIZED**. No merge, production deployment, real student data or production write path is authorized by this evidence.
+
+## 2026-12-10 — G-17 overdue schema Option A implementation note
+
+Product Owner selected Option A and the canonical schema/test change is present on PR #15. This closes only the persisted-enum/index mismatch at draft-schema level, pending exact-head PostgreSQL 16 CI. It does not close G-17 Assignment/Activity event history, transition graph, actor/system identity, overdue calculation semantics, G-16 ownership/read-fencing, Lifecycle actor/object authorization, WS-ISO-01 production controls, G-15 remaining policy, G-26 migration evidence, or PR integration. Phase 2 remains NOT READY; Phase 3 is not authorized; D-014 synthetic-only remains mandatory.
