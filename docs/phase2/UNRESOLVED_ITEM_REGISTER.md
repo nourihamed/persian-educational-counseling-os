@@ -685,4 +685,6 @@ This section supersedes the earlier partial-coverage status in §5g. The Product
 
 **Independent Supervisor review:** PASS for the synthetic DB transition catalog, trigger ordering, actor/principal binding, K1..K4 authority locks, responsible-counselor check, published-version/terminal/stale-state guards, append-only event history, role grants and exhaustive tests.
 
+**Review artifact:** `docs/phase2/SUPERVISOR_REVIEW_2026-12-10_WS_PLAN_01.md`.
+
 **Still OPEN/BLOCKING for production/overall WS-PLAN-01:** Platform Security / Operations must define and verify production caller binding and provisioning/control of privileged NOLOGIN identities. Product Owner authority for student edits to generated PlanItems is also unresolved. Runtime writes remain disabled; no merge, Phase 2 approval or Phase 3 authorization is implied. D-014 synthetic-only remains mandatory.
