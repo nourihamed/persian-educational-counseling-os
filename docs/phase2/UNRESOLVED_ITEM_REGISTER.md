@@ -701,7 +701,7 @@ The approved derived-overdue decision conflicts with the current stored `overdue
 
 ## 2026-12-10 — G-15 independent review follow-up
 
-The independent static review is recorded in `G15_INDEPENDENT_REVIEW_2026-12-10.md`. The synthetic schema slice is structurally supported, but G-15 remains OPEN/BLOCKING. New findings: **G15-M01 (MEDIUM)** — `review_series.idempotency_key` is globally unique and the start lookup is unscoped; decide the tenant/resource namespace and align uniqueness + replay lookup. **G15-M02 (MEDIUM)** — no two-session race test currently proves concurrent generation/replay for one Series cadence point. Add same-key/same-payload, different-key/same-point, changed-payload rejection and final row-count assertions. These findings do not authorize any application Review write path. Exact-head CI for the latest branch commits remains pending; D-014 synthetic-only.
+The independent static review is recorded in `G15_INDEPENDENT_REVIEW_2026-12-10.md`. G15-M01 (MEDIUM) is resolved at the decision level: the Product Owner selected Option A `(original_activity_id, idempotency_key)`, and schema/function/sequential-test implementation is now present pending exact-head CI verification. G15-M02 (MEDIUM) is closed for the tested scenarios by exact-head run #1042 (same-key replay, alias-key generation, rollback recovery and measured no-lock negative control). G-15 remains OPEN/BLOCKING for remaining human actor and policy gates; none of this authorizes an application Review write path. D-014 synthetic-only.
 
 ## 5j. G-16 DailyRoutine Counters — independent review (2026-12-10)
 
