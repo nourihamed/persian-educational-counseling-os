@@ -327,3 +327,8 @@ G-16 revision 3 received an independent static review (`G16_INDEPENDENT_REVIEW_2
 ## 2026-12-10 — G-17 and Lifecycle review gate
 
 G-17 and Lifecycle remain Phase 2 blocking gates. G-17 requires explicit PO schema reconciliation for overdue, approved Assignment/Activity transition and actor matrices, trusted worker/system identity, effective-time semantics, then immutable event-ledger implementation and PostgreSQL 16 acceptance tests. Lifecycle requires Platform Security approval of a trusted command boundary, PO authorization matrix for Archive/Reactivation, verified-principal binding, target-level counselor/manager checks, and clean-database non-superuser end-to-end tests. Current lifecycle containment must remain unchanged; do not grant Runtime EXECUTE. The latest review documents are `G17_INDEPENDENT_REVIEW_2026-12-10.md` and `LIFECYCLE_AUTHORIZATION_INDEPENDENT_REVIEW_2026-12-10.md`. Phase 2 NOT READY; Phase 3 NOT AUTHORIZED; D-014 synthetic-only.
+
+
+## 2026-12-10 — Exact-head test evidence and remaining gates
+
+PR #15 exact HEAD `574cf33e018f3f96de3617920b9ef9e71dbc27fb` passed Actions runs #1022/#1023. This is positive evidence for the existing PostgreSQL 16 workflow, including sequential Review Series tests; it does not close G15-M02 because no two-session Review generation race is wired. G15-M01 still requires a PO decision on idempotency namespace. G-16 remains design-only with 299 planned and zero executed tests; ownership/read fencing, trusted projection/principal channel, PO semantics and lock-order gates remain open. No phase gate is changed: Phase 2 NOT READY; Phase 3 NOT AUTHORIZED; D-014 synthetic-only.
