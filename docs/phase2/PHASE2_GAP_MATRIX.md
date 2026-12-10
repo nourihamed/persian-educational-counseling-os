@@ -206,7 +206,7 @@ Correction: the user's Option A confirmation authorized continued Phase 2 execut
 
 ## 2026-12-10 — G-15 independent review update
 
-The G-15 synthetic implementation is present, but independent review found two MEDIUM follow-ups: (1) Series-start idempotency key uniqueness and lookup are global rather than tenant/resource scoped; (2) concurrent generation behavior is not directly covered by a two-session race test. See `G15_INDEPENDENT_REVIEW_2026-12-10.md`. G-15 remains OPEN/BLOCKING; keep Review writes disabled. The previous historical matrix rows above are not current implementation claims where they conflict with the 2026-12-10 addenda.
+The G-15 synthetic implementation is present, but the two MEDIUM findings from `G15_INDEPENDENT_REVIEW_2026-12-10.md` are now closed for tested scenarios: M01 Activity-scoped idempotency is implemented and passed exact-head run #1061; M02 two-session concurrency/rollback/negative-control assertions passed run #1042 and reran in #1061. See `G15_INDEPENDENT_REVIEW_2026-12-10.md`. G-15 remains OPEN/BLOCKING; keep Review writes disabled. The previous historical matrix rows above are not current implementation claims where they conflict with the 2026-12-10 addenda.
 
 ## 2026-12-10 — G-26 phase boundary clarification
 
@@ -226,8 +226,8 @@ Independent review: `G16_INDEPENDENT_REVIEW_2026-12-10.md`. G-16 revision 3 is d
 ## 2026-12-10 — G-15/G-16 exact-head QA
 
 - Exact PR #15 HEAD `574cf33e018f3f96de3617920b9ef9e71dbc27fb` passed Actions runs #1022/#1023. This covers wired sequential G15-01..15 tests, not concurrent generation.
-- G15-M01: PO selected Option A `(original_activity_id, idempotency_key)`. Schema unique constraint, initial lookup and race recovery are aligned to Activity + key; new cross-Activity reuse regression is added. Exact-head CI pending.
-- G15-M02: per-Series `FOR UPDATE` has no deterministic two-session race test; add a fresh-database lock-observation test and measured negative control.
+- G15-M01: CLOSED — PO-selected Option A `(original_activity_id, idempotency_key)` is implemented and cross-Activity reuse/change-payload tests passed exact-head run #1061.
+- G15-M02: CLOSED for tested scenarios — deterministic two-session lock-observation, alias-key, rollback recovery and measured negative-control assertions passed run #1042 and reran in #1061.
 - G-16: design only, 299 planned acceptance IDs, zero executable tests and no schema/functions/roles/API/migration implementation. X-03/X-06/X-07, PO semantics and lock findings remain open.
 
 
