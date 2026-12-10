@@ -1357,3 +1357,7 @@ GitHub Actions workflow run **#1082** (run ID `48629267389`) completed with **SU
 Exact-head PostgreSQL 16 Actions run #1082 (`48629267389`) passed on code commit `f5e6e4937c97b2a51f8cabc6ceb83d101d0b1778`. The full job succeeded, and its log explicitly records G17-OVERDUE-01..03 PASS plus the Activity source integrity suite completion. Independent static review confirmed the CHECK constraints, partial index predicate and regression assertions. G17-H01 is CLOSED for draft-schema/synthetic-test scope only; no production migration or retained legacy-data conversion is covered.
 
 Remaining G-17 blockers are transition/actor/worker authority, overdue calculation and `as_of` semantics, append-only Assignment/Activity event implementation, actor provenance and final read-model/API contract. Phase 2 NOT READY; Phase 3 NOT AUTHORIZED; PR #15 Open/Draft/Unmerged; D-014 synthetic-only.
+
+## 2026-12-11 — G-17 transition policy decision prepared
+
+A non-binding Product Owner decision brief is available at `docs/phase2/G17_PRODUCT_OWNER_TRANSITION_MATRIX_DECISION_2026-12-11.md`. It proposes an MVP transition graph and actor matrix for Assignment and Activity. It is not approved and grants no runtime authority. G-17 event SQL remains blocked until Product Owner policy approval and separate Platform Security approval of the trusted command boundary. Phase 2 NOT READY; Phase 3 NOT AUTHORIZED; D-014 synthetic-only.
