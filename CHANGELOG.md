@@ -779,15 +779,13 @@ This evidence applies only to the synthetic SQL/schema cases in the workflow. Pr
 - Compared Option A (remove persisted overdue and derive in read models) with Option B (retain only as deprecated legacy); recommended A, pending explicit Product Owner decision.
 - No SQL, index, event-ledger, Worker, or runtime write path changed. G17-1 remains blocked.
 
-## 2026-12-10 — G-17 derived-overdue schema reconciliation
+## 2026-12-10 — G-17 derived-overdue schema experiment (WITHDRAWN)
 
-- Product Owner selected Option A: remove `overdue` from persisted Assignment/Activity lifecycle state vocabularies; the overdue indication remains derived-only.
-- Updated the canonical Workspace draft schema and Activity due-date partial index.
-- Added G17-OVERDUE-01..03 regression assertions for rejected persisted values and index predicate shape.
-- Updated the G-17 reconciliation proposal, remaining execution plan and unresolved-item register.
-- Exact-head PostgreSQL 16 Actions run #946 passed on SHA 57ae0f2cabb4db19b8dc094fe5caa2f022080f50 (31/31 steps successful). No event ledger, overdue Worker, runtime write path, or overdue read-model semantics are approved by this change.
+- A temporary Option A schema/index change and G17-OVERDUE-01..03 assertions were committed after misreading the user's approval to continue Phase 2 as approval of the separate schema option.
+- The schema/index changes and assertions were reverted. Current schema retains `overdue` in persisted Assignment/Activity states and the Activity due-date partial index.
+- CI run #946 passed only on the withdrawn experiment SHA; it is not evidence for the current schema.
+- The schema reconciliation options remain a Product Owner decision; neither A nor B is selected.
 - Phase 2 remains NOT READY; Phase 3 NOT AUTHORIZED; D-014 synthetic-only.
-
 
 ## 2026-12-10 — Correction: G-17 overdue schema experiment withdrawn
 
