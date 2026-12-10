@@ -261,3 +261,11 @@ The 21 Product Owner-approved tuples are seeded exactly in `plan_item_transition
 GitHub Actions run **#912** (`48578751078`) passed on exact SHA `377656fdc949fce20834a49aa9450da1048af4bf`: PostgreSQL 16, one job, 34/34 returned steps successful. WS-PLAN-01 step 16, WS-PLN-RACE-01..03, and WS-AUTHZ-RACE assignment/role/membership revocation races passed. Independent Supervisor review passed for the synthetic DB guard, catalog immutability, actor binding, lock order, grants and tests.
 
 **Remaining:** production caller binding and privileged-identity provisioning/control require Platform Security / Operations; student edit authority for generated PlanItems remains a Product Owner decision. NOLOGIN synthetic writer remains the only writer. WS-PLAN-01 is not approved for production writes; Phase 2 remains NOT READY, Phase 3 NOT AUTHORIZED, and D-014 synthetic-only remains in force.
+
+## 17. G-17 overdue schema reconciliation — decision brief prepared, not implemented (2026-12-10)
+
+The Product Owner approved overdue as derived-only, but the draft schema still includes `overdue` in persisted Assignment/Activity state enums and in the Activity due-date partial index. The Supervisor prepared `docs/phase2/G17_OVERDUE_SCHEMA_RECONCILIATION_OPTIONS_2026-12-10.md`.
+
+**Recommendation:** Option A — remove `overdue` from persisted lifecycle state vocabularies and derive an overdue indication in read models using an explicit `as_of` reference time. If any synthetic database must be retained, quarantine legacy `overdue` values with provenance; never infer a prior lifecycle state. Option B preserves `overdue` as a deprecated legacy-only value and blocks new writes.
+
+**Decision required:** Product Owner selection A or B before SQL/index changes. No event SQL, Worker transition, runtime write path, or automatic overdue mutation is authorized. All remaining overdue calculation semantics stay open. G17-1 remains BLOCKED; Phase 2 NOT READY; Phase 3 NOT AUTHORIZED; D-014 synthetic-only.

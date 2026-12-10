@@ -688,3 +688,12 @@ This section supersedes the earlier partial-coverage status in §5g. The Product
 **Review artifact:** `docs/phase2/SUPERVISOR_REVIEW_2026-12-10_WS_PLAN_01.md`.
 
 **Still OPEN/BLOCKING for production/overall WS-PLAN-01:** Platform Security / Operations must define and verify production caller binding and provisioning/control of privileged NOLOGIN identities. Product Owner authority for student edits to generated PlanItems is also unresolved. Runtime writes remain disabled; no merge, Phase 2 approval or Phase 3 authorization is implied. D-014 synthetic-only remains mandatory.
+
+## 5i. G-17 overdue schema reconciliation options prepared — awaiting Product Owner decision (2026-12-10)
+
+The approved derived-overdue decision conflicts with the current stored `overdue` values in `assignments.state` and `activities.state`. The Supervisor recorded the verified columns/indexes and compared two options in `docs/phase2/G17_OVERDUE_SCHEMA_RECONCILIATION_OPTIONS_2026-12-10.md`:
+
+- **A (recommended):** remove `overdue` from persisted lifecycle state vocabularies; derive the read-model indication using an explicit `as_of`; rebuild disposable synthetic databases or quarantine retained legacy values without inferring prior state.
+- **B:** retain `overdue` only as a legacy value, prohibit new writes, and add a separate derived read-model indication.
+
+**No option is selected.** Product Owner decision is required before SQL or index changes. Due-time boundary, timezone/DST, eligible states, due-date changes, deferrals/pauses/cancellations, report reference time and API representation remain separate open questions. G17-1 remains BLOCKED; no event SQL or Worker mutation is authorized.

@@ -126,3 +126,12 @@ This decision is paired with §8: all actual Assignment/Activity state changes r
 **Still unresolved:** exact due-time boundary; timezone/DST semantics; which underlying states may be displayed as overdue; treatment of changed/missing due dates, deferrals, pauses and cancellations; authoritative reference time for reports; and how overdue is represented in read models/API responses. These are not decided by choosing the derived-status model.
 
 **Gate unchanged:** G17-1 remains BLOCKED. No event SQL, runtime/API write path, or automatic Worker transition is authorized. Phase 2 NOT READY; Phase 3 NOT AUTHORIZED; D-014 synthetic-only.
+
+## 10. Supervisor schema-reconciliation proposal — not approved (2026-12-10)
+
+The Product Owner decision in §9 makes `overdue` a derived indication, while the current Assignment/Activity state enumerations still persist `overdue`. The Supervisor prepared `docs/phase2/G17_OVERDUE_SCHEMA_RECONCILIATION_OPTIONS_2026-12-10.md` to compare two safe options:
+
+- **Option A (recommended):** remove `overdue` from persisted lifecycle states and expose only a derived read-model indication against an explicit `as_of` timestamp; rebuild disposable synthetic databases or quarantine retained legacy values without guessing their prior state.
+- **Option B:** retain `overdue` only as a deprecated legacy value, prohibit new writes to it, and expose a separate derived read-model indication.
+
+**Status:** proposal only; Product Owner decision required before changing the schema or indexes. No migration or event SQL is authorized. The due-time boundary, timezone/DST, eligible states, due-date edits, deferrals/pauses/cancellations, report reference time, and API representation remain independently unresolved.
