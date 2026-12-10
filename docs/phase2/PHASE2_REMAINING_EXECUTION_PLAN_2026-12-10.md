@@ -273,3 +273,14 @@ The Product Owner approved overdue as derived-only, but the draft schema still i
 ## 18. Correction — no G-17 overdue schema policy selected
 
 A temporary implementation experiment removed `overdue` from the draft state checks and due index, but the user's Option A confirmation referred to continuing Phase 2 execution, not selecting the G-17 schema option. The experiment and its test assertions have been reverted. The current branch schema therefore retains the prior state vocabulary and index until the Product Owner explicitly selects A or B. CI success from the temporary experiment is not evidence for the current branch state.
+
+
+## 19. Lifecycle trusted-command execution design brief — 2026-12-10
+
+Created `docs/phase2/LIFECYCLE_TRUSTED_COMMAND_EXECUTION_DECISION_BRIEF_2026-12-10.md` after inspecting the exact principal assertion, role setup, Archive/Reactivation functions and containment tests. The brief records verified role/session facts, non-negotiable security properties, three architecture options, a recommendation for Platform Security to evaluate a dedicated trusted broker/executor boundary (Option B), the required Platform Security response, and minimum acceptance tests.
+
+This is a design input only. It does not change grants, SQL, keys, or runtime privileges; it does not select the Product Owner's actor policy or Reactivation authority. Platform Security must approve a versioned design and test model before L1 work can resume. Existing synthetic-only containment remains unchanged.
+
+## 20. Exact-head CI after decision-brief addition — 2026-12-10
+
+GitHub Actions workflow run **#976** (run ID `48584178315`) completed successfully on exact SHA `848171bc0c757c7bc3e5f62cac48e78cc3455641`: PostgreSQL 16, one job, **34/34 steps successful**, no failed steps. This validates the current PR #15 branch tree at that SHA, including the restored G-17 schema/tests and the documentation consistency check. It does not validate the subsequent decision-brief commit(s), nor close L1, G-17, G-16, WS-ISO-01 production controls, or Phase 2 exit criteria. A fresh exact-head run is required after this section and the new brief are committed.
