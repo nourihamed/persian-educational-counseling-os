@@ -219,3 +219,14 @@ This resolves the event-history mutability question only. It does **not** approv
 **Implementation consequence:** once the remaining policy and security prerequisites are approved, the event tables and command path must enforce immutability at the database privilege/trigger boundary, not merely by application convention. Corrections must append a new event and retain the original. Projection updates and event insertion must remain atomic.
 
 **Current batch status:** G17-1 remains BLOCKED. Do not add event SQL, grants, runtime/API commands, or fabricated historical events until the remaining policy and trust-boundary inputs are supplied. Phase 2 remains NOT READY; Phase 3 remains NOT AUTHORIZED; D-014 synthetic-only remains mandatory.
+
+
+## 13. Product Owner decision update — G-17 overdue semantics (2026-12-10)
+
+The Product Owner approved Option A: `overdue` is derived, not a stored Assignment/Activity state-transition event. Crossing the due time alone must not append an event. The read/report layer may derive the overdue indication from due-time data and an explicit reference time; it must not mutate the source lifecycle state or fabricate a Worker event.
+
+This decision must be reconciled with the current schema, which includes `overdue` in the Assignment/Activity state enumeration. Do not silently remove or reinterpret that stored value; specify a safe schema/domain migration and historical-data treatment first.
+
+Still unresolved: comparison boundary, timezone/DST, eligible underlying states, due-date edits/missing due dates, deferrals/pauses/cancellations, report reference-time authority and API/read-model representation. The approved derived-status choice does not settle those details.
+
+**Batch status:** G17-1 remains BLOCKED pending the other transition, actor and trusted-identity inputs. No SQL or runtime write path is authorized. Phase 2 NOT READY; Phase 3 NOT AUTHORIZED; D-014 synthetic-only.
