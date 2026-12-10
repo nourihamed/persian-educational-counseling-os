@@ -87,12 +87,12 @@ INSERT INTO student_plans(plan_id,student_id) VALUES
  ('a4500000-0000-0000-0000-000000000002','e4000000-0000-0000-0000-000000000002'),
  ('a4500000-0000-0000-0000-000000000003','e4000000-0000-0000-0000-000000000003'),
  ('a4500000-0000-0000-0000-000000000004','e4000000-0000-0000-0000-000000000001'),
- ('a4500000-0000-0000-0000-000000000099','e4000000-0000-0000-0000-000000000001');
+ ('a4500000-0000-0000-0000-000000000100','e4000000-0000-0000-0000-000000000001');
 INSERT INTO student_plan_versions(plan_version_id,plan_id,version_no,input_snapshot,rule_version,plan_content,status,created_by_membership_id) VALUES
  ('a4510000-0000-0000-0000-000000000001','a4500000-0000-0000-0000-000000000001',1,'{}','manual-v1','{}','draft','b4000000-0000-0000-0000-00000000000a'),
  ('a4510000-0000-0000-0000-000000000002','a4500000-0000-0000-0000-000000000002',1,'{}','manual-v1','{}','draft','b4000000-0000-0000-0000-00000000000b'),
  ('a4510000-0000-0000-0000-000000000003','a4500000-0000-0000-0000-000000000003',1,'{}','manual-v1','{}','draft','b4000000-0000-0000-0000-00000000000a'),
- ('a4510000-0000-0000-0000-000000000099','a4500000-0000-0000-0000-000000000099',1,'{}','manual-v1','{}','draft','b4000000-0000-0000-0000-00000000000a');
+ ('a4510000-0000-0000-0000-000000000100','a4500000-0000-0000-0000-000000000100',1,'{}','manual-v1','{}','draft','b4000000-0000-0000-0000-00000000000a');
 -- a LEGACY plan (historical compatibility): JSON content, no items. Written by the MIGRATION identity, the
 -- only identity that may create one (F-02).
 SET SESSION AUTHORIZATION :"migrator_role";
@@ -241,7 +241,7 @@ SELECT pln_err('PLN-16 a plan item cannot be DELETED (no DELETE privilege)', $q$
 -- They are inserted while the normalized version is still DRAFT, before its publication above.
 INSERT INTO plan_items(plan_item_id,plan_version_id,plan_id,student_id,item_no,topic_id,planned_local_date,timezone_name,created_by_membership_id)
 SELECT ('a4620000-0000-0000-0000-' || lpad(to_hex(n),12,'0'))::uuid,
-       'a4510000-0000-0000-0000-000000000099','a4500000-0000-0000-0000-000000000099',
+       'a4510000-0000-0000-0000-000000000100','a4500000-0000-0000-0000-000000000100',
        'e4000000-0000-0000-0000-000000000001',n+1000,'a4320000-0000-0000-0000-000000000001',
        DATE '2026-12-10','Asia/Tehran','b4000000-0000-0000-0000-00000000000a'
   FROM generate_series(8,105) AS n;
@@ -285,7 +285,7 @@ SELECT test_establish('counselor','b4000000-0000-0000-0000-00000000000a');
 SELECT pln_err('PLN-22 a normalized version must record its author', $q$INSERT INTO student_plan_versions(plan_version_id,plan_id,version_no,input_snapshot,rule_version,plan_content,status)
   VALUES (gen_random_uuid(),'a4500000-0000-0000-0000-000000000002',2,'{}','manual-v1','{}','draft')$q$,'23514','must record the membership');
 SELECT pln_ok('PLN-23 publish v1 of s1''s plan', $q$UPDATE student_plan_versions SET status='published', published_at=clock_timestamp() WHERE plan_version_id='a4510000-0000-0000-0000-000000000001'$q$);
-SELECT pln_ok('PLN-H4-MATRIX publish isolated exhaustive-matrix PlanVersion', $q$UPDATE student_plan_versions SET status='published', published_at=clock_timestamp() WHERE plan_version_id='a4510000-0000-0000-0000-000000000099'$q$);
+SELECT pln_ok('PLN-H4-MATRIX publish isolated exhaustive-matrix PlanVersion', $q$UPDATE student_plan_versions SET status='published', published_at=clock_timestamp() WHERE plan_version_id='a4510000-0000-0000-0000-000000000100'$q$);
 COMMIT;
 RESET SESSION AUTHORIZATION;
 SET SESSION AUTHORIZATION :"writer_role";
@@ -503,7 +503,7 @@ RESET SESSION AUTHORIZATION;
 -- version from one. Through the runtime, under the counselor's verified principal; row-level security
 -- and the version guard decide.
 -- ======================================================================================================
-INSERT INTO student_plans(plan_id,student_id) VALUES ('a4500000-0000-0000-0000-000000000099','e4000000-0000-0000-0000-000000000001');
+INSERT INTO student_plans(plan_id,student_id) VALUES ('a4500000-0000-0000-0000-000000000100','e4000000-0000-0000-0000-000000000001');
 SET SESSION AUTHORIZATION :"runtime_role";
 BEGIN;
 SELECT test_establish('counselor','b4000000-0000-0000-0000-00000000000a');
@@ -521,7 +521,7 @@ SELECT pln_err('PLN-E1d counselor B cannot do it for A''s student: the predecess
   VALUES (gen_random_uuid(),'a4500000-0000-0000-0000-000000000004',3,'{}','manual-v1','{}','draft','b4000000-0000-0000-0000-00000000000b','a4510000-0000-0000-0000-000000000014','synthetic')$q$,'23514','EARLIER version of the SAME plan');
 COMMIT;
 SELECT pln_err('PLN-E1e with NO verified principal the runtime cannot create even a first version of A''s student''s plan', $q$INSERT INTO student_plan_versions(plan_version_id,plan_id,version_no,input_snapshot,rule_version,plan_content,status,created_by_membership_id)
-  VALUES (gen_random_uuid(),'a4500000-0000-0000-0000-000000000099',1,'{}','manual-v1','{}','draft','b4000000-0000-0000-0000-00000000000a')$q$,'42501','row-level security');
+  VALUES (gen_random_uuid(),'a4500000-0000-0000-0000-000000000100',1,'{}','manual-v1','{}','draft','b4000000-0000-0000-0000-00000000000a')$q$,'42501','row-level security');
 RESET SESSION AUTHORIZATION;
 SELECT pln_true('PLN-E1f the legacy version is unchanged and still renders its stored JSON',
   (SELECT rendered FROM plan_version_rendered WHERE plan_version_id='a4510000-0000-0000-0000-000000000004') = '{"legacy":true}'::jsonb
