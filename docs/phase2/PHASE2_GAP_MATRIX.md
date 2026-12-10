@@ -251,3 +251,9 @@ The earlier note stating that the PO overdue decision was pending is superseded 
 The earlier G-17 entry describing overdue schema reconciliation as pending is superseded. Product Owner Option A is implemented and independently re-reviewed: persisted Assignment/Activity CHECK constraints exclude `overdue`; Activity due index excludes it; G17-OVERDUE-01..03 passed in exact-head PostgreSQL 16 run #1082 (`48629267389`) on `f5e6e4937c97b2a51f8cabc6ceb83d101d0b1778`. G17-H01 is CLOSED for draft-schema/synthetic regression scope only.
 
 G-17 remains OPEN/BLOCKING for transition and actor policy, trusted Worker/system authority, overdue calculation and `as_of` semantics, append-only Assignment/Activity event implementation, actor provenance and final read-model/API contract. No production migration or runtime write path is authorized.
+
+## 2026-12-11 — G-17 transition matrix approval update
+
+The Product Owner approved Option A in `G17_PRODUCT_OWNER_TRANSITION_MATRIX_DECISION_2026-12-11.md`. The approved Assignment/Activity MVP transition edges and actor permissions are now policy; all unlisted edges remain denied. Parent/guardian and Worker/system have no state-changing authority; actor identity must be derived from a verified principal and scope checked at command time. This supersedes older matrix cells/text that list the transition graph as awaiting Product Owner approval.
+
+This does not close G-17. Trusted command execution remains a separate Platform Security blocker; overdue read-model/time semantics remain open; immutable Assignment/Activity event tables and atomic commands remain unimplemented; Progress actor provenance and source coverage remain incomplete. No event SQL/API writes/Worker writes/grants/production keys/migrations or real data are authorized. G-17 OPEN/BLOCKING; Phase 2 NOT READY; Phase 3 NOT AUTHORIZED; D-014 synthetic-only.
