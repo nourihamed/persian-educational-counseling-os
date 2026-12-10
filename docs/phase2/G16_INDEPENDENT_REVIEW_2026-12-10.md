@@ -49,7 +49,7 @@ The acceptance plan lists 299 planned IDs, but expressly states no test has been
 
 ### MEDIUM — G16-M01: Product semantics and configuration decisions remain open
 
-The decision register still requires PO approval/clarification for X-01, U-01..U-10, X-02, X-04 and X-05, including aggregation bucket, numeric precision/bounds, target versioning, correction semantics, unit retirement, configuration behavior, clock skew, DST/midnight rules, counter administration and enrollment-state authority. The recommendations in the design are explicitly not decisions.
+The decision register still requires PO approval/clarification for X-01, U-01..U-10, X-02, X-04, X-05 and X-07, including aggregation bucket, numeric precision/bounds, target versioning, correction semantics, unit retirement, configuration behavior, clock skew, DST/midnight rules, counter administration, enrollment-state authority and transfer-manifest treatment. X-06 is a Platform Security/Supervisor gate, not a PO decision. U-11 is different: the design recommends no stored aggregate for v1 (Option A), which needs no PO decision; PO approval is needed only if an eventually consistent value is presented as authoritative. The recommendations in the design are explicitly not decisions.
 
 **Required gate:** obtain explicit PO decisions for items marked PO approval required; preserve no-default/fail-closed behavior until decisions and operational configuration are recorded. Do not implement recommendations as if approved.
 
@@ -88,3 +88,8 @@ The G-16 design itself says revision 3 is not implemented. Ensure the main unres
 **Phase 2:** NOT READY.  
 **Phase 3:** NOT AUTHORIZED.  
 **Production / real student data:** NOT AUTHORIZED; D-014 synthetic-only remains in force.
+
+
+## 7. Decision-scope clarification — 2026-12-10
+
+The companion decision register contains U-01 through U-11 and X-01 through X-07. U-11 (aggregate caching/read consistency) does not block v1 if the design's recommended no-stored-aggregate Option A is used; Product Owner approval is required only if an eventually consistent value is presented as authoritative. X-06 remains Platform Security/Supervisor-owned, while X-07 requires PO + Platform Security decision. This clarification does not change the G-16 gate.
