@@ -32,12 +32,10 @@
 --   * No priority, urgency, estimated workload scale, dependencies, conflict groups, generation
 --     provenance, idempotency key or carry-forward link — the contract lists them, the decision did not
 --     settle their vocabularies, and contract §9 forbids inventing weights or thresholds.
---   * No Product Owner-approved from_status -> to_status graph. Decisions A2/B1/C1/D1/E1 settle actor
---     categories, draft publication state, empty publication, terminal destinations and legacy read-only
---     semantics, but do not approve exact edges. The base schema therefore creates an EMPTY
---     plan_item_transition_rules table: every edge fails closed until a separate PO decision and reviewed
---     migration populate it. Test suites seed disposable test-only edges solely to exercise guard mechanics;
---     those fixtures are not production policy and are not evidence that the PO approved those edges.
+--   * The exact Product Owner-approved actor/from_status/to_status graph is seeded below from
+--     PO_DECISION_WS_PLAN_01_TRANSITIONS_2026-11-22.md (21 tuples; all other tuples denied).
+--     This policy catalog is immutable to runtime/application and synthetic writer identities. Tests assert
+--     exact catalog equality and exhaustively exercise all 98 actor/from/to combinations.
 --     A transition TO planned, counselor recording a student status, and student recording a counselor
 --     status remain explicitly refused. Whether a student may edit generated items (contract §9) is open.
 --   * Engine-created items will need a non-membership actor; none exists until Phase 12.
@@ -662,8 +660,8 @@ BEGIN
         NEW.actor_membership_id, NEW.student_id USING ERRCODE='insufficient_privilege';
     END IF;
   END IF;
-  -- H-04: actor/destination authorization is not a substitute for an approved state edge. This table is
-  -- empty in the schema draft; therefore every edge remains refused until the Product Owner approves it.
+  -- H-04: actor/destination authorization is not a substitute for an approved state edge. The exact
+  -- Product Owner-approved catalog is seeded in this draft; only an exact actor/from/to tuple is accepted.
   IF NOT EXISTS (
     SELECT 1 FROM public.plan_item_transition_rules r
      WHERE r.actor_kind = NEW.actor_kind
