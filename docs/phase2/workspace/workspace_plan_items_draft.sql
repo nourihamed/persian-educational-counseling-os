@@ -552,10 +552,9 @@ LANGUAGE sql STABLE AS $body$
                     WHERE e.plan_item_id = p_item ORDER BY e.seq_no DESC LIMIT 1), 'planned');
 $body$;
 
--- H-04: the accepted PO decisions authorize actor categories and terminal states, but do NOT define
--- the complete from_status -> to_status graph. Keep this table EMPTY in the base draft. A later, explicit
--- Product Owner decision must populate it through a reviewed migration; absent an exact edge, the guard
--- refuses the transition. Test-only fixtures may populate it in disposable synthetic databases.
+-- H-04 / WS-PLAN-01: the Product Owner approved exactly these 21 actor/from/to tuples
+-- (PO_DECISION_WS_PLAN_01_TRANSITIONS_2026-11-22.md). All other tuples remain denied by the guard.
+-- 'membership' is the database actor_kind for the approved responsible-counselor actor category.
 CREATE TABLE plan_item_transition_rules (
   actor_kind  text NOT NULL CHECK (actor_kind IN ('membership','student')),
   from_status text NOT NULL CHECK (from_status IN ('planned','in_progress','completed','partially_completed','deferred','skipped','cancelled')),
@@ -563,6 +562,28 @@ CREATE TABLE plan_item_transition_rules (
   PRIMARY KEY (actor_kind, from_status, to_status),
   CHECK (from_status <> to_status)
 );
+INSERT INTO plan_item_transition_rules(actor_kind,from_status,to_status) VALUES
+  ('student','planned','in_progress'),
+  ('student','planned','partially_completed'),
+  ('student','planned','completed'),
+  ('student','in_progress','partially_completed'),
+  ('student','in_progress','completed'),
+  ('student','partially_completed','in_progress'),
+  ('student','partially_completed','completed'),
+  ('student','deferred','in_progress'),
+  ('student','deferred','partially_completed'),
+  ('student','deferred','completed'),
+  ('membership','planned','deferred'),
+  ('membership','planned','skipped'),
+  ('membership','planned','cancelled'),
+  ('membership','in_progress','deferred'),
+  ('membership','in_progress','skipped'),
+  ('membership','in_progress','cancelled'),
+  ('membership','partially_completed','deferred'),
+  ('membership','partially_completed','skipped'),
+  ('membership','partially_completed','cancelled'),
+  ('membership','deferred','skipped'),
+  ('membership','deferred','cancelled');
 REVOKE ALL ON TABLE plan_item_transition_rules FROM PUBLIC;
 
 CREATE FUNCTION guard_plan_item_status_event() RETURNS trigger LANGUAGE plpgsql AS $body$
@@ -649,7 +670,7 @@ BEGIN
        AND r.from_status = NEW.from_status
        AND r.to_status = NEW.to_status
   ) THEN
-    RAISE EXCEPTION 'transition edge % -> % for actor % is not explicitly approved; refused fail-closed (WS-PLAN-01 open)',
+    RAISE EXCEPTION 'transition edge % -> % for actor % is not explicitly approved; refused fail-closed (WS-PLAN-01)',
       NEW.from_status, NEW.to_status, NEW.actor_kind USING ERRCODE='insufficient_privilege';
   END IF;
   RETURN NEW;
