@@ -1369,3 +1369,14 @@ The Product Owner explicitly approved Option A in docs/phase2/G17_PRODUCT_OWNER_
 This approval is policy-only. It does not authorize event SQL/schema implementation, API writes, Worker writes, runtime grants, production trust keys, migrations, deployment or real student data. Platform Security must separately approve the trusted command boundary. Correction/reversal authority, review outcome vocabulary, reschedule/defer/carry-forward/pause semantics, overdue boundary/timezone/eligible-state/as_of rules, trusted principal/broker/Worker identity and historical backfill remain unresolved and fail-closed.
 
 **Current gate remains:** G-17 OPEN/BLOCKING; Phase 2 NOT READY; Phase 3 NOT AUTHORIZED; D-014 synthetic-only. PR #15 remains Open/Draft/Unmerged; no merge, rebase or main update was performed.
+
+
+## 2026-12-11 — Phase 2 execution update after G-17 transition matrix approval
+
+The Product Owner approved Option A for the G-17 Assignment/Activity transition and actor matrix. The approved policy and limits are recorded in `docs/phase2/G17_PRODUCT_OWNER_TRANSITION_MATRIX_DECISION_2026-12-11.md`; unlisted edges remain denied, parent/guardian and Worker/system have no state-changing authority, and actor identity must come from the verified principal.
+
+Supervisor reconciled the remaining execution plan, G-17 independent review, gap matrix and exit criteria. The shared Platform Security trusted-command brief was extended to cover G-17 and Lifecycle without conflating their business authorization policies. A separate Product Owner decision brief was created for overdue read-model semantics: `docs/phase2/G17_OVERDUE_READ_MODEL_POLICY_DECISION_2026-12-11.md` (recommendation only; awaiting Product Owner decision).
+
+**Current blockers:** Platform Security trusted command boundary; overdue read-model/time semantics; G-17 append-only Assignment/Activity event implementation and acceptance suite; G-16 ownership-generation/read fencing; WS-ISO-01 production trust decisions; Lifecycle actor binding/reactivation authority; remaining G-15 and retention/legal decisions; final documentation/PR integration. No SQL event implementation, API/Worker write, runtime grant, production key, migration, deployment or real data is authorized.
+
+**Evidence note:** GitHub Actions returned no workflow run for the then-current PR #15 head `8bd49982158aef0b40b658857ef1e5f5e17728a` (neither pull_request nor push event). Subsequent commits in this update are documentation-only and have no exact-head CI evidence yet. PR #15 remains Open/Draft/Unmerged; Phase 2 NOT READY; Phase 3 NOT AUTHORIZED; D-014 synthetic-only.
