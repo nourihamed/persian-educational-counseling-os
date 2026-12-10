@@ -1302,12 +1302,9 @@ The Product Owner decided that `overdue` is derived, not an independently persis
 
 The existing schema includes `overdue` in its state enumeration. This is a known contract/schema discrepancy requiring explicit reconciliation and historical-data migration policy; do not silently remove or reinterpret it. Exact comparison boundary, timezone/DST, eligible underlying states, changed/missing due dates, deferrals/pauses/cancellations and reference-time authority remain open. G17-1 remains BLOCKED; Phase 2 NOT READY; Phase 3 NOT AUTHORIZED; D-014 synthetic-only.
 
-## 2026-12-10 implementation update — G-17 overdue schema Option A
+## 2026-12-10 — G-17 overdue schema experiment (WITHDRAWN)
 
-Product Owner selected Option A. PR #15 now removes `overdue` from persisted Assignment/Activity state checks and from the Activity due-date partial index. Tests G17-OVERDUE-01..03 reject stored overdue values and assert the index predicate. The implementation report is `docs/phase2/G17_OVERDUE_SCHEMA_IMPLEMENTATION_REPORT_2026-12-10.md`.
-
-This is a synthetic schema correction only. GitHub Actions run #946 (run ID 48582915159) passed on exact SHA 57ae0f2cabb4db19b8dc094fe5caa2f022080f50: PostgreSQL 16, all 31 workflow steps successful, including schema regression and repository consistency checks. A later documentation-only reconciliation requires its own exact-head run. G-17 event history, transition policy, actor/system trust boundaries and overdue read-model semantics remain open. Phase 2 NOT READY; Phase 3 NOT AUTHORIZED; D-014 synthetic-only. PR #15 remains Draft/unmerged; main is unchanged.
-
+A temporary Option A implementation experiment removed `overdue` from persisted Assignment/Activity state checks and the Activity due-date partial index, with tests G17-OVERDUE-01..03. It was reverted because the user's Option A approval authorized continued Phase 2 execution, not selection of this separate schema option. The implementation report is now a withdrawn-experiment note. The current schema retains `overdue`; schema options A/B remain undecided. CI run #946 tested only the withdrawn experiment and is not current-schema evidence.
 
 ## 2026-12-10 correction — G-17 overdue schema decision remains open
 
