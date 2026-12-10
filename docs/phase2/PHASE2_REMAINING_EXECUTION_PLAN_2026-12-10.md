@@ -94,7 +94,7 @@ Until that artifact is approved and tested, L1 is BLOCKED at the architecture bo
 - `docs/phase2/workspace/workspace_review_progress_draft.sql`
 - `docs/phase2/workspace/tests/workspace_review_progress_tests.sql`
 
-**Blocker:** current schema enumerates Assignment/Activity states but does not approve transition edges, actor/system authority, or automatic-overdue effective-time semantics. The Activity/Class/Assignment contract remains DRAFT / NOT APPROVED. See `docs/phase2/G17_ASSIGNMENT_ACTIVITY_SOURCE_EVENT_DESIGN_BRIEF_2026-12-10.md`. Do not add event SQL until those policy and trust-boundary inputs are supplied.
+**Blockers:** Product Owner Option A has now been applied to the canonical draft schema: `overdue` is excluded from stored Assignment/Activity states and the Activity due index. This schema-only change does not authorize event SQL. Transition edges, actor/system authority, reason rules, due-time boundary, timezone/DST, eligible states, due-date edits, deferrals/pauses/cancellations, and authoritative report `as_of` semantics remain unresolved. The Activity/Class/Assignment contract remains DRAFT / NOT APPROVED. See `docs/phase2/G17_ASSIGNMENT_ACTIVITY_SOURCE_EVENT_DESIGN_BRIEF_2026-12-10.md` and `G17_OVERDUE_SCHEMA_RECONCILIATION_OPTIONS_2026-12-10.md`.
 
 **Required implementation**
 1. Add append-only Assignment state-transition facts. Each event must identify the assignment and student, prior/new state, effective time, recorded time, authenticated actor (when known), and an idempotency/correlation identity.
@@ -314,3 +314,8 @@ The G15-M02 race suite is implemented and wired into PostgreSQL 16 CI. On exact 
 ## 25. G-17 read-only Progress projection exact-head re-verification — 2026-12-10
 
 PR #15 exact HEAD `cb87f22522167223df71fa047b9411114651b507` passed PostgreSQL 16 Actions run #1061 (`48623682156`). G17-01a..05 passed: verified principal/assigned-student checks, source-table RLS hiding an unassigned student's source fact, assigned-student Progress projection, Runtime denial for Review Series/legacy Progress/Risk writes, and typed structured fields rather than opaque metrics JSON. This confirms only the existing read-only five-family projection. It does not implement Assignment/Activity event history or actor provenance and does not resolve overdue/transition/effective-time policies. G-17 event work remains BLOCKED; D-014 synthetic-only.
+
+
+## 2026-12-10 — G-17 overdue Option A execution update
+
+Product Owner explicitly selected Option A. The canonical schema and Activity source regression suite now remove stored overdue from Activity/Assignment and assert the due index excludes it (G17-OVERDUE-01..03). Exact-head PostgreSQL 16 CI and independent review are pending. Do not infer this as approval of the remaining overdue calculation contract or of G-17 event commands. G17-H02/H03/H04 and the Platform Security actor boundary remain blocking. No production migration, runtime write path, worker, or real data is authorized.
