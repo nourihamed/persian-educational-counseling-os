@@ -21,6 +21,8 @@ This section supersedes any conflicting historical snapshot below. It is intenti
 | CI run #811 | Success on `eb9569b53f03aa2dd54257e2de5ab0828c9062df`; PostgreSQL 16, 34 steps, no failed steps |
 | Refined execution plan | `docs/phase2/PHASE2_REMAINING_EXECUTION_PLAN_2026-12-10.md`; Lifecycle is blocked at principal/execution boundary; G-17 Assignment/Activity event implementation is blocked pending transition/actor/effective-time policy |
 | Previous CI #804 | Applies only to `74eefb725701d6f69d1a353365012af5dd9e73fd`; it does not verify later commits |
+| Latest implementation CI run #851 | Success on exact tested implementation SHA `adf788457d8bb0350dc1d1ba696647a8acead53f`; one PostgreSQL 16 job, all returned job steps successful. Synthetic suite evidence only. |
+| Exact-head CI scope | Includes typed Review/Progress tests, PlanItem authority races, lifecycle containment/lock-order tests and repository checks; does not close G-17 event policy, Lifecycle principal binding, G-16 ownership/read-fencing or production trust boundaries. |
 
 **Gate:** Phase 2 **NOT READY**. Phase 3 **NOT AUTHORIZED**. D-014 synthetic-only remains mandatory.
 
