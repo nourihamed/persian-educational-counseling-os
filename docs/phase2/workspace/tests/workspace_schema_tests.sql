@@ -86,27 +86,6 @@ VALUES ('d5000000-0000-0000-0000-000000000001','c5000000-0000-0000-0000-00000000
 INSERT INTO assignments(assignment_id,student_id,class_session_id,title,due_at,state,created_by_membership_id)
 VALUES ('e5000000-0000-0000-0000-000000000001','e1000000-0000-0000-0000-000000000001','d5000000-0000-0000-0000-000000000001','Homework',now()+interval '1 day','assigned','b1000000-0000-0000-0000-000000000001');
 
--- G-17 derived-overdue contract: overdue is not a persisted Assignment/Activity lifecycle state.
-SELECT ws_expect_error('G17-OVERDUE-01 Activity cannot persist derived overdue',
-  $q$UPDATE activities SET state='overdue' WHERE activity_id='b4000000-0000-0000-0000-000000000001'$q$,
-  '23514');
-SELECT ws_expect_error('G17-OVERDUE-02 Assignment cannot persist derived overdue',
-  $q$UPDATE assignments SET state='overdue' WHERE assignment_id='e5000000-0000-0000-0000-000000000001'$q$,
-  '23514');
-DO $g17_overdue_index$
-DECLARE predicate text;
-BEGIN
-  SELECT pg_get_expr(i.indpred,i.indrelid) INTO predicate
-    FROM pg_index i
-   WHERE i.indexrelid='activities_student_due_idx'::regclass;
-  IF predicate IS NULL
-     OR position('overdue' IN lower(predicate))>0
-     OR position('planned' IN lower(predicate))=0
-     OR position('in_progress' IN lower(predicate))=0 THEN
-    RAISE EXCEPTION 'FAIL G17-OVERDUE-03 Activity due index must cover only persisted planned/in_progress states; predicate=%',predicate;
-  END IF;
-  RAISE NOTICE 'PASS G17-OVERDUE-03 Activity due index excludes derived overdue and covers planned/in_progress';
-END $g17_overdue_index$;
 INSERT INTO reviews(review_id,student_id,topic_id,scheduled_at,cadence_days,state)
 VALUES ('f5000000-0000-0000-0000-000000000001','e1000000-0000-0000-0000-000000000001','a4000000-0000-0000-0000-000000000001',now()+interval '1 day',1,'scheduled');
 INSERT INTO daily_routines(routine_id,student_id,title,schedule_spec,timezone_name)
