@@ -313,7 +313,7 @@ The temporary Option A schema experiment was withdrawn because the user's Option
 
 ## 2026-12-10 — G-15 independent review gate update
 
-G-15 has a synthetic-only implementation and earlier CI evidence, but is not accepted for Phase 2 exit. Independent static review recorded G15-M01 (MEDIUM: globally scoped Series idempotency key) and G15-M02 (MEDIUM: missing concurrent generation race test) in `G15_INDEPENDENT_REVIEW_2026-12-10.md`. Required: approve idempotency namespace, scope the unique constraint and replay lookup consistently, add the two-session race suite, then run full PostgreSQL 16 CI on the exact final head. Remaining Product Owner semantics stay fail-closed. No production Review writes. Phase 2 remains NOT READY.
+G-15 has a synthetic-only implementation and earlier CI evidence, but is not accepted for Phase 2 exit. G15-M01 Option A `(original_activity_id, idempotency_key)` has been selected by the Product Owner and implemented in the unique constraint, initial lookup, race recovery and sequential cross-Activity regression; exact-head PostgreSQL 16 CI verification is pending. G15-M02 is closed by the two-session race suite and exact-head run #1042. Remaining Product Owner semantics and human actor authority stay fail-closed. No production Review writes. Phase 2 remains NOT READY.
 
 ## 2026-12-10 — G-26 phase boundary clarification
 
