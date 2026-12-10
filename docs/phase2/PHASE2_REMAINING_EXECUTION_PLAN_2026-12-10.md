@@ -334,3 +334,7 @@ Next G-17 work must remain within approved boundaries: resolve transition/actor 
 G17-H01 is closed for draft-schema scope after independent review and exact-head PostgreSQL 16 run #1082. The Activity source test log explicitly records G17-OVERDUE-01..03 PASS. The old pending-CI statements above are superseded by this evidence.
 
 Next safe G-17 work is policy clarification only: Product Owner transition matrix and actor permissions; Platform Security trusted member/Worker command boundary; overdue read-model semantics; then implementation and concurrency/RLS/idempotency tests. Do not write Assignment/Activity event SQL or grant application roles before these authorities approve the contract.
+
+## 2026-12-11 — G-17 Product Owner transition policy prepared
+
+Prepared `docs/phase2/G17_PRODUCT_OWNER_TRANSITION_MATRIX_DECISION_2026-12-11.md` as a non-binding proposed MVP Assignment/Activity transition and actor matrix. It is not a Product Owner decision. No event SQL or command implementation is authorized until the Product Owner approves or revises the matrix and Platform Security separately approves the trusted command boundary. Correction authority, defer/carry-forward semantics and overdue read-model semantics remain open.
