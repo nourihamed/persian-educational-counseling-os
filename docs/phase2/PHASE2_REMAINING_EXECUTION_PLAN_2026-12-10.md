@@ -304,3 +304,8 @@ The existing `MIGRATION_G26_ACCEPTANCE_CONTRACT.md` is an acceptance specificati
 - Corrected G15-M01 scope: the global idempotency key collision is within one Workspace database across students/Activities; it is not cross-Workspace because the architecture uses one database per Workspace. PO decision A/B/C required before changing the unique boundary.
 - G15-M02 remains open: sequential G15-01..15 tests exist; no two-session race test exists. Next safe implementation task is a deterministic fresh-DB race test with observed lock wait and a measured negative control.
 - G-16 is design only: 299 planned IDs, zero executable G-16 tests and no G-16 SQL/runtime artifacts. Continue decision/security gate work only; do not implement before X-03/X-06/X-07 and PO decisions.
+
+
+## 24. G15-M02 concurrency evidence — 2026-12-10
+
+The G15-M02 race suite is implemented and wired into PostgreSQL 16 CI. On exact HEAD `8843aa16953d4c7dda4fb98dea6b328c7b9f1db8`, Actions run #1042 passed same-key replay, alias-key generation, rollback recovery and a measured no-lock negative control. G15-M02 is closed for those scenarios. G15-M01 remains open pending the Product Owner's idempotency namespace decision. Do not change the Series idempotency constraint until that decision is recorded. G-16 remains design-only; no G-16 executable tests or runtime schema exist.
