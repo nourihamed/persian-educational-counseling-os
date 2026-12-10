@@ -309,3 +309,8 @@ The existing `MIGRATION_G26_ACCEPTANCE_CONTRACT.md` is an acceptance specificati
 ## 24. G15-M02 concurrency evidence — 2026-12-10
 
 The G15-M02 race suite is implemented and wired into PostgreSQL 16 CI. On exact HEAD `8843aa16953d4c7dda4fb98dea6b328c7b9f1db8`, Actions run #1042 passed same-key replay, alias-key generation, rollback recovery and a measured no-lock negative control. G15-M02 is closed for those scenarios. G15-M01 Option A has been selected, implemented and verified by PostgreSQL 16 run #1061 on exact HEAD `cb87f22522167223df71fa047b9411114651b507`; the run log records PASS for cross-Activity reuse and same-Activity changed-payload rejection. G-16 remains design-only; no G-16 executable tests or runtime schema exist.
+
+
+## 25. G-17 read-only Progress projection exact-head re-verification — 2026-12-10
+
+PR #15 exact HEAD `cb87f22522167223df71fa047b9411114651b507` passed PostgreSQL 16 Actions run #1061 (`48623682156`). G17-01a..05 passed: verified principal/assigned-student checks, source-table RLS hiding an unassigned student's source fact, assigned-student Progress projection, Runtime denial for Review Series/legacy Progress/Risk writes, and typed structured fields rather than opaque metrics JSON. This confirms only the existing read-only five-family projection. It does not implement Assignment/Activity event history or actor provenance and does not resolve overdue/transition/effective-time policies. G-17 event work remains BLOCKED; D-014 synthetic-only.
