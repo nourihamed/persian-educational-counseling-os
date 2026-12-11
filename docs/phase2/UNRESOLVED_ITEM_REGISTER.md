@@ -793,3 +793,16 @@ G-16 remains DESIGN ONLY / NOT APPROVED: no G-16 SQL/schema, functions, roles/gr
 PR #15 exact HEAD `fc221205e3c2472f9d0ec1d714af341346a563b7` passed push-triggered Actions run #1169 (ID `48863819248`), PostgreSQL 16, one job, 34/34 returned steps successful. The workflow's unresolved-item register consistency step also passed. This is evidence for the existing wired draft workflow only; it did not execute RF-READ-01..10, X-07 checklist cases, G-16 acceptance tests, or any production trust-boundary verification. No matching `pull_request` event run was found for this SHA.
 
 **Gate:** Phase 2 NOT READY; Phase 3 NOT AUTHORIZED; PR #15 remains Open/Draft/Unmerged; D-014 synthetic-only. No merge, rebase, `main` update, production keys/grants, migration, deployment or real student data is authorized.
+
+
+---
+
+## 2026-12-12 — G-17 and Lifecycle independent source review
+
+Static source review is recorded in `G17_LIFECYCLE_INDEPENDENT_SOURCE_REVIEW_2026-12-12.md`.
+
+- **LIFECYCLE-ACTOR-01 — CRITICAL / OPEN / BLOCKING:** the archive and reactivation SECURITY DEFINER commands accept caller-supplied actor UUIDs and do not compare them with the verified principal. Archive checks active membership only and lacks counselor-role/responsible-counselor scope. Reactivation checks the proposed counselor's role, but not the authenticated identity or authority of the actor requesting reactivation. Existing NOLOGIN-synthetic-only EXECUTE containment remains in force and is a valid current barrier; LCP-08/LCP-09 do not prove actor equality/object authorization. No production exploit is claimed.
+- **G17-M01 — MEDIUM / OPEN:** all five typed Progress source branches return NULL for `source_actor_membership_id`; source schema currently lacks actor membership for the five reviewed fact families. Existing G17 tests cover StudySession only, not all five branches or their actor provenance.
+- **G17-H04 — HIGH / OPEN:** Assignment/Activity event ledger and atomic commands remain absent from the reviewed schema; approved transition policy is not implementation.
+
+Required closure: approved trusted command boundary, verified principal-to-actor equality, explicit Archive/Reactivation authority and object scope, revocation-safe checks, source actor provenance design, all-five-family RLS/provenance tests, append-only event ledger and exact-head PostgreSQL 16 acceptance evidence. No fresh database execution was performed for this static review.
