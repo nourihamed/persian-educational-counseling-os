@@ -297,3 +297,14 @@ Current source and exact-head evidence are documented in `G16_LOCK_ORDER_REVIEW_
 **Disposition:** LE-1..LE-3 and G16-M02 are CLOSED for the named draft SQL and synthetic regression scope only. This does not certify all R-ORD-1..4 obligations or authorize production execution.
 
 G-16 remains OPEN/BLOCKING because X-06 ownership currency and post-switch Read Fencing, X-03/PS-1..PS-8 production principal/projection trust, X-07 transfer policy, unresolved detailed counter semantics, and the 299 planned/zero executable G-16 acceptance tests remain open. Phase 2 NOT READY; Phase 3 NOT AUTHORIZED; D-014 synthetic-only.
+
+
+## 2026-12-11 — G-16 transfer Read Fencing and X-07 decision brief
+
+Independent source review identified **RF-01 — CRITICAL / OPEN / BLOCKING**: the source transfer freeze is a write barrier, not a read fence. FRZ-21 explicitly permits reads while frozen; counselor RLS does not check the current Control Plane owner/generation; the local source fence is applied only after the ownership-switch inbox event is processed. A delayed inbox therefore leaves a post-cutover stale-source read window, contrary to the transfer contract.
+
+Evidence and bounded remediation are recorded in `G16_TRANSFER_READ_FENCING_INDEPENDENT_FOLLOWUP_2026-12-11.md`. The G-16 acceptance plan now includes proposed RF-READ-01..10 requirements; these are not executable tests and are not part of the original 299 planned IDs. X-06 is CRITICAL/BLOCKING for source-side reads until Platform Security approves and the implementation proves online ownership checks or a signed bounded-freshness read lease, with a deny-all fallback.
+
+X-07 is separately documented in `G16_TRANSFER_DATA_PRODUCT_OWNER_DECISION_2026-12-11.md`. No transfer option is selected. Current G-16 exclusion from manifests is temporary fail-closed behavior, not a permanent Product Owner decision. OWN-24 remains blocked.
+
+**Gate:** G-16 OPEN/BLOCKING; Phase 2 NOT READY; Phase 3 NOT AUTHORIZED; D-014 synthetic-only. No production trust, keys, grants, transfer import, migrations or real data.
