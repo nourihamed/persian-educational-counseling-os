@@ -1389,3 +1389,25 @@ The Product Owner selected **Option A** and approved the deterministic read-only
 This is policy approval only. G-17 remains OPEN/BLOCKING pending Platform Security trusted command-boundary approval, append-only Assignment/Activity event schema/commands, executable PostgreSQL 16 acceptance tests, actor provenance, complete typed Progress source coverage and independent review. No production write path, key, grant, migration, deployment or real data is authorized. Phase 2 NOT READY; Phase 3 NOT AUTHORIZED; D-014 synthetic-only.
 
 **Latest exact-head CI before this documentation update:** Actions run #1108 (run ID `48652080720`) succeeded on commit `73d636a1d7caf0b75a7afce1c3c1493a4a3fdf56`; PostgreSQL draft-test job completed all returned steps successfully. This CI result predates the documentation commits made to record this PO decision and must not be represented as exact-head CI for the resulting documentation head.
+
+
+## 2026-12-11 — Latest G-17 policy and design reconciliation snapshot
+
+**Latest verified PR #15 head at this snapshot:** `bc2210ebd97f9abd16fcf7c6c83b5fa383dc2016`. PR #15 remains Open / Draft / Unmerged, base `supervisor/phase2-independent-review-2026-12-03`; no merge, rebase or main update was performed.
+
+### G-17 disposition after Product Owner decisions
+- **H01:** CLOSED for canonical draft schema and synthetic PostgreSQL regression scope only; run #1082 on `f5e6e4937c97b2a51f8cabc6ceb83d101d0b1778` passed G17-OVERDUE-01..03. No production migration or retained historical-data conversion review.
+- **H02:** PARTIALLY RESOLVED at policy level. Product Owner-approved Assignment/Activity transition and actor matrix is recorded in `G17_PRODUCT_OWNER_TRANSITION_MATRIX_DECISION_2026-12-11.md`. Trusted command boundary, principal binding, object-scope checks and implementation tests remain open.
+- **H03:** CLOSED at policy level only. Product Owner approved Option A for deterministic derived overdue semantics in `G17_OVERDUE_READ_MODEL_POLICY_DECISION_2026-12-11.md`. No overdue read-model/API implementation or test acceptance exists.
+- **H04:** OPEN/HIGH. No append-only Assignment/Activity event tables, authorized command implementation or event acceptance suite.
+- **M01:** OPEN. Typed Progress projection remains five-family; Assignment/Activity event provenance and complete source coverage are absent.
+- **M02:** Policy closed; implementation open. Live `as_of`, immutable historical report basis and derived-only semantics are decided; API/read-model contract and tests remain absent.
+
+The source-event design brief and independent review were reconciled in commits `874a376092457dfee8a55d98e31fbbf15559e4ac` and `bc2210ebd97f9abd16fcf7c6c83b5fa383dc2016`. They explicitly preserve the no-Worker/system-write rule, prohibit synthetic overdue events, and retain unresolved gates for Platform Security trusted command boundary, effective-time semantics, reason-code vocabulary, due-date edit authority/history, correction/reversal authority, append-only typed events, atomic commands and PostgreSQL 16 acceptance tests.
+
+### CI evidence
+- Run #1108 (run ID `48652080720`) succeeded on pre-documentation commit `73d636a1d7caf0b75a7afce1c3c1493a4a3fdf56`.
+- Run #48728297313 was still in progress at last poll; it was triggered on the preceding documentation commit, not the current head.
+- A new push run #48728500437 was queued for current head `bc2210ebd97f9abd16fcf7c6c83b5fa383dc2016`; no conclusion is claimed until it completes.
+
+**Gate remains:** Phase 2 NOT READY; Phase 3 NOT AUTHORIZED; D-014 synthetic-only. No event SQL, API/Worker writes, Runtime grants, production keys, migrations, deployment or real student data are authorized.
