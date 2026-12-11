@@ -82,3 +82,14 @@ C. **No source reads during transfer / unavailable until proven current:** prese
 - No production keys, grants, Runtime/Worker/Exporter authority, migration, deployment or real data are authorized.
 
 This follow-up does not alter SQL, RLS, roles, APIs, schema, keys or runtime behavior. It records an independently observed gap and the evidence required to close it.
+
+
+---
+
+## 2026-12-11 Product Owner decision — Option A selected
+
+The Product Owner selected **Option A: online authoritative ownership check** for every protected student-data read. The check must establish the current Control Plane owner and generation at authorization time and be bound to the protected read strongly enough to prevent a cutover/read TOCTOU gap. Local Workspace projection, delayed inbox state, caller-supplied generation, unsigned receipt, stale replica, TTL cache or cached success cannot authorize a read. If the authoritative check is unavailable, ambiguous or invalid, deny the read.
+
+This is a product/security direction, not a concrete protocol approval. Platform Security must specify and approve consistency/serialization, caller identity, proof binding, outage behavior, complete read-path mediation, audit and operational capacity. No production implementation or grant is authorized by this decision. RF-01 remains CRITICAL/OPEN/BLOCKING until delayed-inbox and cutover-race tests cover all direct/indirect read surfaces and pass independent review.
+
+Full decision record: `PO_DECISION_RF01_AUTHORITATIVE_ONLINE_READ_FENCE_2026-12-11.md`.
