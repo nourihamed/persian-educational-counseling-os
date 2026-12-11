@@ -93,3 +93,26 @@ The G-16 design itself says revision 3 is not implemented. Ensure the main unres
 ## 7. Decision-scope clarification — 2026-12-10
 
 The companion decision register contains U-01 through U-11 and X-01 through X-07. U-11 (aggregate caching/read consistency) does not block v1 if the design's recommended no-stored-aggregate Option A is used; Product Owner approval is required only if an eventually consistent value is presented as authoritative. X-06 remains Platform Security/Supervisor-owned, while X-07 requires PO + Platform Security decision. This clarification does not change the G-16 gate.
+
+
+---
+
+## 8. Independent follow-up — lock-order finding disposition (2026-12-11)
+
+The 2026-12-10 review's G16-M02 text is stale for the current PR #15 source. A source and exact-head CI reinspection is recorded in `G16_LOCK_ORDER_REVIEW_FOLLOWUP_2026-12-11.md`.
+
+- LE-1 archive and LE-2 synthetic activation now acquire Student `FOR UPDATE` before Enrollment `FOR UPDATE` in separate statements.
+- LE-3 activation wrapper uses an unlocked identity read and reaches the still-fail-closed entitlement resolver without pre-locking Enrollment.
+- Actions run #1126, exact SHA `67db835b7f3279196264bbb317bcc5c6e300de5b`, passed the dedicated lock-order step. Job log explicitly reports PASS for WS-ACT-RACE-01 and LE-1, LE-2 and LE-3.
+- The same exact-head run completed the lifecycle containment and role privilege tests. Archive/activation command EXECUTE remains restricted to the per-Workspace NOLOGIN synthetic executor in the draft roles setup; Runtime/Worker/Exporter do not gain production execution authority.
+
+**Revised disposition:** G16-M02 is **CLOSED for LE-1..LE-3 remediation and the named synthetic test scope only**. This does not certify every R-ORD-1..4 obligation or every Workspace command. LE-3's resolver remains deliberately fail-closed under OQ-CRD-3; no successful entitlement activation is accepted.
+
+All other findings remain:
+- G16-H01 OPEN/HIGH: X-06 ownership-generation currency proof and post-switch Read Fencing; X-07 transfer and actor/idempotency mapping.
+- G16-H02 OPEN/HIGH: X-03 and PS-1..PS-8 production principal/projection trust.
+- G16-H03 OPEN/HIGH: 299 planned G-16 acceptance IDs, zero executable G-16 tests and no G-16 implementation.
+- G16-M01 OPEN: unresolved product/technical details not covered by the explicit PO decision record.
+- WS-AUTHZ-RACE-01 remains a separate item.
+
+**G-16 gate remains:** DESIGN ONLY / NOT APPROVED FOR IMPLEMENTATION OR RUNTIME. Phase 2 NOT READY; Phase 3 NOT AUTHORIZED; D-014 synthetic-only.
