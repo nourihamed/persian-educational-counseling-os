@@ -1,3 +1,44 @@
+# CURRENT PROJECT STATE — PHASE 2 (verified snapshot 2026-12-11)
+
+## Authoritative snapshot — 2026-12-11, exact PR head
+
+This snapshot supersedes older current-state headers and conflicting historical status text below. Historical sections are retained as history and must not be used as current evidence.
+
+| Item | Verified state |
+|---|---|
+| Repository | `nourihamed/persian-educational-counseling-os` |
+| PR #15 | Open / Draft / Unmerged; mergeable=false at last GitHub read |
+| PR branch | `implementation/phase2-supervisor-remediation-2026-12-04` |
+| PR base | `supervisor/phase2-independent-review-2026-12-03` |
+| Exact PR head | `efd54ab7a3c42d93f4190d8bb9b1d135fbd43d20` |
+| Exact-head Actions | Workflow run #1117, run ID `48728541825`, push event on exact head `efd54ab...`; `postgres-draft-tests` completed SUCCESS and every returned job step succeeded. |
+| Additional Actions | Run ID `48728500437` also completed SUCCESS on its own earlier commit `bc2210ebd97f9abd16fcf7c6c83b5fa383dc2016`; do not conflate its evidence with exact-head run #1117. |
+| CI scope | PostgreSQL 16 synthetic/draft workflow, including Control Plane, transfer, Workspace schema, G-15/G-17 current suites, PlanItem, lifecycle containment/lock order, and repository consistency/secret checks as wired. A green workflow does not establish production trust, production grants, real-data readiness, or completion of unimplemented suites. |
+| Main / integration | No merge, rebase, force-push, or update to `main` was performed or authorized. |
+| Data boundary | D-014 synthetic-only. No real student/customer data. |
+| Phase gate | Phase 2 **NOT READY**. Phase 3 **NOT AUTHORIZED**. |
+
+### Current blocker disposition
+
+1. **G-17:** PO transition/actor matrix Option A and overdue read-model Option A are approved at policy level. G17-H01 is closed for canonical draft schema + synthetic regression only; H02 is policy-approved but trusted command boundary and implementation remain open; H03 overdue policy is closed but read-model implementation/tests remain open; H04 append-only Assignment/Activity event ledger/commands/tests remain OPEN/HIGH; M01 typed Progress source/provenance remains OPEN; M02 policy is closed but API/read-model implementation/tests remain open.
+2. **G-16:** OPEN/BLOCKING. Ownership-generation currency proof and post-transfer Read Fencing remain unproven; production principal/projection trust channel (PS-1..PS-8) is absent; 299 planned acceptance IDs remain unexecuted (zero G-16 executable acceptance tests); LE-1/LE-2 lock-order proof and LE-3 resolver lock order require disposition/remediation. No production verifier/key/grant/runtime path.
+3. **Lifecycle trusted command boundary:** OPEN/BLOCKING. Current synthetic executor containment must remain intact. Platform Security must approve a trusted command-execution pattern preserving verified end-user identity without granting Runtime/Worker/Exporter bypass. Lifecycle actor equality, responsible-counselor scope and reactivation authority remain unresolved.
+4. **WS-ISO-01:** production verifier/key policy, authenticated adapter, student read scope, worker identity and manager permission vocabulary remain open; test-only principal assertion is not production approval.
+5. **G-15:** synthetic schema/idempotency and tested concurrency scenarios have positive CI evidence; remaining human starter/execution/correction/timezone/DST/mastery semantics and production authority remain open/fail-closed.
+6. **G-26 migration:** migration framework/version and clean-install/upgrade/recovery/replay/role/RLS/tenant/lock/volume evidence remain later-phase prerequisites; no migration is authorized in Phase 2.
+7. **Other PO / specialist inputs:** retention/legal hold/disposition authority, guardian legal authority, ranking/public-result consistency and remaining domain decisions require their named owners; do not infer.
+8. **Documentation:** this snapshot is current only for the exact SHA above. Any new commit requires rechecking exact-head CI and updating this snapshot again.
+
+### Operating restrictions
+
+- Keep PR #15 Draft and unmerged.
+- No production lifecycle/Review/Progress/Risk/G-16/G-17 writes, production verifier key, production grants, migrations, deployment, or real student/customer data.
+- Do not begin Phase 3.
+- Do not convert a policy approval into implementation authorization.
+- GitHub branch and commit evidence remain authoritative; CI results must always be tied to their exact SHA.
+
+---
+
 # CURRENT PROJECT STATE — PHASE 2 (current snapshot 2026-12-10)
 
 ## Current authoritative snapshot — 2026-12-10 (reconciled after G-17 review)
