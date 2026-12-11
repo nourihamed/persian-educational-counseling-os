@@ -1588,3 +1588,17 @@ Finding RF01-SRC-01 is **CRITICAL / OPEN / BLOCKING**:
 This establishes the architecture gap: after the Control Plane ownership switch and before source inbox application, the old local active assignment can continue to authorize the former counselor. This is a static source finding, not a claim of a production exploit; no fresh DB execution was performed for this review.
 
 The new report requires Platform Security to approve an exact cutover/read serialization design before implementation. RF-01 remains CRITICAL/BLOCKING; G-16/X-07 remain separate; Phase 2 NOT READY; Phase 3 NOT AUTHORIZED; D-014 synthetic-only. PR #15 remains Open/Draft/Unmerged. No protocol, grants, production keys, migration, deployment or real data authorized.
+
+
+## 2026-12-12 — Independent register reconciliation and exact-head CI
+
+The Phase 2 unresolved-item register and its machine-readable twin were reconciled against later Product Owner decisions and verified evidence. Historical entries are retained but explicitly superseded where applicable.
+
+- G-17 overdue schema reconciliation: Product Owner Option A is selected and implemented for canonical draft schema only; G17-OVERDUE-01..03 passed run #1082 on exact SHA `f5e6e4937c97b2a51f8cabc6ceb83d101d0b1778`. Retained historical-data conversion and production migration remain out of scope.
+- X-07: Product Owner policy is selected — transfer complete G-16 history, conceal former counselor identity from destination counselor, preserve original attribution only in restricted audited Platform provenance. Platform Security co-approval and implementation acceptance remain OPEN.
+- G16-M02: LE-1/LE-2/LE-3 are closed only for the named current draft SQL and synthetic tests; run #1126 passed on exact SHA `67db835b7f3279196264bbb317bcc5c6e300de5b`. This does not close WS-LIFECYCLE-ACTOR-01 or broader R-ORD obligations.
+- RF01-SRC-01 remains CRITICAL/OPEN/BLOCKING. The source-side delayed-inbox stale-read gap is a static architectural finding; no fresh DB execution or production exploit is claimed.
+- G-16 remains design-only: 299 planned acceptance IDs, zero executable G-16 acceptance tests, no SQL/schema/runtime/API/migration implementation.
+- PR #15 exact HEAD `fc221205e3c2472f9d0ec1d714af341346a563b7` passed push-triggered PostgreSQL 16 Actions run #1169 (ID `48863819248`), one job and 34/34 steps successful, including unresolved-item register consistency. No matching `pull_request` run was found; RF-READ-01..10 and X-07 checklist cases were not executed by this workflow.
+
+**Current gate:** Phase 2 NOT READY; Phase 3 NOT AUTHORIZED; PR #15 Open/Draft/Unmerged; D-014 synthetic-only. No merge, rebase, `main` update, production keys/grants, migration, deployment or real student data.
