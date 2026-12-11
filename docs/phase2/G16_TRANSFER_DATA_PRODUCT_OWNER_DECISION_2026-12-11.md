@@ -159,3 +159,12 @@ No option is selected on the Product Owner's behalf. This is a product continuit
 - X-06 / RF-01 remains CRITICAL / BLOCKING.
 - G-16 remains OPEN / BLOCKING; Phase 2 NOT READY; Phase 3 NOT AUTHORIZED.
 - D-014 synthetic-only. No production keys, grants, migrations, transfer importer, runtime writes or real data are authorized.
+
+
+## 7. Platform Security handoff and acceptance
+
+The detailed design/acceptance instrument is G16_X07_PLATFORM_SECURITY_DESIGN_ACCEPTANCE_CHECKLIST_2026-12-11.md. It defines the required field allowlist, destination identity concealment, restricted Platform provenance, ownership/read-fence invariants, import integrity, complete disclosure-surface inventory and proposed X07-OWN / X07-PRIV / X07-HIS / X07-IDEM / X07-REC / X07-SEC / X07-RACE / X07-Q020 acceptance cases.
+
+All test IDs in that checklist are requirements only until executable tests are implemented and run. The existing Phase 2 CI run #1162 succeeded on exact commit 3b50aec60c701b3edf00cd59c97133d9ec9bc924; it predates the new X-07 checklist and does not execute its test IDs. A new exact-head run is required after the documentation update, and implementation-specific acceptance remains outstanding.
+
+Platform Security co-approval remains mandatory. X-07 is not closed by this checklist.
