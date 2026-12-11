@@ -793,3 +793,16 @@ This is a phase-boundary decision only. It does not authorize risk writes, Phase
 The authoritative check must establish current owner and generation at read authorization time. Workspace-local projections, delayed inbox state, caller-supplied generations, unsigned receipts, stale replicas, TTL caches and cached success are not sufficient. The design must bind the ownership decision to the protected read to prevent TOCTOU races and must deny reads when the authority is unavailable or proof is ambiguous. All direct and indirect read surfaces must be mediated.
 
 This decision does not choose protocol/wire format, signatures, key lifecycle, mTLS, verifier topology, grants, production keys or deployment. Platform Security owns the concrete trust and consistency design. RF-01 remains CRITICAL/OPEN/BLOCKING until executable delayed-inbox, cutover-race, outage, stale-proof and full-read-surface tests pass and independent review accepts them. X-07 is unaffected. D-014 synthetic-only; Phase 2 NOT READY; Phase 3 NOT AUTHORIZED.
+
+
+## Product Owner decision — 2026-12-11 (X-07 G-16 history transfer between counselors)
+
+The Product Owner selected the policy direction to transfer the student's complete G-16 historical record when the student moves from Counselor A's Workspace to Counselor B's Workspace, while concealing Counselor A's identity from Counselor B.
+
+Student ownership transfer and historical-data transfer are separate. After the authoritative ownership switch, the former counselor must lose protected read access regardless of the history-transfer disposition. The destination counselor may see a neutral historical actor label (for example, "previous/responsible counselor") but must not see the former counselor's name, account, contact details, membership ID, Workspace identity or other identifying attributes. Historical actions must never be relabeled as actions performed by the destination counselor.
+
+Original source attribution may be retained only in a separately protected and audited Platform-level provenance record for integrity, dispute handling and security investigation; it is not exposed to ordinary destination Workspace principals. This decision is limited to G-16 and does not authorize transfer of other educational history.
+
+This is policy approval only. Platform Security co-approval remains required for redaction/pseudonymization, restricted provenance access and retention, Q-020 handling, idempotency/replay, staging/import trust, manifest allowlist and identity-leakage tests. No transfer importer, runtime write path, production grant/key, migration, deployment or real data is authorized.
+
+Reference: docs/phase2/G16_TRANSFER_DATA_PRODUCT_OWNER_DECISION_2026-12-11.md. X-07 technical/security acceptance remains OPEN; OWN-24 blocked; X-06/RF-01 CRITICAL/BLOCKING; G-16 OPEN/BLOCKING; Phase 2 NOT READY; Phase 3 NOT AUTHORIZED; D-014 synthetic-only.
