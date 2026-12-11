@@ -1,5 +1,20 @@
 # CURRENT PROJECT STATE — PHASE 2 (verified snapshot 2026-12-11)
 
+## Latest independent follow-up — 2026-12-11: G-16 transfer read fencing
+
+- New independent review: `docs/phase2/G16_TRANSFER_READ_FENCING_INDEPENDENT_FOLLOWUP_2026-12-11.md`.
+- Finding RF-01: **CRITICAL / OPEN / BLOCKING**. The source freeze is a write barrier, not a read fence. FRZ-21 explicitly proves frozen-student reads remain available. Counselor RLS checks active accepted assignment/membership but does not check transfer freeze or current Control Plane ownership generation. The source is marked ended/fenced only when the ownership-switch inbox event is processed.
+- Therefore, after Control Plane N→N+1 cutover and before delayed source inbox application, the old source Workspace may still allow former counselor reads. This violates the transfer contract requiring source reads to fail closed even when outbox delivery is delayed.
+- Freeze receipts are unsigned and the local freeze command compares caller-provided generation with local enrollment projection only; it is not proof of current Control Plane ownership.
+- Required: Platform Security decision on online authoritative read checks or a signed, bounded-freshness read lease; C deny-all read fallback until approved. Inventory and test SELECT/list/report/export/file/notification/worker paths with inbox delivery withheld after cutover.
+- X-06 elevated to CRITICAL/BLOCKING for source-side reads. G-16 remains OPEN/BLOCKING; Phase 2 NOT READY; Phase 3 NOT AUTHORIZED; D-014 synthetic-only. No SQL/RLS/role/API/key/migration/runtime change was made.
+
+## Latest exact-head CI — 2026-12-11
+
+- Run #1136, ID `48737791214`, completed **SUCCESS** on exact head `f16b1bdbad211167ca4f78e1ae53f5182a3c9d17`.
+- This verifies the PostgreSQL 16 draft-test workflow on that exact head. It does not cover the later documentation-only follow-up commit or close RF-01.
+- PR #15 remains Open / Draft / Unmerged. Keep it unmerged.
+
 ## Authoritative snapshot — current PR #15 work
 
 This snapshot supersedes older current-state headers and conflicting historical status text below. Historical sections are retained as history and must not be used as current evidence.
