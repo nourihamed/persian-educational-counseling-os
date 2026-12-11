@@ -1572,3 +1572,19 @@ The checklist is requirements-only. Its X07 test IDs are not implemented or exec
 **Exact-head CI evidence before this checklist commit:** run #1162 (ID 48859629276) succeeded on commit 3b50aec60c701b3edf00cd59c97133d9ec9bc924. It covered the existing wired Phase 2 draft workflow only and did not execute X-07 checklist cases. New documentation commits require their own exact-head workflow check; even a green draft workflow does not close X-07.
 
 **Disposition:** X-07 Product Owner policy selected; Platform Security co-approval and implementation acceptance OPEN. OWN-24 blocked. G-16 OPEN/BLOCKING; RF-01 CRITICAL/BLOCKING; Phase 2 NOT READY; Phase 3 NOT AUTHORIZED; PR #15 Open/Draft/Unmerged; D-014 synthetic-only.
+
+
+## 2026-12-11 — RF-01 independent source review confirms critical stale-read gap
+
+Added `docs/phase2/RF01_INDEPENDENT_SOURCE_REVIEW_2026-12-11.md` after static inspection of the current Workspace authorization and transfer SQL.
+
+Finding RF01-SRC-01 is **CRITICAL / OPEN / BLOCKING**:
+- `counselor_may_access_student` in `workspace_counselor_scope_draft.sql` authorizes via active accepted counselor assignment, active membership and counselor role. It does not check authoritative Control Plane ownership or generation.
+- `iso_principal_may_reach` and generated restrictive RLS policies delegate to that local predicate. They bind the check to the verified Workspace principal and row's student, but do not establish current global ownership.
+- `assert_student_not_frozen` is a write barrier, not part of the read predicate.
+- `workspace_inbox_projection.sql` ends source assignments and advances the local generation only when the delayed inbox event is applied.
+- FRZ-21 in `workspace_transfer_freeze_tests.sql` explicitly confirms reads of a frozen student still work.
+
+This establishes the architecture gap: after the Control Plane ownership switch and before source inbox application, the old local active assignment can continue to authorize the former counselor. This is a static source finding, not a claim of a production exploit; no fresh DB execution was performed for this review.
+
+The new report requires Platform Security to approve an exact cutover/read serialization design before implementation. RF-01 remains CRITICAL/BLOCKING; G-16/X-07 remain separate; Phase 2 NOT READY; Phase 3 NOT AUTHORIZED; D-014 synthetic-only. PR #15 remains Open/Draft/Unmerged. No protocol, grants, production keys, migration, deployment or real data authorized.
