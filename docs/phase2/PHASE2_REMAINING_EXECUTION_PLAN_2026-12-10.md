@@ -367,3 +367,48 @@ The Product Owner selected **Option A** in `G17_OVERDUE_READ_MODEL_POLICY_DECISI
 **Remaining G-17 execution gates:** obtain Platform Security approval for the trusted command boundary; then design/implement append-only Assignment/Activity event schema and authorized commands against the already approved transition/actor matrix; add atomicity, idempotency, replay, stale-state, actor-scope, tenant-isolation and append-only PostgreSQL 16 tests; complete actor provenance and typed Progress source coverage; obtain independent Supervisor review. No implementation may bypass the approved trust gate.
 
 The decision is policy-only. It does not authorize event SQL, API/Worker writes, grants, production keys, migrations, deployment or real data. G-17 remains OPEN/BLOCKING; Phase 2 NOT READY; Phase 3 NOT AUTHORIZED; D-014 synthetic-only.
+
+
+---
+
+## 29. Consolidated Product Owner decisions and exact-head verification — 2026-12-11
+
+This addendum supersedes conflicting earlier open-policy statements in this plan. Historical sections remain for audit history; use this section for current G-17 policy status.
+
+### 29.1 Approved G-17 policy
+
+The Product Owner approved Option A for the Assignment/Activity transition and actor matrix in `G17_PRODUCT_OWNER_TRANSITION_MATRIX_DECISION_2026-12-11.md`:
+- Assignment: student `assigned → in_progress → submitted`; responsible counselor `submitted → reviewed` or `submitted → in_progress` (reason required); responsible counselor may cancel `assigned/in_progress` (reason required); `reviewed/cancelled` terminal for ordinary workflow.
+- Activity: student `planned → in_progress → completed` or `planned → completed`; responsible counselor may cancel `planned/in_progress` (reason required); `completed/cancelled` terminal for ordinary workflow.
+- Parent/guardian and Worker/system have no state-changing authority in MVP. All unlisted transitions are denied. Actor identity must come from the verified principal, never caller-supplied actor UUID; student self-scope and responsible-counselor scope are checked at command time.
+- This is policy only. It does not authorize event SQL, API writes, Worker writes, grants, production keys, migrations, deployment or real data.
+
+The Product Owner also approved Option A for overdue read-model semantics in `G17_OVERDUE_READ_MODEL_POLICY_DECISION_2026-12-11.md`:
+- Strict `due_at < as_of`; Assignment eligible states `assigned/in_progress`; Activity eligible states `planned/in_progress`.
+- Null due date and submitted/terminal/cancelled states are not overdue. Compare absolute instants; Workspace timezone is for display/local-input interpretation; DST gaps/overlaps must be rejected or explicitly resolved.
+- Due-date edits must be auditable. Historical reports preserve immutable `as_of` and due-date basis; live queries use one trusted server/database instant.
+- No inferred deferral, pause, carry-forward or reschedule. Unresolved local due-time input is not-calculable.
+- This is policy only; no read-model/API implementation or test acceptance is implied.
+
+### 29.2 Updated G-17 findings
+
+- G17-H01: CLOSED for canonical draft schema and synthetic PostgreSQL regression scope only (exact implementation commit `f5e6e4937c97b2a51f8cabc6ceb83d101d0b1778`, run #1082).
+- G17-H02: transition/actor policy approved; trusted command boundary, principal binding, responsible-counselor/student-scope enforcement, implementation and tests remain open.
+- G17-H03: overdue policy CLOSED; read-model/API implementation and tests remain open.
+- G17-H04: OPEN/HIGH — no append-only Assignment/Activity event tables, authorized commands or event acceptance suite.
+- G17-M01: OPEN — typed Progress source coverage and actor provenance incomplete; unknown historical actor/time must remain unknown.
+- G17-M02: policy closed; implementation and reproducibility tests open.
+
+### 29.3 Remaining implementation sequence
+
+1. Platform Security must approve the trusted authenticated command boundary and request binding before any G-17 command/table write path or Lifecycle execution-boundary change.
+2. Resolve remaining PO-owned reason vocabulary, due-date edit authority/history, effective-time semantics and correction/reversal authority; do not invent defaults.
+3. Only after gates 1–2, implement typed append-only Assignment/Activity event tables and narrowly scoped atomic commands under least privilege.
+4. Add PostgreSQL 16 positive/negative/concurrency/RLS/provenance/idempotency/rollback/append-only tests; verify exact one-fact-per-event Progress projection.
+5. Independently review the exact tested head. Keep PR Draft/unmerged.
+
+### 29.4 Exact-head CI evidence
+
+PR #15 exact head `efd54ab7a3c42d93f4190d8bb9b1d135fbd43d20` passed GitHub Actions workflow run #1117 (run ID `48728541825`), push event. The `postgres-draft-tests` job completed SUCCESS and all returned steps succeeded. This is evidence for the workflow suites actually wired on that exact head. It does not implement or accept the G-17 event ledger, G-16 tests/read fencing, production principal verification, or Phase 2 exit criteria.
+
+**Current gate remains:** G-17 OPEN/BLOCKING; G-16 OPEN/BLOCKING; Lifecycle trusted command boundary OPEN/BLOCKING; Phase 2 NOT READY; Phase 3 NOT AUTHORIZED; D-014 synthetic-only.
