@@ -1,5 +1,19 @@
 # CURRENT PROJECT STATE — PHASE 2 (latest verified snapshot 2026-12-11)
 
+## Product Owner decision — RF-01 / X-06
+
+- On 2026-12-11 the Product Owner selected **Option A: online authoritative Control Plane ownership check for every protected student-data read**.
+- Decision record: `docs/phase2/PO_DECISION_RF01_AUTHORITATIVE_ONLINE_READ_FENCE_2026-12-11.md`.
+- Required semantics: authoritative current owner/generation at read authorization; proof bound to protected read to prevent TOCTOU; no local-projection, delayed-inbox, caller-supplied-generation, unsigned-receipt, stale-replica or cached-success fallback; deny on authority outage, timeout, ambiguity or invalid proof.
+- Platform Security still must approve concrete trust protocol, consistency/serialization, principal/service identity, proof binding, full read-path mediation, audit, outage and operational capacity. This PO choice is not a production implementation or protocol/key/grant approval.
+- RF-01 remains CRITICAL/OPEN/BLOCKING until implementation, executable cutover/delayed-inbox/race/outage/read-surface tests and independent review pass. X-07 remains separate and unresolved.
+- Latest exact-head CI evidence remains run #1147 (ID `48793998915`) SUCCESS on `ce4e1625f8cbbc50cdd59f31b4d27ac25f8f5596`; subsequent documentation-only commits are not claimed tested by that run.
+- PR #15 remains Open/Draft/Unmerged; D-014 synthetic-only; Phase 2 NOT READY; Phase 3 NOT AUTHORIZED.
+
+---
+
+# CURRENT PROJECT STATE — PHASE 2 (latest verified snapshot 2026-12-11)
+
 ## Latest verification — PR #15 and exact-head CI
 
 - Repository: `nourihamed/persian-educational-counseling-os`.
