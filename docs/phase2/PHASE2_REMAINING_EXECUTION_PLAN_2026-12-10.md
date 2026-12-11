@@ -412,3 +412,23 @@ The Product Owner also approved Option A for overdue read-model semantics in `G1
 PR #15 exact head `efd54ab7a3c42d93f4190d8bb9b1d135fbd43d20` passed GitHub Actions workflow run #1117 (run ID `48728541825`), push event. The `postgres-draft-tests` job completed SUCCESS and all returned steps succeeded. This is evidence for the workflow suites actually wired on that exact head. It does not implement or accept the G-17 event ledger, G-16 tests/read fencing, production principal verification, or Phase 2 exit criteria.
 
 **Current gate remains:** G-17 OPEN/BLOCKING; G-16 OPEN/BLOCKING; Lifecycle trusted command boundary OPEN/BLOCKING; Phase 2 NOT READY; Phase 3 NOT AUTHORIZED; D-014 synthetic-only.
+
+
+---
+
+## 30. G-16 lock-order remediation evidence update — 2026-12-11
+
+The earlier plan's LE-1/LE-2/LE-3 open remediation actions are superseded for the current PR #15 source by `G16_LOCK_ORDER_REVIEW_FOLLOWUP_2026-12-11.md`.
+
+Current source now locks Student before Enrollment for Archive and synthetic Activation; the activation wrapper performs an unlocked identity read and reaches the still-fail-closed entitlement resolver without pre-locking Enrollment. Actions run #1126 on exact SHA `67db835b7f3279196264bbb317bcc5c6e300de5b` passed the dedicated lock-order step, with explicit PASS for WS-ACT-RACE-01 and LE-1/LE-2/LE-3.
+
+**Remove LE-1/LE-2/LE-3 from the active remediation queue** for this tested draft scope. G16-M02 is closed for these three named exceptions only. Do not extend this closure to all R-ORD obligations, successful entitlement activation, production grants, or runtime use.
+
+Remaining G-16 sequence:
+1. Platform Security resolves X-03 / PS-1..PS-8 production principal and signed/versioned projection trust.
+2. Platform Security + Supervisor resolve X-06 ownership-generation currency proof and independent post-switch Read Fencing.
+3. Product Owner + Platform Security resolve X-07 transfer manifest, actor mapping and idempotency continuity; keep G-16 data excluded from transfers until then.
+4. Reconcile remaining detailed Product Owner semantics and technical parameters without inventing numeric defaults.
+5. Only after the above, prepare G-16 normalized schema, event ledger, trusted command boundary and executable PostgreSQL 16 acceptance tests; independently review exact-head evidence.
+
+**Gate remains:** G-16 OPEN/BLOCKING; Phase 2 NOT READY; Phase 3 NOT AUTHORIZED; D-014 synthetic-only.
