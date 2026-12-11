@@ -63,3 +63,21 @@ Recommended MVP boundary:
 This decision does not authorize event SQL, API writes, Worker writes, production grants, production keys, migrations, deployment or real student data. Platform Security must separately approve the trusted command boundary before Assignment/Activity command implementation.
 
 **Gate:** G-17 OPEN/BLOCKING; Phase 2 NOT READY; Phase 3 NOT AUTHORIZED; D-014 synthetic-only.
+
+
+## Product Owner approval — 2026-12-11
+
+**Decision: OPTION A APPROVED.** The Product Owner approves the deterministic, read-only overdue semantics in §§2–6 above for the MVP.
+
+The approved rule is:
+`is_overdue = (due_at IS NOT NULL) AND (due_at < as_of) AND (source_state IN eligible_states)`
+
+Approved eligible states:
+- Assignment: `assigned`, `in_progress`.
+- Activity: `planned`, `in_progress`.
+
+The approved policy also includes strict boundary handling (not overdue at exactly `as_of`), null due dates not overdue, terminal/submitted/cancelled exclusion, instant-based comparison, Workspace timezone for display/local-input interpretation, explicit handling of DST gaps/overlaps, auditable due-date edits, reproducible report `as_of` and due-date basis, and no inferred deferral/pause/carry-forward/reschedule. Live queries use one server/database-supplied reference instant; historical reports retain immutable reference data. Invalid or unresolved due times are not-calculable, not guessed.
+
+**Scope limitation:** this is policy approval only. It does not authorize event SQL, API/Worker writes, production grants/keys, migrations, deployment, or real student data. Platform Security approval of the trusted command boundary remains a prerequisite for command implementation.
+
+**Gate:** overdue read-model policy decision is CLOSED. G-17 remains OPEN/BLOCKING pending trusted command boundary, append-only event schema/commands and executable tests, actor provenance, and complete typed Progress provenance. Phase 2 remains NOT READY; Phase 3 NOT AUTHORIZED; D-014 synthetic-only.
