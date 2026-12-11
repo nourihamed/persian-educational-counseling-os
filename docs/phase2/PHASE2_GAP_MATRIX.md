@@ -257,3 +257,8 @@ G-17 remains OPEN/BLOCKING for transition and actor policy, trusted Worker/syste
 The Product Owner approved Option A in `G17_PRODUCT_OWNER_TRANSITION_MATRIX_DECISION_2026-12-11.md`. The approved Assignment/Activity MVP transition edges and actor permissions are now policy; all unlisted edges remain denied. Parent/guardian and Worker/system have no state-changing authority; actor identity must be derived from a verified principal and scope checked at command time. This supersedes older matrix cells/text that list the transition graph as awaiting Product Owner approval.
 
 This does not close G-17. Trusted command execution remains a separate Platform Security blocker; overdue read-model/time semantics remain open; immutable Assignment/Activity event tables and atomic commands remain unimplemented; Progress actor provenance and source coverage remain incomplete. No event SQL/API writes/Worker writes/grants/production keys/migrations or real data are authorized. G-17 OPEN/BLOCKING; Phase 2 NOT READY; Phase 3 NOT AUTHORIZED; D-014 synthetic-only.
+
+
+## 2026-12-11 — G-17 overdue policy decision
+
+Product Owner Option A is approved and recorded in `G17_OVERDUE_READ_MODEL_POLICY_DECISION_2026-12-11.md`. The overdue calculation/timezone/report reproducibility policy is CLOSED at decision level only. Implementation and acceptance evidence remain absent. G-17 remains OPEN/BLOCKING for Platform Security trusted command boundary, append-only Assignment/Activity event schema and commands, PostgreSQL 16 acceptance tests, actor provenance and typed Progress completeness. No production writes, keys, grants, migrations, deployment or real data. Phase 2 NOT READY; Phase 3 NOT AUTHORIZED; D-014 synthetic-only.
