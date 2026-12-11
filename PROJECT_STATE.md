@@ -1547,3 +1547,17 @@ The source-event design brief and independent review were reconciled in commits 
 - A new push run #48728500437 was queued for current head `bc2210ebd97f9abd16fcf7c6c83b5fa383dc2016`; no conclusion is claimed until it completes.
 
 **Gate remains:** Phase 2 NOT READY; Phase 3 NOT AUTHORIZED; D-014 synthetic-only. No event SQL, API/Worker writes, Runtime grants, production keys, migrations, deployment or real student data are authorized.
+
+
+## 2026-12-11 — X-07 Product Owner policy decision recorded
+
+The Product Owner selected transfer of the student's complete G-16 historical record to the destination counselor during counselor-to-counselor transfer, while concealing the previous counselor's identity from the destination counselor. Workspace A is Counselor A's Workspace; Workspace B is Counselor B's Workspace.
+
+Ownership transfer and history transfer are separate. After authoritative ownership cutover, the former counselor must lose protected read access regardless of history transfer. The destination counselor may see a neutral historical actor category, but not the former counselor's identifying details; historical actions must not be attributed to the new counselor. Original source attribution may be retained only in a separately protected, audited Platform provenance record.
+
+Recorded in:
+- docs/phase2/G16_TRANSFER_DATA_PRODUCT_OWNER_DECISION_2026-12-11.md
+- docs/phase2/G16_UNRESOLVED_DECISIONS.md
+- DECISION_LOG.md
+
+**Disposition:** Product policy direction selected; Platform Security co-approval and technical acceptance remain OPEN. This does not authorize implementation, transfer importer, runtime writes, production grants/keys, migration, deployment or real data. The decision covers G-16 only, not all educational history. OWN-24 remains blocked; X-06/RF-01 remains CRITICAL/BLOCKING; G-16 remains OPEN/BLOCKING; Phase 2 NOT READY; Phase 3 NOT AUTHORIZED; D-014 synthetic-only.
