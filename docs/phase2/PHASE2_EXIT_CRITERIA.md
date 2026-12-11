@@ -366,3 +366,25 @@ The earlier statements that the transition matrix is still awaiting Product Owne
 ## 2026-12-11 — G-17 overdue policy criterion update
 
 The Product Owner approved Option A for deterministic overdue read-model semantics. Mark the **policy decision** subcriterion complete; do not mark the G-17 exit criterion complete. G-17 still requires Platform Security approval of the trusted command boundary, append-only Assignment/Activity event schema/commands, exact-head PostgreSQL 16 acceptance tests, actor provenance, typed Progress source completeness and independent review. This approval is policy-only and authorizes no production write path, grant, key, migration, deployment or real data. Phase 2 remains NOT READY; Phase 3 NOT AUTHORIZED; D-014 synthetic-only.
+
+
+---
+
+## 2026-12-11 — Current G-17 exit-criteria disposition
+
+This addendum supersedes older G-17 policy-status text above while preserving historical review evidence.
+
+| G-17 criterion | Current status | Exit evidence still required |
+|---|---|---|
+| Assignment/Activity transition and actor policy | **POLICY APPROVED** (PO Option A, 2026-12-11) | Trusted authenticated command boundary; verified principal binding; object/tenant scope guards; executable positive/negative tests |
+| Overdue schema reconciliation | **CLOSED — draft-schema scope** | No production migration or historical-data conversion is covered |
+| Overdue read-model policy | **POLICY APPROVED** (PO Option A, 2026-12-11) | Read-model/API implementation; `as_of` reproducibility tests; DST/local-time validation tests |
+| Append-only Assignment/Activity event ledger | **NOT IMPLEMENTED / BLOCKING** | Typed event schema, DB-enforced append-only rules, atomic event+projection commands, idempotency, concurrency, RLS and rollback tests |
+| Progress source/provenance | **PARTIAL / BLOCKING** | Assignment/Activity event facts; verified actor provenance for new events; preserve unknown historical actor/time |
+| G-17 independent acceptance | **NOT ACCEPTED** | Exact-head PostgreSQL 16 CI and independent static/security review after implementation |
+
+G-17 remains OPEN/BLOCKING. The approved policy matrix does not authorize implementation until Platform Security approves the trusted command boundary. No Phase 2 exit approval follows from policy closure alone.
+
+**Other blockers:** G-16 ownership currency and post-switch Read Fencing; PS-1..PS-8 production principal/projection trust channel; Lifecycle trusted execution and actor/object authorization; WS-ISO-01 production controls; G-15 remaining policy; retention/legal authority; migration and PR integration evidence.
+
+**Current gate:** Phase 2 NOT READY; Phase 3 NOT AUTHORIZED; D-014 synthetic-only.
