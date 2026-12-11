@@ -794,3 +794,14 @@ This evidence applies only to the synthetic SQL/schema cases in the workflow. Pr
 - The overdue schema reconciliation remains a Product Owner decision; neither A nor B is selected.
 - CI run #946 applies only to the withdrawn experiment SHA and is not evidence for the current schema.
 - Phase 2 remains NOT READY; Phase 3 NOT AUTHORIZED; D-014 synthetic-only.
+
+
+## 2026-12-11 — Phase 2 G-17 decision reconciliation and exact-head CI
+
+`docs:`
+- Recorded the Product Owner-approved G-17 Assignment/Activity transition and actor matrix (Option A) as policy only.
+- Recorded the Product Owner-approved deterministic overdue read-model policy (Option A) as policy only.
+- Reconciled the G-17 finding statuses: H01 closed for draft-schema/synthetic regression scope; H02 policy approved but trusted command boundary and implementation open; H03 policy closed but read-model implementation/tests open; H04 event ledger/commands/tests open/high; M01 Progress provenance/source coverage open; M02 policy closed but implementation/tests open.
+- Refreshed the authoritative `PROJECT_STATE.md` snapshot and remaining execution plan; historical status records are retained and explicitly superseded.
+- Exact PR #15 head `efd54ab7a3c42d93f4190d8bb9b1d135fbd43d20` passed Actions run #1117 (run ID `48728541825`), PostgreSQL draft-test job SUCCESS. This evidence does not close G-16, G-17 event implementation, Lifecycle/WS-ISO-01 production trust, or Phase 2 exit criteria.
+- No production grants, keys, migrations, deployment, runtime write paths or real student/customer data were added or authorized. PR #15 remains Draft/unmerged; Phase 2 NOT READY; Phase 3 NOT AUTHORIZED; D-014 synthetic-only.
