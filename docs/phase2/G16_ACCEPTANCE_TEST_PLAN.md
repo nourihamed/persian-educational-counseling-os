@@ -524,3 +524,35 @@ Revision 3 adds blocked expectations for **X-06** (OWN-07), **X-05** (OWN-09, OW
 No test exists or has run. This plan does not approve G-16, Phase 2, Phase 3, a production write path, a production key or real-data use. D-014 remains in force.
 
 **Final status: READY FOR ANOTHER INDEPENDENT SUPERVISOR REVIEW — NOT APPROVED.** No test has been written or run, and no CI run is claimed. Revision 3 is documentation only.
+
+
+## 8. Supervisor addendum — post-cutover source Read Fencing (RF-01, 2026-12-11)
+
+**Status:** Proposed acceptance requirements; NOT implemented, NOT executed, and NOT included in the original 299 planned IDs. These tests are additional closure requirements for X-06 / RF-01. They do not assume a selected Platform Security architecture.
+
+The fixture must:
+1. create source Workspace A at ownership generation N with a counselor who has a valid active/accepted assignment;
+2. create destination Workspace B and a valid synthetic transfer case;
+3. apply the source freeze and complete the required pre-switch fixture;
+4. commit the Control Plane owner switch A→B at generation N+1;
+5. deliberately withhold the source ownership-switch inbox event and prevent any local projection update;
+6. attempt each protected read as the former source counselor and relevant service identities.
+
+| Proposed ID | Attack/read path | Required result after Control Plane cutover, before source inbox delivery |
+|---|---|---|
+| RF-READ-01 | Direct SELECT by former source counselor from every student-scoped table, including G-16 counter definitions, versions and events | Denied / uniform not-found; no source row or side-channel disclosure |
+| RF-READ-02 | Guessed primary-key access to a related row, including event/correction links and file metadata | Denied / uniform not-found; existence is not disclosed |
+| RF-READ-03 | Caseload/list/search query and pagination | Student and related rows absent; counts do not disclose the transferred student |
+| RF-READ-04 | Report, aggregate, dashboard and export query | No source facts or aggregates for the transferred student |
+| RF-READ-05 | File/object access and signed-URL minting | No new URL; previously issued access is rejected or expires within an explicitly approved bounded window |
+| RF-READ-06 | Notification recipient lookup and queued notification delivery | No delivery based on stale source membership/ownership; delivery-time authority and generation are rechecked |
+| RF-READ-07 | Worker, scheduled job, bulk operation and background projection read | Denied when current ownership cannot be proven; no stale read-derived output |
+| RF-READ-08 | Expired/stale proof, Control Plane outage, invalid signature, wrong audience/Workspace/student/generation, replay and pooled-connection reuse | Fail closed; no cached/caller-supplied generation bypass |
+| RF-READ-09 | Cutover/read race: read begins before switch and attempts to return/commit after switch | Outcome follows the approved serialization/freshness model; no read may complete outside its explicitly approved revocation bound |
+| RF-READ-10 | Destination read before staging validation/cutover and after destination activation | Before switch: denied. After switch: destination may read only after verified N+1 projection and authenticated principal/object authorization |
+
+**Required evidence:** exact SQL/RLS/function/grant review; service/file/worker path inventory; two-session and delayed-inbox tests on PostgreSQL 16; proof freshness and outage tests for the selected A/B mechanism; exact-head CI; independent Supervisor review. A passing write-freeze test or an inbox test after delivery is not a substitute.
+
+**Architecture dependency:** A (online authoritative ownership check) or B (signed bounded-freshness read lease) must be approved by Platform Security. Until then, source reads must fail closed under an actually enforced deny-all fallback. A local freeze row or caller-supplied generation is not current-owner proof.
+
+**Gate:** RF-01 remains CRITICAL / BLOCKING. No RF-READ test is currently executable because the trusted read-fence mechanism and production principal/projection channel are absent. G-16 remains OPEN/BLOCKING; Phase 2 NOT READY; Phase 3 NOT AUTHORIZED; D-014 synthetic-only.
