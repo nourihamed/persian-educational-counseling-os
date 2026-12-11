@@ -1629,3 +1629,8 @@ This is documentation metadata QA only. It does not close any G-17, G-16, RF-01 
 A cross-check of `docs/phase2/UNRESOLVED_ITEM_REGISTER.md` against `docs/phase2/unresolved_items.json` found that JSON item `WS-REV-01` still carried the superseded 2026-12-10 pre-remediation wording for G15-M01 and G15-M02, even though the Markdown register and `G15_INDEPENDENT_REVIEW_2026-12-10.md` record both as closed for tested scenarios. The JSON item was reconciled in commit `d8b90281932078320ca1ac79b02b2ea6118a26f8`: M01 now reflects Activity-scoped idempotency Option A and exact run #1061 evidence; M02 reflects the deterministic two-session race harness and exact runs #1042/#1061. WS-REV-01 remains OPEN/BLOCKING for unresolved G-15 product semantics and production authority. No production Review writes are authorized.
 
 This was a documentation consistency correction, not new implementation or fresh database execution. Exact-head CI for the updated register remains to be verified. Phase 2 NOT READY; Phase 3 NOT AUTHORIZED; PR #15 Open/Draft/Unmerged; D-014 synthetic-only.
+
+
+## 2026-12-12 — Register status alignment: WS-MIG-01
+
+A status cross-check between the Markdown register and its JSON twin found one mismatch: `WS-MIG-01` was marked OPEN in the Markdown summary table but DEFERRED in the machine-readable record. The underlying decision is Option B: migration framework work is not a Phase 2 exit deliverable, but Alembic and migration-safety proof are mandatory before any Phase 3 runtime/schema deployment. The Markdown summary row was aligned to DEFERRED with the explicit Phase 3 entry-gate condition in commit `5fd636f509627373c202f0ad5e2699ec96651a14`. This does not authorize Phase 3 or runtime work.
