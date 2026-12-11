@@ -1,12 +1,93 @@
-# Product Owner Decision Brief — G-16 data during cross-Workspace transfer (X-07)
+# Product Owner Decision — G-16 history during counselor-to-counselor transfer (X-07)
 
-**Date:** 2026-12-11  
-**Status:** DECISION REQUIRED — NO PRODUCT DECISION MADE  
-**Scope:** G-16 DailyRoutine counter definitions, counter versions, event history, actor attribution and idempotency across Workspace transfer  
+**Decision date:** 2026-12-11  
+**Status:** PRODUCT POLICY SELECTED — PLATFORM SECURITY CO-APPROVAL AND IMPLEMENTATION STILL REQUIRED  
+**Scope:** G-16 DailyRoutine counter definitions, versions, immutable events, historical attribution and idempotency during student transfer between two counselors  
 **Related:** G16_UNRESOLVED_DECISIONS.md §X-07; CROSS_WORKSPACE_TRANSFER_SAGA_CONTRACT.md; TRANSFER_WORKFLOW_CONTRACT.md; Q-020 retention  
-**Data boundary:** D-014 synthetic-only. This brief authorizes no implementation.
+**Data boundary:** D-014 synthetic-only. This decision authorizes no implementation.
 
-## 1. Decision required
+## 1. Confirmed terminology and transfer boundary
+
+For X-07, a Workspace is the counselor-owned workspace. Workspace A belongs to Counselor A; Workspace B belongs to Counselor B. The transfer is the student's transfer from one counselor to another.
+
+Two separate operations/policies must not be conflated:
+
+1. **Student ownership transfer:** the authoritative owner changes from Counselor A to Counselor B.
+2. **Historical-data transfer:** an explicitly allowlisted set of the student's historical records is imported into Counselor B's Workspace.
+
+Transferring history does not preserve, restore or imply any access for Counselor A after ownership cutover. The former counselor must fail authorization for protected student data after the ownership switch, regardless of whether history is copied, retained or excluded.
+
+## 2. Product Owner decision
+
+**Selected direction: transfer the student's complete G-16 historical record to the destination counselor, while concealing the identity of the previous counselor from the destination counselor.**
+
+The intended G-16 transfer scope is:
+- counter definitions attached to DailyRoutine;
+- append-only counter versions (unit, target/configuration and effective dates);
+- immutable progress and correction events, including correction-chain links;
+- timestamps and interpretation context required to understand history (occurred_at, recorded_at, timezone and local-date basis);
+- provenance sufficient to distinguish student-authored events from counselor-authored events without disclosing the former counselor's identity to the destination counselor.
+
+### Destination visibility rule
+
+The destination counselor may see that a historical action was performed by **the previous/responsible counselor** (or an equivalent neutral historical-actor label), but must not see the former counselor's name, account, contact details, membership ID, Workspace identity or other directly identifying attributes.
+
+Do not rewrite historical events as if Counselor B performed them. Do not falsely attribute a prior counselor's actions to the student or to the new counselor.
+
+### Restricted audit provenance
+
+The system must preserve enough original source attribution in a separately protected Platform-level audit/provenance record to support integrity, dispute handling, security investigation and applicable retention obligations. This restricted mapping must not be exposed through destination Workspace APIs, reports, exports, notifications, file metadata or ordinary counselor UI. Access to it must be separately authorized and audited.
+
+This is an explicit separation between:
+- **what the destination counselor can see** (historical actor category, not previous counselor identity); and
+- **what the Platform may retain under restricted controls** (original provenance needed for audit and governance).
+
+## 3. What this decision does not settle
+
+The product direction above is selected, but the following technical/security details remain subject to Platform Security co-approval and detailed design:
+
+1. The exact pseudonymization/redaction model and field-level allowlist for destination payloads.
+2. The restricted Platform provenance store, its access roles, audit trail, retention and deletion/legal-hold behavior under Q-020.
+3. How source actor references are preserved without copying source membership UUIDs as destination identities.
+4. Idempotency-key handling, replay protection, duplicate import detection and partial retry semantics. Source idempotency keys must not become destination live-command credentials.
+5. Versioned transfer manifest, schema compatibility, correction-chain referential integrity, checksum/count validation and recovery.
+6. Whether any non-G-16 educational history is included. This decision is limited to G-16; it must not be generalized to all student data without a separate approved scope.
+7. Student/parent-facing disclosure and any legal/privacy notice requirements.
+
+## 4. Mandatory security and integrity invariants
+
+- Ownership transfer and historical-data transfer are distinct, separately auditable steps.
+- The Control Plane ownership switch is authoritative. Counselor A's protected reads must fail immediately after cutover; delayed Workspace inbox/projection processing cannot preserve access.
+- Destination import is allowlist-only and isolated in staging until validation and authorized cutover.
+- Imported records are never inserted through the live G-16 append command.
+- No caller-supplied actor UUID, source Workspace UUID, ownership generation or idempotency namespace is trusted.
+- Preserve immutable event content, timestamps, correction links and source provenance; never relabel a historical counselor action as an action by Counselor B.
+- The destination-facing projection must be tested for identity leakage across APIs, joins, lists/search/count/pagination, dashboards, reports/exports, files, notifications and background/service paths.
+- The restricted provenance path must be separately authorized, audited and unavailable to ordinary Workspace principals.
+- Any selected path requires manifest versioning, schema compatibility, checksum/count validation, failure recovery, duplicate/replay tests and exact-head PostgreSQL/service acceptance tests.
+- No G-16 runtime or transfer import path is enabled until X-06/RF-01 read fencing and X-03/PS-1..PS-8 principal/projection trust are resolved and approved.
+
+## 5. Current implementation posture
+
+This is a Product Owner policy decision, not an implementation approval. The current fail-closed transfer manifest may continue excluding G-16 until the transfer design and Platform Security approval are complete. No G-16 transfer importer, runtime write path, production grant/key, migration, deployment or real-student-data use is authorized.
+
+Source retention and access remain governed separately by Q-020 and the authoritative post-transfer read fence. Excluding data from an import does not authorize the former counselor to keep reading it.
+
+## 6. Gate impact
+
+- **X-07:** Product Owner policy direction selected; Platform Security co-approval and technical acceptance remain OPEN.
+- **OWN-24:** remains blocked; no executable G-16 transfer test is claimed.
+- **X-06 / RF-01:** remains CRITICAL / BLOCKING until implemented, tested and independently approved.
+- **G-16:** remains OPEN / BLOCKING; Phase 2 NOT READY; Phase 3 NOT AUTHORIZED.
+- **D-014:** synthetic-only. No production keys, grants, migrations, transfer importer, runtime writes or real data are authorized.
+
+## Historical decision brief (superseded)
+
+The original A/B/C/D options and decision context are retained below for traceability only. They are superseded by the Product Owner policy above and must not be used to claim that X-07 is still awaiting a choice among A-D.
+
+## Original options and decision context
+
+
 
 When a student moves from source Workspace A to destination Workspace B, what happens to the student's G-16 data?
 
