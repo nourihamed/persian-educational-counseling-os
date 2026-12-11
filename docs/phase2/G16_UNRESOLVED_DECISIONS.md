@@ -580,3 +580,10 @@ If the PO wants the smallest first slice, the minimum set that unblocks a cohere
 * No file other than the three G-16 design documents is produced; the unresolved-item register and `PHASE2_OPEN_DECISIONS.md` are **not** modified by this document.
 * Revision 2 adds **X-05** and **T-09**, and revision 3 adds **X-06** and **X-07**, as open items. Nothing is decided; U-03, U-04, U-07, U-08, U-09, U-10, X-01, X-02 and X-04 are unchanged.
 * Final status: **READY FOR ANOTHER INDEPENDENT SUPERVISOR REVIEW — NOT APPROVED.**
+
+
+## 2026-12-11 — Product Owner decision for X-06 / RF-01
+
+**Option A selected:** an online authoritative Control Plane ownership check is required for every protected student-data read. The check must prove current owner/generation and be bound to the data read; stale Workspace projections, delayed inbox, caller-supplied generation, unsigned receipts and cached success are not acceptable. Authority outage, timeout, ambiguity or invalid proof must deny access.
+
+This selects the product/security direction only. Platform Security must approve the exact protocol, consistency/TOCTOU mechanism, identity binding, outage behavior and complete mediation of direct/indirect read paths. No production grants, keys, migration or deployment are authorized. RF-01 remains CRITICAL/OPEN/BLOCKING pending implementation, executable tests and independent review. See `PO_DECISION_RF01_AUTHORITATIVE_ONLINE_READ_FENCE_2026-12-11.md`. X-07 remains separately unresolved.
