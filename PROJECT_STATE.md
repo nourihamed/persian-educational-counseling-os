@@ -1,5 +1,16 @@
 # CURRENT PROJECT STATE — PHASE 2 (verified snapshot 2026-12-11)
 
+## Latest Phase 2 supervisor work — 2026-12-11
+
+- Current PR #15 head at this snapshot: `bbaa7e331b2f0fb7588fd1fb307411b6fdd34892`. PR remains Open / Draft / Unmerged.
+- Added X-07 Product Owner decision brief: `G16_TRANSFER_DATA_PRODUCT_OWNER_DECISION_2026-12-11.md`; no option A-D has been selected. G-16 exclusion from manifests remains temporary fail-closed behavior; OWN-24 blocked.
+- Added proposed RF-READ-01..10 post-cutover source-read tests to `G16_ACCEPTANCE_TEST_PLAN.md`. These are additional requirements, not executable tests and not included in the original 299 planned IDs.
+- Reconciled `PHASE2_GAP_MATRIX.md`, `PHASE2_EXIT_CRITERIA.md`, `UNRESOLVED_ITEM_REGISTER.md`, and `G16_UNRESOLVED_DECISIONS.md` with RF-01 and X-07.
+- RF-01 remains CRITICAL / OPEN / BLOCKING: source freeze is write-only; current counselor RLS does not prove Control Plane owner/generation; delayed inbox leaves stale source reads possible. Platform Security must approve a trusted read fence; deny-all fallback until closure.
+- X-07 remains OPEN / HIGH; requires PO choice plus Platform Security actor/idempotency/staging approval.
+- Latest completed exact-head CI remains run #1139 (ID `48748359470`) SUCCESS on `fd65856e77ef44d7333d4838ff7ecbb72019b1fb`. New documentation commits triggered runs #1140–#1146; at the time of this snapshot run #1146 (ID `48793918927`) was in progress on current head `bbaa7e331b2f0fb7588fd1fb307411b6fdd34892`. Do not claim latest-head CI success until that run completes.
+- No SQL, schema, RLS, role, API, key, migration, production runtime, or data-boundary change. D-014 synthetic-only. Phase 2 NOT READY; Phase 3 NOT AUTHORIZED.
+
 ## Latest X-07 Product Owner decision brief — 2026-12-11
 
 - Added `docs/phase2/G16_TRANSFER_DATA_PRODUCT_OWNER_DECISION_2026-12-11.md` and linked it from `G16_UNRESOLVED_DECISIONS.md`.
