@@ -1615,3 +1615,10 @@ Added `docs/phase2/G17_LIFECYCLE_INDEPENDENT_SOURCE_REVIEW_2026-12-12.md` after 
 No fresh PostgreSQL execution was performed for this static review. Existing containment and Progress CI results remain limited to their documented synthetic test scope. Preserve the NOLOGIN synthetic-only boundary; do not grant Runtime/Worker/Exporter EXECUTE or add an API write path before Platform Security approval and complete actor/object-scope tests.
 
 **Gate remains:** Phase 2 NOT READY; Phase 3 NOT AUTHORIZED; PR #15 Open/Draft/Unmerged; D-014 synthetic-only.
+
+
+## 2026-12-12 — Machine-readable unresolved-register metadata QA
+
+A follow-up QA pass parsed `docs/phase2/unresolved_items.json` as JSON and verified 38 unique item IDs (no duplicates). It found a stale generated-by reference to the prior PR #15 HEAD and an accidental literal `undefined` prefix in the top-level `supervisor_decision` value. Both were corrected in commit `023f7ed5ccc4f8e5a94d7e28eecf1c229fb0cdcf`. The top-level G-17 disposition now distinguishes approved Product Owner policy from still-open event-ledger/command and overdue read-model implementation/tests. JSON parsing was re-run before commit; exact-head Actions validation is pending for the resulting branch head.
+
+This is documentation metadata QA only. It does not close any G-17, G-16, RF-01 or lifecycle security finding. Phase 2 NOT READY; Phase 3 NOT AUTHORIZED; PR #15 remains Open/Draft/Unmerged; D-014 synthetic-only.
