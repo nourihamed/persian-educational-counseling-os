@@ -56,7 +56,7 @@ One item below is marked **FACTUALLY CORRECTED** rather than open or resolved: a
 | OPS-NOTIF-DELIVERY | Delivery-time re-check of notification authority and generation | OPEN | HIGH once delivery exists | Yes, insert-time rule only | Product Owner + Platform Security |
 | REPO-HIST-CONTACTS | Contact-shaped test fixtures remain in Git history | OPEN | LOW; not credentials | Yes, each excepted by hash | Product Owner |
 | WS-AUTHZ-RACE-01 | K1 Student -> K2 Assignment -> K3 Membership -> K4 Role locks implemented with revocation races | OPEN | Production plan writes remain blocked; exact-head CI pending | Yes, only while plan writes stay NOLOGIN synthetic-only | Supervisor |
-| WS-LIFECYCLE-ACTOR-01 | Lifecycle actor binding incomplete; runtime EXECUTE contained; LE-1/LE-2 locks pass and LE-3 exact-head test pending | OPEN | CRITICAL: verified-principal/object-scope authorization still absent | Only NOLOGIN synthetic execution; no operational runtime use | Supervisor / Platform Security / PO |
+| WS-LIFECYCLE-ACTOR-01 | Lifecycle actor binding incomplete; runtime EXECUTE contained; LE-1/LE-2/LE-3 lock-order tests passed exact-head run #1126 | OPEN | CRITICAL: verified-principal/object-scope authorization still absent | Only NOLOGIN synthetic execution; no operational runtime use | Supervisor / Platform Security / PO |
 | WS-PROGRESS-RISK-01 | Typed read-only Progress projection implemented; source actor/provenance and policy gaps remain | PARTIALLY_DECIDED | HIGH: complete typed fact set, actor provenance and G-17 event/time policy incomplete; Risk writes fail closed | Synthetic read-only projection only; no Risk writes or mastery formulas | Implementation agent / Product Owner / Supervisor |
 
 ---
@@ -733,3 +733,19 @@ These approvals close policy subquestions only. They do not close the G-17 imple
 - Complete typed Progress source coverage and verified actor provenance for new facts.
 
 G-17 remains OPEN/BLOCKING. G-16 remains OPEN/BLOCKING: ownership-generation currency proof, post-switch Read Fencing, production principal/projection channel and 299 planned/zero executed acceptance tests remain unresolved. Lifecycle and WS-ISO-01 production trust boundaries remain fail-closed. Phase 2 NOT READY; Phase 3 NOT AUTHORIZED; D-014 synthetic-only.
+
+
+---
+
+## 2026-12-11 — G-16 / Lifecycle lock-order follow-up
+
+The earlier register text that marked LE-1/LE-2 unproven and LE-3 pending is superseded for the current PR #15 source by `G16_LOCK_ORDER_REVIEW_FOLLOWUP_2026-12-11.md`.
+
+- LE-1 archive and LE-2 synthetic activation now lock Student before Enrollment in separate statements.
+- LE-3 activation wrapper reads immutable enrollment.student_id without locking Enrollment; the entitlement resolver remains fail-closed under OQ-CRD-3.
+- Exact PR #15 SHA `67db835b7f3279196264bbb317bcc5c6e300de5b` passed Actions run #1126 (run ID `48729867486`). The job log explicitly reports PASS for WS-ACT-RACE-01 and LE-1/LE-2/LE-3.
+- The same exact-head workflow completed lifecycle containment and role privilege tests. Lifecycle commands remain restricted to the per-Workspace NOLOGIN synthetic executor; Runtime/Worker/Exporter production authority is not granted.
+
+**Disposition:** LE-1, LE-2 and LE-3 are CLOSED for the named current draft SQL and synthetic regression scope. G16-M02 is CLOSED for those exceptions only. This does not certify every R-ORD-1..4 obligation, enable successful entitlement activation, or close WS-LIFECYCLE-ACTOR-01.
+
+WS-LIFECYCLE-ACTOR-01 remains OPEN/CRITICAL because authenticated-principal equality, responsible-counselor/object scope, revocation-safe command execution and approved reactivation authority remain unresolved. G-16 remains OPEN/BLOCKING due X-03/X-06/X-07, PS-1..PS-8, G-16 implementation and 299 planned/zero executable acceptance tests. Phase 2 NOT READY; Phase 3 NOT AUTHORIZED; D-014 synthetic-only.
