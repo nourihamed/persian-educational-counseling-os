@@ -214,6 +214,9 @@ Recommendation **T1**: keeps "prohibited ⇒ no negative bucket" a universal inv
 
 ### X-07 — G-16 data in a transfer, and how actors and idempotency keys map across Workspaces (added in revision 3)
 
+**Decision brief added 2026-12-11:** See `G16_TRANSFER_DATA_PRODUCT_OWNER_DECISION_2026-12-11.md` for the Product Owner options and the required Platform Security co-approval. No option has been selected; the existing exclusion-by-absence remains temporary fail-closed behavior only. Source-history retention/access remains subject to Q-020 and the critical post-transfer read-fencing finding RF-01.
+
+
 **What is unresolved.** A transfer manifest is allowlist-based and records its included and excluded entity types (recovery contract §4). G-16's counters, counter versions and events are new entity types and are in no manifest. Also undefined: how `actor_membership_id` and `actor_student_id` — local identifiers that do not exist in the destination Workspace — and idempotency keys map into the destination; whether idempotency continuity across Workspaces is required at all; and what becomes of the append-only history of a student who leaves (GAP-OG-6, GAP-OG-7).
 
 **Options**
