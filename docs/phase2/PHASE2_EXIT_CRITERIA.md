@@ -361,3 +361,8 @@ The Product Owner has now approved the Assignment/Activity MVP transition and ac
 The G-17 exit criterion is still **NOT MET**: Platform Security has not approved the trusted command-execution boundary; overdue read-model semantics and `as_of` rules remain open; append-only Assignment/Activity event schema/commands and their PostgreSQL 16 acceptance tests are absent; actor provenance and complete typed Progress source coverage are incomplete. No runtime grant, production key, migration, API/Worker write or real data is authorized.
 
 The earlier statements that the transition matrix is still awaiting Product Owner approval are superseded by this addendum. Overall Phase 2 remains NOT READY; Phase 3 NOT AUTHORIZED; D-014 synthetic-only.
+
+
+## 2026-12-11 — G-17 overdue policy criterion update
+
+The Product Owner approved Option A for deterministic overdue read-model semantics. Mark the **policy decision** subcriterion complete; do not mark the G-17 exit criterion complete. G-17 still requires Platform Security approval of the trusted command boundary, append-only Assignment/Activity event schema/commands, exact-head PostgreSQL 16 acceptance tests, actor provenance, typed Progress source completeness and independent review. This approval is policy-only and authorizes no production write path, grant, key, migration, deployment or real data. Phase 2 remains NOT READY; Phase 3 NOT AUTHORIZED; D-014 synthetic-only.
