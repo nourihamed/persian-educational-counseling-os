@@ -146,3 +146,32 @@ The change was verified on exact commit `f5e6e4937c97b2a51f8cabc6ceb83d101d0b177
 **Still not approved or implemented:** overdue calculation semantics and API representation; transition matrices; actor permissions; trusted worker/system authority; immutable Assignment/Activity event ledger and commands; source actor provenance. Passing CI does not authorize any of these.
 
 The current state contract remains DRAFT / NOT APPROVED. No production migration, runtime/API write path, automatic overdue Worker, or production trust key is authorized. D-014 synthetic-only; G-17 remains OPEN/BLOCKING; Phase 2 NOT READY; Phase 3 NOT AUTHORIZED.
+
+## 12. Consolidated policy reconciliation after Product Owner decisions — 2026-12-11
+
+The earlier open-policy statements in §§2, 3, 5, 6, 8, 9, 10 and 11 are historical and are superseded to the extent specified below. This addendum is the current policy crosswalk; it does not authorize implementation.
+
+### 12.1 Approved business policy
+- **Immutable event history:** every actual Assignment/Activity state change is a permanent append-only event; correction/reversal, when separately authorized, is a new event and never an update/delete of the old event.
+- **Overdue:** derived read-only status, never a persisted lifecycle state or synthetic event. Canonical schema excludes `overdue`; G17-OVERDUE-01..03 passed run #1082.
+- **Assignment and Activity transition/actor matrix:** Product Owner approved the exact MVP matrix in `G17_PRODUCT_OWNER_TRANSITION_MATRIX_DECISION_2026-12-11.md`. Only listed transitions/actors are allowed. Student self-actions and responsible-counselor actions must be checked at command time against the verified principal and current relationship. Parent/guardian and Worker/system have no state-changing authority in MVP. Unlisted transitions are denied.
+- **Overdue read model:** Product Owner approved Option A in `G17_OVERDUE_READ_MODEL_POLICY_DECISION_2026-12-11.md`: strict `due_at < as_of`; eligible Assignment states `assigned/in_progress`; eligible Activity states `planned/in_progress`; null due dates and terminal/submitted/cancelled states excluded; absolute-instant comparison; Workspace timezone only for display and local-input interpretation; DST gaps/overlaps must be rejected or explicitly resolved; due-date edits must be auditable; historical reports retain immutable `as_of` and due-date basis; no inferred deferral/pause/carry-forward/reschedule; live query uses one trusted server/database instant; unresolved due-time input is not-calculable.
+
+### 12.2 Consequences for technical design
+- Do not create a system/Worker lifecycle event path in MVP. Worker/system is not a permitted business actor for Assignment/Activity state changes.
+- Historical rows with unknown actor or unknown event time remain explicitly unknown; never infer actor from creator or backfill effective time from `now()`.
+- Keep Assignment and Activity event sources separately typed with same-student composite integrity, append-only enforcement, idempotency/payload binding, expected-prior-state checks, source-row locking, atomic event-plus-projection update and RLS.
+- `effective_at` and `recorded_at` remain distinct fields, but the authority and input semantics for `effective_at` must be specified in the command contract; do not accept caller-controlled historical timestamps by default.
+- Due-date edits are auditable domain changes, but their actor/authority and exact edit-history mechanism still require a separately approved contract.
+- The transition matrix requires a reason for counselor return/cancellation. The canonical reason-code vocabulary, whether supplementary text is permitted, and retention/redaction rules remain undecided; do not invent values.
+- Append-only history does not itself grant anyone a generic correction/reversal capability. Correction authority and the allowed correction event kinds remain separately gated.
+
+### 12.3 Remaining gates before event implementation
+1. Platform Security approves and tests the trusted authenticated-principal-to-database-command execution boundary. Current lifecycle synthetic executor containment must not be bypassed.
+2. Product Owner/educational domain owner decides the outstanding reason-code vocabulary and any correction/reversal authority not already defined by the approved transition matrix.
+3. Platform Security/Operations define request freshness, idempotency scope, replay/revocation handling, audit correlation and command transaction boundary for this domain.
+4. Implement typed Assignment/Activity event tables and narrowly scoped commands only after gates 1–3; no direct Runtime table writes.
+5. Wire PostgreSQL 16 tests for every allowed/denied edge, actor/object/tenant scope, stale state, same-key replay and changed-payload rejection, append-only enforcement, atomic rollback, concurrency, RLS, and exact one-fact-per-event Progress projection.
+6. Obtain independent review on exact tested head.
+
+**Current disposition:** G17-H01 closed for draft-schema scope; H02 partially resolved at policy level; H03 overdue policy closed at policy level; H04 event implementation/tests open; M01/M02 provenance and complete typed Progress coverage open. G-17 remains OPEN/BLOCKING. Phase 2 NOT READY; Phase 3 NOT AUTHORIZED; D-014 synthetic-only. No event SQL, API/Worker writes, production grants/keys, migrations, deployment or real data are authorized.
