@@ -408,3 +408,20 @@ Exact evidence: Actions run #1126, run ID `48729867486`, exact SHA `67db835b7f32
 **Unchanged blockers:** G16-H01 X-06 currency proof and post-switch Read Fencing / X-07 transfer; G16-H02 X-03 and PS-1..PS-8; G16-H03 no implementation and 299 planned/zero executable G-16 acceptance tests; G16-M01 remaining detailed semantics; lifecycle trusted principal/object authorization.
 
 **Gate remains:** G-16 OPEN/BLOCKING; Phase 2 NOT READY; Phase 3 NOT AUTHORIZED; D-014 synthetic-only.
+
+
+## 2026-12-11 — Critical G-16 post-cutover Read Fencing finding (RF-01)
+
+Independent review of the current Workspace and Control Plane drafts identified **RF-01 — CRITICAL / OPEN / BLOCKING**. The source freeze is a write barrier only: FRZ-21 permits reads while frozen; counselor RLS does not check the current Control Plane owner/generation; the permanent local fence is applied only after the ownership-switch inbox event is processed. If delivery is delayed after the Control Plane N→N+1 switch, the old source Workspace may still allow former-counselor reads.
+
+Required before Phase 2 approval:
+1. Platform Security approves an explicit read-ownership proof (online authoritative check or signed bounded-freshness read lease); otherwise source reads must be deny-all.
+2. Every direct SELECT, guessed-ID, list/search, report/aggregate, export, file, notification and worker read path is inventoried and enforces the same trusted fence.
+3. PostgreSQL 16 and service-level tests withhold source inbox delivery after cutover and prove old-source denial, including stale/expired proof, Control Plane outage, replay, revocation, pooled connections and cutover/read races.
+4. Independent review confirms RLS, SECURITY DEFINER functions, role grants, object-storage authorization, queues and background jobs cannot bypass the fence.
+
+The detailed finding is `G16_TRANSFER_READ_FENCING_INDEPENDENT_FOLLOWUP_2026-12-11.md`; proposed test requirements RF-READ-01..10 are in `G16_ACCEPTANCE_TEST_PLAN.md` and are not yet executable.
+
+X-07 is separately open: `G16_TRANSFER_DATA_PRODUCT_OWNER_DECISION_2026-12-11.md` presents A-D for G-16 definitions/versions/events and actor/idempotency mapping. No option is selected; manifest exclusion remains temporary fail-closed behavior. OWN-24 is blocked.
+
+**Gate:** G-16 OPEN/BLOCKING; Phase 2 NOT READY; Phase 3 NOT AUTHORIZED; D-014 synthetic-only. No production trust, keys, grants, transfer import, migrations or real data.
