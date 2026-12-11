@@ -601,3 +601,17 @@ This addendum supersedes the older §6 wording that listed X-06 as awaiting a Pr
 - GitHub Actions run #1155 (ID `48803132875`) succeeded on exact commit `fc08a850d42f7bb398e4bb8ceaf2415100ae4312`. This is evidence for the existing wired draft workflow only; it does not execute the proposed RF-READ-01..10 cases or close RF-01.
 - X-07 remains a separate unresolved Product Owner + Platform Security transfer-data disposition decision.
 - D-014 synthetic-only; Phase 2 NOT READY; Phase 3 NOT AUTHORIZED.
+
+
+
+## 2026-12-11 — Product Owner decision update for X-07 (G-16 counselor-to-counselor history transfer)
+
+The Product Owner selected the policy direction to transfer the student's complete G-16 historical record to the destination counselor while concealing the previous counselor's identity from that destination counselor.
+
+Terminology is explicit: Workspace A belongs to Counselor A and Workspace B belongs to Counselor B; the student is transferring from one counselor to another. Student ownership transfer and historical-data transfer are separate operations/policies. After authoritative ownership cutover, Counselor A must lose protected read access regardless of whether history is transferred.
+
+Destination users may see a neutral historical actor category such as "previous/responsible counselor", but not the former counselor's name, account, contact details, membership ID, Workspace identity or other identifying attributes. Historical actions must not be relabeled as actions by Counselor B. Original attribution sufficient for integrity and dispute/security investigation may be retained only in a separately protected, audited Platform provenance record, inaccessible to ordinary destination Workspace principals.
+
+This is a Product Owner policy decision, not implementation authorization. Platform Security co-approval remains required for redaction/pseudonymization, restricted provenance, Q-020 retention/legal hold, idempotency/replay, staging/import trust, manifest allowlist and identity-leakage acceptance tests. The decision is limited to G-16 and does not automatically authorize transfer of other educational history.
+
+X-07 policy direction is selected; technical/security co-approval and executable acceptance remain OPEN. OWN-24 remains blocked. X-06/RF-01 remains CRITICAL/BLOCKING. G-16 remains OPEN/BLOCKING; Phase 2 NOT READY; Phase 3 NOT AUTHORIZED; D-014 synthetic-only. See G16_TRANSFER_DATA_PRODUCT_OWNER_DECISION_2026-12-11.md.
