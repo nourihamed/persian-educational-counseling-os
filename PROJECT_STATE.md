@@ -1602,3 +1602,16 @@ The Phase 2 unresolved-item register and its machine-readable twin were reconcil
 - PR #15 exact HEAD `fc221205e3c2472f9d0ec1d714af341346a563b7` passed push-triggered PostgreSQL 16 Actions run #1169 (ID `48863819248`), one job and 34/34 steps successful, including unresolved-item register consistency. No matching `pull_request` run was found; RF-READ-01..10 and X-07 checklist cases were not executed by this workflow.
 
 **Current gate:** Phase 2 NOT READY; Phase 3 NOT AUTHORIZED; PR #15 Open/Draft/Unmerged; D-014 synthetic-only. No merge, rebase, `main` update, production keys/grants, migration, deployment or real student data.
+
+
+## 2026-12-12 — G-17 Progress provenance and Lifecycle authorization source review
+
+Added `docs/phase2/G17_LIFECYCLE_INDEPENDENT_SOURCE_REVIEW_2026-12-12.md` after static inspection of the current PR #15 SQL, schema and tests.
+
+- **LIFECYCLE-ACTOR-01 — CRITICAL / OPEN / BLOCKING:** archive and reactivation SECURITY DEFINER functions accept caller-supplied actor membership UUIDs. Archive verifies only active membership; it does not check counselor role or responsible-counselor scope. Reactivation verifies the proposed counselor's role but does not bind the actor UUID to `current_principal_membership()` or prove actor authority. NOLOGIN-synthetic-only EXECUTE containment is present, but LCP-08/LCP-09 prove privilege containment/function-body entry, not authenticated business-actor equality or object-level authorization. No production exploit or successful application invocation is claimed.
+- **G17-M01 — MEDIUM / OPEN:** all five `progress_base_facts` UNION branches set `source_actor_membership_id` to NULL. The reviewed source tables do not currently carry actor membership fields for StudySession, TestAttempt, ExamResult, Review or ClassSessionAttendance. G17 tests exercise the StudySession family only; they do not prove actor provenance or full five-family RLS/source-integrity coverage.
+- **G17-H04 — HIGH / OPEN:** the reviewed schema contains current-state Assignment/Activity rows but no append-only Assignment/Activity event ledger or atomic lifecycle commands. The PO transition matrix is policy, not implementation.
+
+No fresh PostgreSQL execution was performed for this static review. Existing containment and Progress CI results remain limited to their documented synthetic test scope. Preserve the NOLOGIN synthetic-only boundary; do not grant Runtime/Worker/Exporter EXECUTE or add an API write path before Platform Security approval and complete actor/object-scope tests.
+
+**Gate remains:** Phase 2 NOT READY; Phase 3 NOT AUTHORIZED; PR #15 Open/Draft/Unmerged; D-014 synthetic-only.
