@@ -280,3 +280,20 @@ This addendum supersedes conflicting older G-17 policy-status text in the histor
 Other blocking items are unchanged: G-16 ownership-generation proof and post-switch Read Fencing; PS-1..PS-8 production principal/projection trust channel; Lifecycle trusted command boundary and actor/object authorization; WS-ISO-01 production verifier/key and role scope; G-15 remaining human actor/time/correction semantics; retention/legal authority; G-26 migration evidence and PR integration.
 
 **Gate:** Phase 2 NOT READY; Phase 3 NOT AUTHORIZED; D-014 synthetic-only. Policy approvals do not authorize SQL, API/Worker writes, grants, production keys, migrations, deployment or real data.
+
+
+---
+
+## 2026-12-11 — G-16 lifecycle lock-order evidence correction
+
+This addendum supersedes older rows that describe LE-1/LE-2 as unresolved and LE-3 as unremediated for the current PR #15 source.
+
+Current source and exact-head evidence are documented in `G16_LOCK_ORDER_REVIEW_FOLLOWUP_2026-12-11.md`:
+- LE-1 archive: Student `FOR UPDATE` then Enrollment `FOR UPDATE` in separate statements.
+- LE-2 synthetic activation: Student `FOR UPDATE` then Enrollment `FOR UPDATE` in separate statements.
+- LE-3 wrapper: unlocked enrollment identity read; no Enrollment pre-lock; entitlement resolver remains fail-closed.
+- Actions run #1126 (run ID `48729867486`) on exact SHA `67db835b7f3279196264bbb317bcc5c6e300de5b` passed the dedicated lock-order step and logged PASS for WS-ACT-RACE-01 and LE-1/LE-2/LE-3.
+
+**Disposition:** LE-1..LE-3 and G16-M02 are CLOSED for the named draft SQL and synthetic regression scope only. This does not certify all R-ORD-1..4 obligations or authorize production execution.
+
+G-16 remains OPEN/BLOCKING because X-06 ownership currency and post-switch Read Fencing, X-03/PS-1..PS-8 production principal/projection trust, X-07 transfer policy, unresolved detailed counter semantics, and the 299 planned/zero executable G-16 acceptance tests remain open. Phase 2 NOT READY; Phase 3 NOT AUTHORIZED; D-014 synthetic-only.
