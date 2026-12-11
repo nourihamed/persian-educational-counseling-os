@@ -1,3 +1,29 @@
+# CURRENT PROJECT STATE — PHASE 2 (verified update 2026-12-11, RF-01 follow-up)
+
+## RF-01 Platform Security acceptance checklist added
+
+- Added `docs/phase2/RF01_PLATFORM_SECURITY_DESIGN_ACCEPTANCE_CHECKLIST_2026-12-11.md`.
+- The checklist operationalizes Product Owner Option A into reviewable Platform Security requirements: authoritative consistency, principal/object/request binding, read-to-check TOCTOU control, fail-closed behavior, complete read-path mediation, audit/operations and mandatory acceptance evidence.
+- It deliberately does not choose protocol, topology, signing/key lifecycle, grants, RLS changes or production deployment.
+- RF-01 remains CRITICAL / OPEN / BLOCKING until Platform Security approves the concrete design, all read paths are implemented and executable tests plus independent review pass.
+
+## Exact-head CI reconciliation
+
+- GitHub Actions run #1155, ID `48803132875`, completed **SUCCESS** on exact commit `fc08a850d42f7bb398e4bb8ceaf2415100ae4312`.
+- Job `postgres-draft-tests` completed successfully; all 34 returned steps completed successfully, including Control Plane regression/concurrency, transfer/outbox/inbox, Workspace freeze/write-barrier, WS-ISO-01, PlanItem, governance ledger, activation/credit/capacity, lifecycle lock-order, role-boundary and repository checks.
+- This run tests the existing wired draft workflow at that exact commit. It does NOT implement or execute RF-READ-01..10 and does not close RF-01, X-07, PS-1..PS-8 or any production trust boundary.
+- The checklist file was added after the tested commit; therefore run #1155 is not exact-head CI for the checklist commit. The new documentation commit should have its own run if the workflow triggers for it.
+
+## Current gate and restrictions
+
+- PR #15 remains Open / Draft / Unmerged on `implementation/phase2-supervisor-remediation-2026-12-04`; keep it unmerged.
+- Product Owner selected RF-01 Option A (online authoritative ownership check for every protected student-data read); concrete Platform Security protocol and implementation remain unapproved.
+- X-07 G-16 transfer-data disposition remains unresolved; do not choose A-D on the Product Owner's behalf.
+- D-014 synthetic-only. No real student/customer data, production keys, production grants, Runtime/Worker read enablement, migrations or deployment.
+- Phase 2 remains **NOT READY**. Phase 3 remains **NOT AUTHORIZED**.
+
+---
+
 # CURRENT PROJECT STATE — PHASE 2 (latest verified snapshot 2026-12-11)
 
 ## Product Owner decision — RF-01 / X-06
