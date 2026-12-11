@@ -587,3 +587,17 @@ If the PO wants the smallest first slice, the minimum set that unblocks a cohere
 **Option A selected:** an online authoritative Control Plane ownership check is required for every protected student-data read. The check must prove current owner/generation and be bound to the data read; stale Workspace projections, delayed inbox, caller-supplied generation, unsigned receipts and cached success are not acceptable. Authority outage, timeout, ambiguity or invalid proof must deny access.
 
 This selects the product/security direction only. Platform Security must approve the exact protocol, consistency/TOCTOU mechanism, identity binding, outage behavior and complete mediation of direct/indirect read paths. No production grants, keys, migration or deployment are authorized. RF-01 remains CRITICAL/OPEN/BLOCKING pending implementation, executable tests and independent review. See `PO_DECISION_RF01_AUTHORITATIVE_ONLINE_READ_FENCE_2026-12-11.md`. X-07 remains separately unresolved.
+
+
+
+## 2026-12-11 — RF-01 Platform Security design checklist and current disposition
+
+This addendum supersedes the older §6 wording that listed X-06 as awaiting a Product Owner decision. The Product Owner has selected Option A for X-06/RF-01: an online authoritative Control Plane ownership check for every protected student-data read.
+
+- Platform Security owns the concrete trust, consistency, serialization/TOCTOU, principal/request binding, outage, audit and operational design.
+- Review checklist: `RF01_PLATFORM_SECURITY_DESIGN_ACCEPTANCE_CHECKLIST_2026-12-11.md`.
+- The checklist is a design/acceptance instrument only. It does not approve a protocol, key lifecycle, grants, RLS change, production implementation or deployment.
+- RF-01 remains CRITICAL / OPEN / BLOCKING until the design is approved, every direct and indirect read path is mediated, executable cutover/delayed-inbox/race/outage tests pass, and independent review accepts the evidence.
+- GitHub Actions run #1155 (ID `48803132875`) succeeded on exact commit `fc08a850d42f7bb398e4bb8ceaf2415100ae4312`. This is evidence for the existing wired draft workflow only; it does not execute the proposed RF-READ-01..10 cases or close RF-01.
+- X-07 remains a separate unresolved Product Owner + Platform Security transfer-data disposition decision.
+- D-014 synthetic-only; Phase 2 NOT READY; Phase 3 NOT AUTHORIZED.
