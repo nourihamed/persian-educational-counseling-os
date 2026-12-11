@@ -749,3 +749,14 @@ The earlier register text that marked LE-1/LE-2 unproven and LE-3 pending is sup
 **Disposition:** LE-1, LE-2 and LE-3 are CLOSED for the named current draft SQL and synthetic regression scope. G16-M02 is CLOSED for those exceptions only. This does not certify every R-ORD-1..4 obligation, enable successful entitlement activation, or close WS-LIFECYCLE-ACTOR-01.
 
 WS-LIFECYCLE-ACTOR-01 remains OPEN/CRITICAL because authenticated-principal equality, responsible-counselor/object scope, revocation-safe command execution and approved reactivation authority remain unresolved. G-16 remains OPEN/BLOCKING due X-03/X-06/X-07, PS-1..PS-8, G-16 implementation and 299 planned/zero executable acceptance tests. Phase 2 NOT READY; Phase 3 NOT AUTHORIZED; D-014 synthetic-only.
+
+
+## 2026-12-11 — G-16 RF-01 critical Read Fencing and X-07 decision brief
+
+- **RF-01 / X-06 — CRITICAL / OPEN / BLOCKING:** source freeze blocks writes but does not block reads. FRZ-21 proves reads remain possible while frozen; counselor RLS does not verify current Control Plane owner/generation; source permanent fencing depends on delayed inbox delivery. See `G16_TRANSFER_READ_FENCING_INDEPENDENT_FOLLOWUP_2026-12-11.md`.
+- Proposed RF-READ-01..10 acceptance requirements were added to `G16_ACCEPTANCE_TEST_PLAN.md`; they are not implemented or executed and are additional to the original 299 planned IDs.
+- Closure requires Platform Security-approved online owner check or signed bounded-freshness read lease, deny-all fallback, full read-path inventory and delayed-inbox PostgreSQL/service tests. Do not accept local freeze state or caller-supplied generation as proof.
+- **X-07 — OPEN / HIGH:** `G16_TRANSFER_DATA_PRODUCT_OWNER_DECISION_2026-12-11.md` presents A-D for transfer of definitions/versions/events and identity/idempotency mapping. No PO option selected. Exclusion by manifest absence is temporary fail-closed behavior; OWN-24 remains blocked.
+- Source retained-history access must separately satisfy Q-020 and RF-01; retention does not authorize stale source counselor reads.
+
+G-16 remains OPEN/BLOCKING; Phase 2 NOT READY; Phase 3 NOT AUTHORIZED; D-014 synthetic-only.
