@@ -1,5 +1,19 @@
 # CURRENT PROJECT STATE — PHASE 2 (verified snapshot 2026-12-11)
 
+## Latest X-07 Product Owner decision brief — 2026-12-11
+
+- Added `docs/phase2/G16_TRANSFER_DATA_PRODUCT_OWNER_DECISION_2026-12-11.md` and linked it from `G16_UNRESOLVED_DECISIONS.md`.
+- X-07 asks whether transfer includes G-16 definitions + versions + full event ledger (A), derived state only (B), excludes all G-16 data (C), or transfers definitions/versions only (D).
+- No option has been selected on the Product Owner's behalf. Current exclusion by absence from the allowlist is temporary fail-closed behavior, not an approved permanent product choice.
+- If any G-16 data is transferred, Platform Security must approve cross-Workspace actor identity mapping, idempotency/replay namespace, staging/import trust, immutable provenance, correction-chain integrity and retained-source access.
+- Source history retention/access remains subject to Q-020 and the CRITICAL RF-01 post-transfer Read Fencing finding. Excluding G-16 from a manifest does not authorize stale source reads.
+- X-07 remains OPEN/HIGH; OWN-24 blocked. X-06/RF-01 remains CRITICAL/BLOCKING. G-16 OPEN/BLOCKING; Phase 2 NOT READY; Phase 3 NOT AUTHORIZED; D-014 synthetic-only.
+
+## CI evidence — 2026-12-11
+
+- Run #1139, ID `48748359470`, completed SUCCESS on exact PR #15 head `fd65856e77ef44d7333d4838ff7ecbb72019b1fb`; PostgreSQL 16 job and all returned steps succeeded.
+- This run verifies that exact head before the X-07 decision-brief documentation commits. The new documentation commits require their own exact-head CI before claiming latest-head CI success.
+
 ## Latest independent follow-up — 2026-12-11: G-16 transfer read fencing
 
 - New independent review: `docs/phase2/G16_TRANSFER_READ_FENCING_INDEPENDENT_FOLLOWUP_2026-12-11.md`.
