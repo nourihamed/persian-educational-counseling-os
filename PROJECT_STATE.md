@@ -4,7 +4,7 @@
 
 - Repository: `nourihamed/persian-educational-counseling-os`.
 - PR #15: Open / Draft / Unmerged; head branch `implementation/phase2-supervisor-remediation-2026-12-04`; base `supervisor/phase2-independent-review-2026-12-03`.
-- Current PR head after this state-documentation update: `3808233d78be51e091d96339a22f0be4adb8d4c7`.
+- The preceding documentation-only PR head before the current state refresh was `3808233d78be51e091d96339a22f0be4adb8d4c7`; this refresh itself advances the branch. Check the live PR head for the current SHA rather than treating a self-referential snapshot as current.
 - Latest completed exact-head CI: GitHub Actions run #1147, ID `48793998915`, SUCCESS on parent commit `ce4e1625f8cbbc50cdd59f31b4d27ac25f8f5596`. Job `postgres-draft-tests` completed successfully; all 34 returned steps (including PostgreSQL 16 draft/regression suites and repository/documentation checks) succeeded.
 - The current head `3808233d...` changes only `PROJECT_STATE.md` to record the #1147 result and current blockers. No workflow run was returned for this documentation-only commit at the time of this update. Do not describe #1147 as having tested `3808233d...`.
 - Run #1147 covers the existing workflow only. It does **not** implement or execute G-16 RF-READ-01..10, prove a trusted ownership-generation read fence, or close RF-01/X-06, X-07, PS-1..PS-8, Lifecycle actor binding, or other open policy/security gates.
