@@ -49,7 +49,7 @@ One item below is marked **FACTUALLY CORRECTED** rather than open or resolved: a
 | PR-8-11-DISPOSITION | Disposition of PR #8–#11 | OPEN | Process only | Yes, no PR touched | Product Owner on Supervisor advice |
 | BRANCH-SYNC | PR #12 branch is behind main by 2 commits, zero net content | OPEN | None technical; reporting integrity | Yes | Product Owner |
 | WS-REV-01 | Review Series/Review schema and idempotent generation implemented synthetic-only; starter/status/correction policies remain open | OPEN | Data integrity; no production write authority | Yes, synthetic-only | Supervisor / Product Owner |
-| WS-MIG-01 | No migration framework; drafts plus a CI load order | OPEN | Schema drift risk | Yes | Supervisor (phase) |
+| WS-MIG-01 | No migration framework; drafts plus a CI load order | DEFERRED | Schema drift risk; mandatory Phase 3 entry gate | Yes, draft-only until migrations exist | Supervisor (phase) |
 | OPS-HOLD-AUTH | Who may place and who may release a legal hold | OPEN | HIGH at pilot; zero today | Yes, nobody can write the table | Product Owner + legal |
 | OPS-DISP-AUTH | Who authorizes and who executes an irreversible disposition | OPEN | HIGH at pilot; zero today | Yes, the gate is uncallable | Product Owner + operations |
 | OPS-RETENTION-SCOPE | Disposition completeness beyond the primary row | OPEN | HIGH at pilot, as incompleteness | Yes, completeness not claimed | Product Owner + operations (after OQ-D) |
