@@ -1,7 +1,7 @@
 # Unresolved-item register — Phase 2
 
 **Date:** 2026-11-18
-**Updated:** 2026-12-11 — G-17 event/overdue decisions recorded; WS-PLAN-01 exhaustive 98-tuple transition matrix, catalog equality, status race and authorization-revocation race suites pass exact-head PostgreSQL 16 CI run #912; independent Supervisor review passed for the synthetic DB guard. Production trust boundary remains open.
+**Updated:** 2026-12-12 — reconciled superseded G-17/X-07/G-16 notes against Product Owner decisions and current branch evidence. PR #15 exact HEAD `fc221205e3c2472f9d0ec1d714af341346a563b7` passed push-triggered PostgreSQL 16 draft CI run #1169; no matching pull_request run was found. Production trust boundaries remain open.
 **Written by:** the implementation agent. This is **not** a Supervisor review and **not** a Product Owner decision.
 **Machine-readable twin:** `docs/phase2/unresolved_items.json` (same items, same fields; the JSON is authoritative for tooling, this file for reading).
 
@@ -760,3 +760,36 @@ WS-LIFECYCLE-ACTOR-01 remains OPEN/CRITICAL because authenticated-principal equa
 - Source retained-history access must separately satisfy Q-020 and RF-01; retention does not authorize stale source counselor reads.
 
 G-16 remains OPEN/BLOCKING; Phase 2 NOT READY; Phase 3 NOT AUTHORIZED; D-014 synthetic-only.
+
+
+---
+
+## 2026-12-12 — Authoritative reconciliation of superseded G-17, X-07 and G-16 register text
+
+This section is the current authoritative status where older dated sections below conflict with later Product Owner decisions or verified implementation evidence. Historical sections are retained for auditability; they must not be read as current status where this section marks them superseded.
+
+### G-17 overdue schema decision — supersedes §5i
+
+The statement in §5i that **“No option is selected”** is **SUPERSEDED**. The Product Owner approved Option A on 2026-12-11: remove `overdue` from persisted Assignment/Activity lifecycle state vocabularies and derive overdue in the read model using the approved `due_at < as_of` policy. The canonical draft-schema change is recorded at commit `f5e6e4937c97b2a51f8cabc6ceb83d101d0b1778`; G17-OVERDUE-01..03 passed PostgreSQL 16 Actions run #1082 (ID `48629267389`) on that exact SHA. This closure is limited to the canonical draft schema and those synthetic regression cases. It does not convert retained historical data, authorize a production migration, or close the G-17 event/command implementation gate.
+
+The approved overdue read-model policy also remains distinct from schema reconciliation: strict `due_at < as_of`; Assignment eligible states `assigned/in_progress`; Activity eligible states `planned/in_progress`; null due dates and terminal/submitted/cancelled states excluded; instant comparison; timezone/DST validation; auditable due-date edits; immutable historical `as_of` and due-date basis; no inferred deferral, pause, carry-forward or reschedule.
+
+### X-07 history transfer — supersedes the “No PO option selected” text in §2026-12-11 RF-01/X-07 brief
+
+The statement that **“No PO option selected”** is **SUPERSEDED**. On 2026-12-11 the Product Owner selected the policy to transfer the complete G-16 DailyRoutine historical record to the destination counselor while concealing the former counselor's identity. Historical actor attribution must not be rewritten as the destination counselor. Original provenance may be retained only in a separately protected and audited Platform-level record.
+
+This is policy approval only. Platform Security co-approval remains OPEN for destination field allowlisting, pseudonymization/redaction, protected provenance access, Q-020 retention, idempotency/replay, staging/import trust, disclosure-surface coverage and acceptance tests. No importer, runtime write path, production grant/key, migration, deployment or real data is authorized. OWN-24 remains blocked. The decision applies to G-16 only, not all educational history.
+
+### G-16 lock-order finding — supersedes the old G16-M02 wording in §5j
+
+The statement in §5j that LE-1/LE-2 remained unproven and LE-3 required remediation is **SUPERSEDED for the named current draft SQL and synthetic regression scope only**. LE-1/LE-2/LE-3 passed Actions run #1126 (ID `48729867486`) on exact SHA `67db835b7f3279196264bbb317bcc5c6e300de5b`; G16-M02 is closed for those lock-order exceptions only. Broader R-ORD-1..4 obligations and other lifecycle commands are not thereby certified. WS-LIFECYCLE-ACTOR-01 remains OPEN/CRITICAL.
+
+### Current G-16 and RF-01 disposition
+
+G-16 remains DESIGN ONLY / NOT APPROVED: no G-16 SQL/schema, functions, roles/grants, API, migration or executable acceptance tests exist; 299 acceptance IDs are planned and zero are executable G-16 tests. X-07's Product Owner policy is selected but its Security co-approval and implementation acceptance remain open. X-06/RF-01 remains CRITICAL/OPEN/BLOCKING because the static source review found that a delayed source inbox can leave the former counselor's local active assignment authorizing reads after the authoritative Control Plane ownership switch. Local freeze state or local generation is not an acceptable substitute for authoritative read fencing.
+
+### CI evidence boundary — 2026-12-12
+
+PR #15 exact HEAD `fc221205e3c2472f9d0ec1d714af341346a563b7` passed push-triggered Actions run #1169 (ID `48863819248`), PostgreSQL 16, one job, 34/34 returned steps successful. The workflow's unresolved-item register consistency step also passed. This is evidence for the existing wired draft workflow only; it did not execute RF-READ-01..10, X-07 checklist cases, G-16 acceptance tests, or any production trust-boundary verification. No matching `pull_request` event run was found for this SHA.
+
+**Gate:** Phase 2 NOT READY; Phase 3 NOT AUTHORIZED; PR #15 remains Open/Draft/Unmerged; D-014 synthetic-only. No merge, rebase, `main` update, production keys/grants, migration, deployment or real student data is authorized.
