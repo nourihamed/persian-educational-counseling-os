@@ -923,3 +923,20 @@ Documentation only. No SQL, migration, runtime code, API, UI, privilege or key w
 In addition to the files in §25.1, read in full at `fb192b3`: `workspace_inbox_projection.sql`, `workspace_transfer_freeze.sql` (again), `workspace_activation_transactions.sql`, `workspace_archive_transactions.sql`, `workspace_plan_items_draft.sql`, `CROSS_WORKSPACE_TRANSFER_SAGA_CONTRACT.md`, `TRANSFER_SAGA_OUTBOX_INBOX_RECOVERY_CONTRACT.md`, `UNRESOLVED_ITEM_REGISTER.md`, `unresolved_items.json`, `check_unresolved_register.py` and `.github/workflows/phase2-schema-tests.yml`.
 
 **Still not read:** `workspace_operations_draft.sql`, `workspace_roles_setup_draft.sql`, `workspace_assessment_exam_draft.sql`, `TRANSFER_WORKFLOW_CONTRACT.md`, the Control Plane drafts and `docs/phase2/tests/check_no_secret_material.py`. Every statement of the form "all commands read" is limited to the files listed here and in §25.1.
+
+---
+
+## 28. Revision 4 — LE-1/LE-2/LE-3 source and exact-head test reconciliation (2026-12-11)
+
+The Revision 3 lock-order table in §10.4.2–§10.4.4 is historical evidence from its stated base commit. It is superseded for the current PR #15 source by `G16_LOCK_ORDER_REVIEW_FOLLOWUP_2026-12-11.md`.
+
+Current source now:
+- LE-1 `archive_student_enrollment`: unlocked immutable enrollment-to-student identity read, then Student `FOR UPDATE`, then Enrollment `FOR UPDATE` in separate statements.
+- LE-2 `activate_student_enrollment_synthetic`: same Student-before-Enrollment sequence in separate statements.
+- LE-3 `activate_student_enrollment`: unlocked identity read; no pre-lock of Enrollment; current entitlement resolver still fails closed under OQ-CRD-3.
+
+Exact PR #15 head `67db835b7f3279196264bbb317bcc5c6e300de5b` passed Actions run #1126 (run ID `48729867486`), job `postgres-draft-tests` ID `149796295090`. The lock-order workflow step records PASS for WS-ACT-RACE-01 and LE-1, LE-2 and LE-3. The same run's role privilege and lifecycle containment tests also completed successfully.
+
+**Disposition:** LE-1 and LE-2 are closed for current draft SQL and synthetic lock-order test scope. LE-3 is closed for wrapper pre-lock remediation and the exact fail-closed resolver probe; this does not accept a successful entitlement activation path. G16-M02 is closed only for these three named exceptions. Broader R-ORD-1..4 conformance and other command families are not certified by this closure.
+
+This revision is documentation-only. It does not change the design's overall status, G-16 runtime restrictions, or Phase 2 gate. G-16 remains OPEN/BLOCKING; Phase 2 NOT READY; Phase 3 NOT AUTHORIZED; D-014 synthetic-only.
