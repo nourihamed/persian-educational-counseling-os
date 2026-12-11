@@ -10,8 +10,8 @@ This snapshot supersedes older current-state headers and conflicting historical 
 | PR #15 | Open / Draft / Unmerged; mergeable=false at last GitHub read |
 | PR branch | `implementation/phase2-supervisor-remediation-2026-12-04` |
 | PR base | `supervisor/phase2-independent-review-2026-12-03` |
-| Exact PR head | `0fb6071d97d972b434c9bd5c7d42ddd69796aadc` (documentation-only follow-up after the last completed CI run) |
-| Most recent completed Actions | Workflow run #1117, run ID `48728541825`, push event on exact earlier head `efd54ab7a3c42d93f4190d8bb9b1d135fbd43d20`; `postgres-draft-tests` completed SUCCESS and every returned job step succeeded. |\n| Current documentation-only head CI | Run ID `48729758456` on exact current head `0fb6071d97d972b434c9bd5c7d42ddd69796aadc` was IN_PROGRESS at the last poll; no failures reported. Do not claim current head green until completion. |
+| Exact PR head at this snapshot | `6de051b38b044c2960b4a74e5381629bda19919c` (documentation-only follow-up; this snapshot refresh is also documentation-only) |
+| Most recent completed Actions | Workflow run #1117, run ID `48728541825`, push event on exact earlier head `efd54ab7a3c42d93f4190d8bb9b1d135fbd43d20`; `postgres-draft-tests` completed SUCCESS and every returned job step succeeded. |\n| Current documentation-only head CI | Workflow run #1125, run ID `48729828544`, on exact head `6de051b38b044c2960b4a74e5381629bda19919c` was IN_PROGRESS at the last poll; no failures reported. Do not claim current head green until completion. |
 | Additional Actions | Run ID `48728500437` also completed SUCCESS on its own earlier commit `bc2210ebd97f9abd16fcf7c6c83b5fa383dc2016`; do not conflate its evidence with exact-head run #1117. |
 | CI scope | PostgreSQL 16 synthetic/draft workflow, including Control Plane, transfer, Workspace schema, G-15/G-17 current suites, PlanItem, lifecycle containment/lock order, and repository consistency/secret checks as wired. A green workflow does not establish production trust, production grants, real-data readiness, or completion of unimplemented suites. |
 | Main / integration | No merge, rebase, force-push, or update to `main` was performed or authorized. |
@@ -27,7 +27,7 @@ This snapshot supersedes older current-state headers and conflicting historical 
 5. **G-15:** synthetic schema/idempotency and tested concurrency scenarios have positive CI evidence; remaining human starter/execution/correction/timezone/DST/mastery semantics and production authority remain open/fail-closed.
 6. **G-26 migration:** migration framework/version and clean-install/upgrade/recovery/replay/role/RLS/tenant/lock/volume evidence remain later-phase prerequisites; no migration is authorized in Phase 2.
 7. **Other PO / specialist inputs:** retention/legal hold/disposition authority, guardian legal authority, ranking/public-result consistency and remaining domain decisions require their named owners; do not infer.
-8. **Documentation:** this snapshot is current only for the exact SHA above. The last completed green run #1117 applies to the immediately preceding code/documentation head `efd54ab...`; the current documentation-only head has a new run in progress. Any new commit requires rechecking exact-head CI and updating this snapshot again.
+8. **Documentation:** the last completed green run #1117 applies to the preceding exact head `efd54ab...`; run #1125 is the latest documentation-only head verification and was pending when this snapshot was written. Any new commit requires rechecking exact-head CI and updating this snapshot again.
 
 ### Operating restrictions
 
