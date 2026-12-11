@@ -1,18 +1,18 @@
 # CURRENT PROJECT STATE — PHASE 2 (latest verified snapshot 2026-12-11)
 
-## Latest verification — exact PR #15 head
+## Latest verification — PR #15 and exact-head CI
 
 - Repository: `nourihamed/persian-educational-counseling-os`.
 - PR #15: Open / Draft / Unmerged; head branch `implementation/phase2-supervisor-remediation-2026-12-04`; base `supervisor/phase2-independent-review-2026-12-03`.
-- Exact PR head verified from GitHub: `ce4e1625f8cbbc50cdd59f31b4d27ac25f8f5596`.
-- GitHub Actions run #1147, ID `48793998915`, event `push`, completed **SUCCESS** on that exact SHA. Job `postgres-draft-tests` completed successfully; all 34 returned steps (including PostgreSQL 16 draft/regression suites and repository/documentation checks) succeeded.
-- Run #1147 is exact-head CI evidence for the existing workflow only. It does **not** implement or execute G-16 RF-READ-01..10, does not prove a trusted ownership-generation read fence, and does not close RF-01/X-06, X-07, PS-1..PS-8, Lifecycle actor binding, or other open policy/security gates.
+- Current PR head after this state-documentation update: `3808233d78be51e091d96339a22f0be4adb8d4c7`.
+- Latest completed exact-head CI: GitHub Actions run #1147, ID `48793998915`, SUCCESS on parent commit `ce4e1625f8cbbc50cdd59f31b4d27ac25f8f5596`. Job `postgres-draft-tests` completed successfully; all 34 returned steps (including PostgreSQL 16 draft/regression suites and repository/documentation checks) succeeded.
+- The current head `3808233d...` changes only `PROJECT_STATE.md` to record the #1147 result and current blockers. No workflow run was returned for this documentation-only commit at the time of this update. Do not describe #1147 as having tested `3808233d...`.
+- Run #1147 covers the existing workflow only. It does **not** implement or execute G-16 RF-READ-01..10, prove a trusted ownership-generation read fence, or close RF-01/X-06, X-07, PS-1..PS-8, Lifecycle actor binding, or other open policy/security gates.
 - Current critical finding: RF-01 / X-06 remains **CRITICAL / OPEN / BLOCKING**. Workspace transfer freeze is a write barrier, not a read fence; source reads may remain possible after Control Plane cutover until delayed inbox application.
 - X-07 remains OPEN/HIGH; no Product Owner transfer-data option A-D is selected. Platform Security co-approval remains required.
-- No SQL, schema, RLS, role/grant, API, key, migration, production runtime, or data-boundary change was made in this verification. D-014 synthetic-only.
+- No SQL, schema, RLS, role/grant, API, key, migration, production runtime, or data-boundary change was made. D-014 synthetic-only.
 - Phase 2 remains **NOT READY**. Phase 3 remains **NOT AUTHORIZED**. Keep PR #15 Draft and unmerged.
 
----
 
 # CURRENT PROJECT STATE — PHASE 2 (verified snapshot 2026-12-11)
 
