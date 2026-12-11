@@ -138,3 +138,10 @@ This supersedes the earlier H02 description that the transition matrix itself is
 - G17-M01/M02: OPEN — Progress provenance/source coverage and finalized read-model/API contract remain incomplete.
 
 No G-17 event SQL, API write path, Worker write, Runtime grant, production key, migration or real student data is authorized. G-17 remains OPEN/BLOCKING; Phase 2 NOT READY; Phase 3 NOT AUTHORIZED; D-014 synthetic-only.
+
+
+## Product Owner decision addendum — 2026-12-11
+
+The Product Owner approved Option A in `G17_OVERDUE_READ_MODEL_POLICY_DECISION_2026-12-11.md`. The overdue read-model policy finding is therefore **CLOSED AT POLICY LEVEL**: strict `due_at < as_of`; eligible Assignment states `assigned/in_progress`; eligible Activity states `planned/in_progress`; null due dates and terminal/submitted/cancelled states excluded; instant-based comparison; explicit timezone/DST input handling; auditable due-date edits; immutable historical report `as_of` and due-date basis; no inferred deferral/pause/carry-forward/reschedule; live `as_of` supplied by server/database.
+
+This does not constitute implementation or test acceptance. No overdue read-model SQL/API, Assignment/Activity event ledger, command path, Worker write, production grant/key, migration, deployment, or real-data use is authorized by the decision. G-17 remains OPEN/BLOCKING until the trusted command boundary is approved, append-only event schema/commands and PostgreSQL 16 acceptance tests are implemented, actor provenance and typed Progress source coverage are complete, and independent review passes. Phase 2 NOT READY; Phase 3 NOT AUTHORIZED; D-014 synthetic-only.
