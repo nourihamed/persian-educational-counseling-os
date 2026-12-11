@@ -1,7 +1,7 @@
 # Unresolved-item register — Phase 2
 
 **Date:** 2026-11-18
-**Updated:** 2026-12-10 — G-17 event/overdue decisions recorded; WS-PLAN-01 exhaustive 98-tuple transition matrix, catalog equality, status race and authorization-revocation race suites pass exact-head PostgreSQL 16 CI run #912; independent Supervisor review passed for the synthetic DB guard. Production trust boundary remains open.
+**Updated:** 2026-12-11 — G-17 event/overdue decisions recorded; WS-PLAN-01 exhaustive 98-tuple transition matrix, catalog equality, status race and authorization-revocation race suites pass exact-head PostgreSQL 16 CI run #912; independent Supervisor review passed for the synthetic DB guard. Production trust boundary remains open.
 **Written by:** the implementation agent. This is **not** a Supervisor review and **not** a Product Owner decision.
 **Machine-readable twin:** `docs/phase2/unresolved_items.json` (same items, same fields; the JSON is authoritative for tooling, this file for reading).
 
@@ -715,3 +715,21 @@ Independent review is recorded in `G16_INDEPENDENT_REVIEW_2026-12-10.md`. G-16 r
 - **G16-M03 (MEDIUM):** project-wide status records need exact current-state reconciliation.
 
 G-16 is DESIGN ONLY / NOT APPROVED. No SQL, migration, runtime grant, production key, read/write path or real student data is authorized. D-014 synthetic-only. Phase 2 NOT READY; Phase 3 NOT AUTHORIZED.
+
+
+---
+
+## 2026-12-11 — Supervisor reconciliation of G-17 decisions
+
+The Product Owner approved two distinct G-17 Option A decisions on 2026-12-11:
+1. `G17_PRODUCT_OWNER_TRANSITION_MATRIX_DECISION_2026-12-11.md`: exact MVP Assignment/Activity transition and actor policy; all unlisted edges denied; no parent/guardian or Worker/system state-changing authority; actor identity from verified principal only.
+2. `G17_OVERDUE_READ_MODEL_POLICY_DECISION_2026-12-11.md`: strict `due_at < as_of`; eligible Assignment `assigned/in_progress`; eligible Activity `planned/in_progress`; null due dates and terminal/submitted/cancelled states excluded; instant comparison; explicit timezone/DST validation; auditable due-date edits; immutable historical `as_of` and due-date basis; no inferred deferral/pause/carry-forward/reschedule.
+
+These approvals close policy subquestions only. They do not close the G-17 implementation/security blockers:
+- Platform Security trusted command boundary and verified principal/request binding.
+- Append-only typed Assignment/Activity event tables and atomic commands.
+- Reason vocabulary, due-date edit authority/history, effective-time semantics and correction/reversal authority where not already decided.
+- PostgreSQL 16 positive/negative/concurrency/RLS/provenance/rollback tests and independent exact-head review.
+- Complete typed Progress source coverage and verified actor provenance for new facts.
+
+G-17 remains OPEN/BLOCKING. G-16 remains OPEN/BLOCKING: ownership-generation currency proof, post-switch Read Fencing, production principal/projection channel and 299 planned/zero executed acceptance tests remain unresolved. Lifecycle and WS-ISO-01 production trust boundaries remain fail-closed. Phase 2 NOT READY; Phase 3 NOT AUTHORIZED; D-014 synthetic-only.
