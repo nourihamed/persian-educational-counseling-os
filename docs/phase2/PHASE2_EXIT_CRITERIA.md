@@ -388,3 +388,23 @@ G-17 remains OPEN/BLOCKING. The approved policy matrix does not authorize implem
 **Other blockers:** G-16 ownership currency and post-switch Read Fencing; PS-1..PS-8 production principal/projection trust channel; Lifecycle trusted execution and actor/object authorization; WS-ISO-01 production controls; G-15 remaining policy; retention/legal authority; migration and PR integration evidence.
 
 **Current gate:** Phase 2 NOT READY; Phase 3 NOT AUTHORIZED; D-014 synthetic-only.
+
+
+---
+
+## 2026-12-11 — G-16 lock-order remediation closure (bounded)
+
+The previous exit-criteria text that marked LE-1/LE-2 unproven and LE-3 pending is superseded for the current PR #15 source by `G16_LOCK_ORDER_REVIEW_FOLLOWUP_2026-12-11.md`.
+
+| Finding | Current disposition | Evidence boundary |
+|---|---|---|
+| LE-1 archive lock order | **CLOSED — draft SQL + synthetic test** | Separate Student-then-Enrollment locks; exact-head run #1126 logged PASS. |
+| LE-2 synthetic activation lock order | **CLOSED — draft SQL + synthetic test** | Separate Student-then-Enrollment locks; exact-head run #1126 logged PASS. |
+| LE-3 activation wrapper pre-lock | **CLOSED — wrapper remediation + fail-closed test** | Unlocked identity read; resolver still raises under OQ-CRD-3. No successful activation accepted. |
+| G16-M02 | **CLOSED for LE-1..LE-3 only** | Does not certify all R-ORD-1..4 obligations or other Workspace commands. |
+
+Exact evidence: Actions run #1126, run ID `48729867486`, exact SHA `67db835b7f3279196264bbb317bcc5c6e300de5b`; job `postgres-draft-tests` ID `149796295090`; dedicated lifecycle lock-order step SUCCESS. Logs report PASS for WS-ACT-RACE-01 and LE-1/LE-2/LE-3.
+
+**Unchanged blockers:** G16-H01 X-06 currency proof and post-switch Read Fencing / X-07 transfer; G16-H02 X-03 and PS-1..PS-8; G16-H03 no implementation and 299 planned/zero executable G-16 acceptance tests; G16-M01 remaining detailed semantics; lifecycle trusted principal/object authorization.
+
+**Gate remains:** G-16 OPEN/BLOCKING; Phase 2 NOT READY; Phase 3 NOT AUTHORIZED; D-014 synthetic-only.
