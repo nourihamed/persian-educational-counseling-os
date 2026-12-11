@@ -145,3 +145,23 @@ No G-17 event SQL, API write path, Worker write, Runtime grant, production key, 
 The Product Owner approved Option A in `G17_OVERDUE_READ_MODEL_POLICY_DECISION_2026-12-11.md`. The overdue read-model policy finding is therefore **CLOSED AT POLICY LEVEL**: strict `due_at < as_of`; eligible Assignment states `assigned/in_progress`; eligible Activity states `planned/in_progress`; null due dates and terminal/submitted/cancelled states excluded; instant-based comparison; explicit timezone/DST input handling; auditable due-date edits; immutable historical report `as_of` and due-date basis; no inferred deferral/pause/carry-forward/reschedule; live `as_of` supplied by server/database.
 
 This does not constitute implementation or test acceptance. No overdue read-model SQL/API, Assignment/Activity event ledger, command path, Worker write, production grant/key, migration, deployment, or real-data use is authorized by the decision. G-17 remains OPEN/BLOCKING until the trusted command boundary is approved, append-only event schema/commands and PostgreSQL 16 acceptance tests are implemented, actor provenance and typed Progress source coverage are complete, and independent review passes. Phase 2 NOT READY; Phase 3 NOT AUTHORIZED; D-014 synthetic-only.
+
+## 2026-12-11 — Consolidated G-17 finding disposition after Product Owner approvals
+
+This addendum supersedes conflicting earlier open-policy wording in this review. It does not change the overall phase gate.
+
+| Finding | Current disposition | Remaining evidence / gate |
+|---|---|---|
+| G17-H01 — persisted overdue conflicts with derived-only policy | **CLOSED — canonical draft schema only** | Exact-head PostgreSQL 16 run #1082 passed G17-OVERDUE-01..03. No production migration or retained historical-data conversion reviewed. |
+| G17-H02 — transition/actor policy incomplete | **PARTIALLY RESOLVED — policy only** | PO-approved matrix recorded in `G17_PRODUCT_OWNER_TRANSITION_MATRIX_DECISION_2026-12-11.md`. Trusted command boundary, implementation, verified principal binding, responsible-counselor/student-scope checks and executable tests remain open. |
+| G17-H03 — overdue semantics incomplete | **CLOSED — policy only** | PO Option A recorded in `G17_OVERDUE_READ_MODEL_POLICY_DECISION_2026-12-11.md`. No read-model/API implementation or test acceptance exists. |
+| G17-H04 — no append-only event ledger | **OPEN / HIGH** | No Assignment/Activity event tables or authorized commands, no event acceptance suite. |
+| G17-M01 — Progress source/provenance incomplete | **OPEN** | Five-family read-only projection is tested, but Assignment/Activity events are absent and historical actor provenance is not to be fabricated. |
+| G17-M02 — read-model reproducibility | **POLICY CLOSED; IMPLEMENTATION OPEN** | Policy requires trusted live `as_of` and immutable historical `as_of`/due-date basis. API/read-model contract and tests remain absent. |
+
+### Implementation boundary
+The approved MVP transition matrix gives no state-changing authority to Worker/system or parent/guardian. Do not implement a Worker-generated overdue event. Overdue is read-only and derived. The event design must preserve effective and recorded timestamps separately, but effective-time command semantics, reason-code vocabulary, due-date edit authority/history, and any generic correction/reversal authority remain unresolved and must not be invented.
+
+**Required next order:** (1) Platform Security approves trusted authenticated command boundary and request binding; (2) resolve remaining reason/correction policy with the Product Owner where necessary; (3) implement typed append-only event tables and atomic commands under least privilege; (4) wire full PostgreSQL 16 negative/positive/concurrency/RLS/provenance tests; (5) independent exact-head review.
+
+No event SQL, API/Worker write, Runtime grant, production key, migration, deployment or real student data is authorized. G-17 OPEN/BLOCKING; Phase 2 NOT READY; Phase 3 NOT AUTHORIZED; D-014 synthetic-only.
