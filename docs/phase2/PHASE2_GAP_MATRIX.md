@@ -262,3 +262,21 @@ This does not close G-17. Trusted command execution remains a separate Platform 
 ## 2026-12-11 — G-17 overdue policy decision
 
 Product Owner Option A is approved and recorded in `G17_OVERDUE_READ_MODEL_POLICY_DECISION_2026-12-11.md`. The overdue calculation/timezone/report reproducibility policy is CLOSED at decision level only. Implementation and acceptance evidence remain absent. G-17 remains OPEN/BLOCKING for Platform Security trusted command boundary, append-only Assignment/Activity event schema and commands, PostgreSQL 16 acceptance tests, actor provenance and typed Progress completeness. No production writes, keys, grants, migrations, deployment or real data. Phase 2 NOT READY; Phase 3 NOT AUTHORIZED; D-014 synthetic-only.
+
+
+---
+
+## 2026-12-11 — Consolidated G-17 policy status and current blockers
+
+This addendum supersedes conflicting older G-17 policy-status text in the historical matrix above.
+
+- **G17-H01:** CLOSED for canonical draft schema and synthetic PostgreSQL regression scope only. The persisted Assignment/Activity state checks exclude `overdue`; the Activity due index excludes it; G17-OVERDUE-01..03 passed run #1082 on exact SHA `f5e6e4937c97b2a51f8cabc6ceb83d101d0b1778`. No production migration or historical-data conversion was reviewed.
+- **G17-H02:** Product Owner Option A transition/actor matrix approved in `G17_PRODUCT_OWNER_TRANSITION_MATRIX_DECISION_2026-12-11.md`. This is policy closure only. Trusted command execution, verified principal binding, responsible-counselor/student-scope enforcement, event commands and tests remain open.
+- **G17-H03:** Product Owner Option A overdue read-model policy approved in `G17_OVERDUE_READ_MODEL_POLICY_DECISION_2026-12-11.md`. Policy closure only; read-model/API implementation and tests remain open.
+- **G17-H04:** OPEN/HIGH — no append-only Assignment/Activity event ledger, authorized atomic commands or dedicated event acceptance suite.
+- **G17-M01:** OPEN — typed Progress source coverage and actor provenance incomplete; unknown historical actor/time must remain unknown.
+- **G17-M02:** Policy closed; read-model/API implementation and reproducibility tests open.
+
+Other blocking items are unchanged: G-16 ownership-generation proof and post-switch Read Fencing; PS-1..PS-8 production principal/projection trust channel; Lifecycle trusted command boundary and actor/object authorization; WS-ISO-01 production verifier/key and role scope; G-15 remaining human actor/time/correction semantics; retention/legal authority; G-26 migration evidence and PR integration.
+
+**Gate:** Phase 2 NOT READY; Phase 3 NOT AUTHORIZED; D-014 synthetic-only. Policy approvals do not authorize SQL, API/Worker writes, grants, production keys, migrations, deployment or real data.
