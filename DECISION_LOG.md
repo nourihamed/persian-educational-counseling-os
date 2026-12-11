@@ -779,3 +779,17 @@ This is a phase-boundary decision only. It does not authorize risk writes, Phase
 **Implementation boundary:** This approval does not authorize event SQL/schema changes, API write paths, Worker writes, runtime grants, production trust keys, migrations, deployment, or real student data. Platform Security must separately approve the trusted command boundary before any Assignment/Activity command implementation. After that, independent design review, executable PostgreSQL 16 acceptance tests, exact-head CI and independent Supervisor review remain mandatory.
 
 **Gate:** G-17 remains OPEN/BLOCKING. Phase 2 NOT READY; Phase 3 NOT AUTHORIZED; D-014 synthetic-only.
+
+
+---
+
+## PO-RF-01-2026-12-11 — Authoritative online ownership check for post-cutover reads
+
+**Decision owner:** Product Owner  
+**Decision:** **Option A selected** — every protected student-data read must use an online authoritative Control Plane ownership check.  
+**Status:** Product direction selected; Platform Security protocol approval, implementation and acceptance evidence remain outstanding.  
+**Record:** `docs/phase2/PO_DECISION_RF01_AUTHORITATIVE_ONLINE_READ_FENCE_2026-12-11.md`.
+
+The authoritative check must establish current owner and generation at read authorization time. Workspace-local projections, delayed inbox state, caller-supplied generations, unsigned receipts, stale replicas, TTL caches and cached success are not sufficient. The design must bind the ownership decision to the protected read to prevent TOCTOU races and must deny reads when the authority is unavailable or proof is ambiguous. All direct and indirect read surfaces must be mediated.
+
+This decision does not choose protocol/wire format, signatures, key lifecycle, mTLS, verifier topology, grants, production keys or deployment. Platform Security owns the concrete trust and consistency design. RF-01 remains CRITICAL/OPEN/BLOCKING until executable delayed-inbox, cutover-race, outage, stale-proof and full-read-surface tests pass and independent review accepts them. X-07 is unaffected. D-014 synthetic-only; Phase 2 NOT READY; Phase 3 NOT AUTHORIZED.
