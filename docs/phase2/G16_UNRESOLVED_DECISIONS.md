@@ -615,3 +615,10 @@ Destination users may see a neutral historical actor category such as "previous/
 This is a Product Owner policy decision, not implementation authorization. Platform Security co-approval remains required for redaction/pseudonymization, restricted provenance, Q-020 retention/legal hold, idempotency/replay, staging/import trust, manifest allowlist and identity-leakage acceptance tests. The decision is limited to G-16 and does not automatically authorize transfer of other educational history.
 
 X-07 policy direction is selected; technical/security co-approval and executable acceptance remain OPEN. OWN-24 remains blocked. X-06/RF-01 remains CRITICAL/BLOCKING. G-16 remains OPEN/BLOCKING; Phase 2 NOT READY; Phase 3 NOT AUTHORIZED; D-014 synthetic-only. See G16_TRANSFER_DATA_PRODUCT_OWNER_DECISION_2026-12-11.md.
+
+
+### X-07 — Platform Security handoff checklist
+
+The Product Owner policy direction is selected: transfer the complete G-16 historical record to the destination counselor while concealing the former counselor's identity from that counselor. The detailed Platform Security design/acceptance checklist is G16_X07_PLATFORM_SECURITY_DESIGN_ACCEPTANCE_CHECKLIST_2026-12-11.md.
+
+X-07 is now **PO POLICY SELECTED / PLATFORM SECURITY CO-APPROVAL OPEN / IMPLEMENTATION NOT AUTHORIZED**. The checklist's X07 test IDs are requirements, not executed tests. Ownership transfer and history transfer remain separate; RF-01 source read fencing remains an independent CRITICAL/BLOCKING prerequisite. No importer, production grant/key, migration, deployment or real data is authorized.
