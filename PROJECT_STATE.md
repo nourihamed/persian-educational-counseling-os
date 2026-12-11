@@ -1622,3 +1622,10 @@ No fresh PostgreSQL execution was performed for this static review. Existing con
 A follow-up QA pass parsed `docs/phase2/unresolved_items.json` as JSON and verified 38 unique item IDs (no duplicates). It found a stale generated-by reference to the prior PR #15 HEAD and an accidental literal `undefined` prefix in the top-level `supervisor_decision` value. Both were corrected in commit `023f7ed5ccc4f8e5a94d7e28eecf1c229fb0cdcf`. The top-level G-17 disposition now distinguishes approved Product Owner policy from still-open event-ledger/command and overdue read-model implementation/tests. JSON parsing was re-run before commit; exact-head Actions validation is pending for the resulting branch head.
 
 This is documentation metadata QA only. It does not close any G-17, G-16, RF-01 or lifecycle security finding. Phase 2 NOT READY; Phase 3 NOT AUTHORIZED; PR #15 remains Open/Draft/Unmerged; D-014 synthetic-only.
+
+
+## 2026-12-12 — G-15 machine-readable register reconciliation
+
+A cross-check of `docs/phase2/UNRESOLVED_ITEM_REGISTER.md` against `docs/phase2/unresolved_items.json` found that JSON item `WS-REV-01` still carried the superseded 2026-12-10 pre-remediation wording for G15-M01 and G15-M02, even though the Markdown register and `G15_INDEPENDENT_REVIEW_2026-12-10.md` record both as closed for tested scenarios. The JSON item was reconciled in commit `d8b90281932078320ca1ac79b02b2ea6118a26f8`: M01 now reflects Activity-scoped idempotency Option A and exact run #1061 evidence; M02 reflects the deterministic two-session race harness and exact runs #1042/#1061. WS-REV-01 remains OPEN/BLOCKING for unresolved G-15 product semantics and production authority. No production Review writes are authorized.
+
+This was a documentation consistency correction, not new implementation or fresh database execution. Exact-head CI for the updated register remains to be verified. Phase 2 NOT READY; Phase 3 NOT AUTHORIZED; PR #15 Open/Draft/Unmerged; D-014 synthetic-only.
