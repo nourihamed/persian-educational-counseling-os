@@ -358,3 +358,12 @@ This supersedes earlier statements in this plan that the transition matrix itsel
 4. **Other Phase 2 blockers remain:** G-16 ownership-generation/read fencing; WS-ISO-01 production verification and principal scope; Lifecycle actor binding and reactivation authority; G-15 remaining execution/correction/time semantics; unresolved retention/legal authority and documentation/PR integration. No Phase 2 gate approval.
 
 The Product Owner's 2026-12-11 Option A transition matrix approval is policy-only and supersedes earlier plan text that described that matrix as awaiting approval. Current PR #15 head after these documentation updates must be checked before citing CI; no Actions run has yet been returned for the exact latest head. Keep PR Draft/unmerged, D-014 synthetic-only, Phase 2 NOT READY and Phase 3 NOT AUTHORIZED.
+
+
+## 28. Product Owner approval — G-17 overdue read-model (2026-12-11)
+
+The Product Owner selected **Option A** in `G17_OVERDUE_READ_MODEL_POLICY_DECISION_2026-12-11.md`. The overdue read-model policy is now decided for MVP: strict `due_at < as_of`; eligible Assignment states `assigned/in_progress`; eligible Activity states `planned/in_progress`; null due date and terminal/submitted/cancelled states excluded; compare absolute instants; Workspace timezone only for display and local-input interpretation; reject or explicitly resolve DST gaps/overlaps; due-date edits must be auditable; historical reports retain immutable `as_of` and due-date basis; no inferred deferral/pause/carry-forward/reschedule; live queries use one trusted server/database instant; unresolved due-time input is not-calculable.
+
+**Remaining G-17 execution gates:** obtain Platform Security approval for the trusted command boundary; then design/implement append-only Assignment/Activity event schema and authorized commands against the already approved transition/actor matrix; add atomicity, idempotency, replay, stale-state, actor-scope, tenant-isolation and append-only PostgreSQL 16 tests; complete actor provenance and typed Progress source coverage; obtain independent Supervisor review. No implementation may bypass the approved trust gate.
+
+The decision is policy-only. It does not authorize event SQL, API/Worker writes, grants, production keys, migrations, deployment or real data. G-17 remains OPEN/BLOCKING; Phase 2 NOT READY; Phase 3 NOT AUTHORIZED; D-014 synthetic-only.
