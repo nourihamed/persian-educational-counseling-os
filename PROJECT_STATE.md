@@ -1561,3 +1561,14 @@ Recorded in:
 - DECISION_LOG.md
 
 **Disposition:** Product policy direction selected; Platform Security co-approval and technical acceptance remain OPEN. This does not authorize implementation, transfer importer, runtime writes, production grants/keys, migration, deployment or real data. The decision covers G-16 only, not all educational history. OWN-24 remains blocked; X-06/RF-01 remains CRITICAL/BLOCKING; G-16 remains OPEN/BLOCKING; Phase 2 NOT READY; Phase 3 NOT AUTHORIZED; D-014 synthetic-only.
+
+
+## 2026-12-11 — X-07 Platform Security acceptance package added
+
+Added docs/phase2/G16_X07_PLATFORM_SECURITY_DESIGN_ACCEPTANCE_CHECKLIST_2026-12-11.md to translate the Product Owner's counselor-to-counselor G-16 history-transfer policy into a versioned Platform Security handoff. It defines destination field allowlisting and former-counselor identity concealment, separately protected Platform provenance, ownership/read-fencing invariants, staging/import integrity, disclosure-surface inventory and proposed executable acceptance cases.
+
+The checklist is requirements-only. Its X07 test IDs are not implemented or executed. The existing transfer Saga remains DRAFT / NOT APPROVED; the Workspace inbox production-intended path remains fail-closed pending approved transport identity; source freeze is a write barrier, not a read fence. RF-01 authoritative read fencing remains a separate CRITICAL/BLOCKING prerequisite.
+
+**Exact-head CI evidence before this checklist commit:** run #1162 (ID 48859629276) succeeded on commit 3b50aec60c701b3edf00cd59c97133d9ec9bc924. It covered the existing wired Phase 2 draft workflow only and did not execute X-07 checklist cases. New documentation commits require their own exact-head workflow check; even a green draft workflow does not close X-07.
+
+**Disposition:** X-07 Product Owner policy selected; Platform Security co-approval and implementation acceptance OPEN. OWN-24 blocked. G-16 OPEN/BLOCKING; RF-01 CRITICAL/BLOCKING; Phase 2 NOT READY; Phase 3 NOT AUTHORIZED; PR #15 Open/Draft/Unmerged; D-014 synthetic-only.
