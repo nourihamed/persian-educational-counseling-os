@@ -805,3 +805,12 @@ This evidence applies only to the synthetic SQL/schema cases in the workflow. Pr
 - Refreshed the authoritative `PROJECT_STATE.md` snapshot and remaining execution plan; historical status records are retained and explicitly superseded.
 - Exact PR #15 head `efd54ab7a3c42d93f4190d8bb9b1d135fbd43d20` passed Actions run #1117 (run ID `48728541825`), PostgreSQL draft-test job SUCCESS. This evidence does not close G-16, G-17 event implementation, Lifecycle/WS-ISO-01 production trust, or Phase 2 exit criteria.
 - No production grants, keys, migrations, deployment, runtime write paths or real student/customer data were added or authorized. PR #15 remains Draft/unmerged; Phase 2 NOT READY; Phase 3 NOT AUTHORIZED; D-014 synthetic-only.
+
+
+## 2026-12-11 — G-16 lifecycle lock-order evidence correction
+
+- Added `G16_LOCK_ORDER_REVIEW_FOLLOWUP_2026-12-11.md` after inspecting current PR #15 SQL and exact-head Actions logs.
+- LE-1 archive and LE-2 synthetic activation now lock Student before Enrollment in separate statements; LE-3 wrapper no longer pre-locks Enrollment.
+- Exact PR #15 head `67db835b7f3279196264bbb317bcc5c6e300de5b` passed Actions run #1126 (run ID `48729867486`); the dedicated lock-order step logged PASS for WS-ACT-RACE-01 and LE-1/LE-2/LE-3.
+- G16-M02 is closed for these three named exceptions and the synthetic test scope only. G-16 remains blocked by ownership currency/Read Fencing, production principal/projection trust, transfer semantics, remaining domain decisions and zero executable G-16 acceptance tests.
+- No production/runtime authority, migration, key, API write path, deployment or real data was authorized. Phase 2 NOT READY; Phase 3 NOT AUTHORIZED; D-014 synthetic-only.
