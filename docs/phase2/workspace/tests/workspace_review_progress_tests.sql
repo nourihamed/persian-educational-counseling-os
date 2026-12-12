@@ -149,6 +149,35 @@ SELECT g15_expect_error('G17-04 runtime cannot write Risk Assessments before the
   $q$INSERT INTO risk_assessments(risk_assessment_id,student_id,risk_level,engine_version,input_snapshot,explanation)
      VALUES(gen_random_uuid(),'e4000000-0000-0000-0000-000000000001','high','unapproved','{}','not allowed')$q$,
   '42501');
+
+-- G-17 approved lifecycle matrix: application identities may read scoped source records but may not
+-- bypass the command boundary with direct INSERT/UPDATE against Activity or Assignment tables.
+SELECT g15_assert('G17-06 Runtime retains read access but has no direct Activity/Assignment DML',
+  has_table_privilege(:'runtime_role','public.activities','SELECT')
+  AND has_table_privilege(:'runtime_role','public.assignments','SELECT')
+  AND NOT has_table_privilege(:'runtime_role','public.activities','INSERT')
+  AND NOT has_table_privilege(:'runtime_role','public.activities','UPDATE')
+  AND NOT has_table_privilege(:'runtime_role','public.assignments','INSERT')
+  AND NOT has_table_privilege(:'runtime_role','public.assignments','UPDATE'));
+SELECT g15_assert('G17-07 Runtime login inherits no direct Activity/Assignment DML',
+  NOT has_table_privilege(format('ws_%s_runtime_login', :'workspace_key'),'public.activities','INSERT')
+  AND NOT has_table_privilege(format('ws_%s_runtime_login', :'workspace_key'),'public.activities','UPDATE')
+  AND NOT has_table_privilege(format('ws_%s_runtime_login', :'workspace_key'),'public.assignments','INSERT')
+  AND NOT has_table_privilege(format('ws_%s_runtime_login', :'workspace_key'),'public.assignments','UPDATE'));
+SELECT g15_expect_error('G17-08 Runtime cannot directly insert an Activity',
+  $q$INSERT INTO activities(activity_id,student_id,activity_kind,title,state)
+     VALUES(gen_random_uuid(),'e4000000-0000-0000-0000-000000000001','custom','runtime direct write','planned')$q$,
+  '42501');
+SELECT g15_expect_error('G17-09 Runtime cannot directly update Activity lifecycle state',
+  $q$UPDATE activities SET state='completed' WHERE activity_id='a4400000-0000-0000-0000-000000000001'$q$,
+  '42501');
+SELECT g15_expect_error('G17-10 Runtime cannot directly insert an Assignment',
+  $q$INSERT INTO assignments(assignment_id,student_id,title,state)
+     VALUES(gen_random_uuid(),'e4000000-0000-0000-0000-000000000001','runtime direct write','assigned')$q$,
+  '42501');
+SELECT g15_expect_error('G17-11 Runtime cannot directly update Assignment lifecycle state',
+  $q$UPDATE assignments SET state='cancelled' WHERE assignment_id=gen_random_uuid()$q$,
+  '42501');
 COMMIT;
 RESET SESSION AUTHORIZATION;
 
