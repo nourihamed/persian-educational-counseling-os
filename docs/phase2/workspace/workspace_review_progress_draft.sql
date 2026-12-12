@@ -228,7 +228,10 @@ BEGIN
   EXCEPTION WHEN unique_violation THEN
     SELECT * INTO v_existing FROM public.review_series
    WHERE original_activity_id=p_original_activity_id AND idempotency_key=p_idempotency_key;
-    IF FOUND AND v_existing.payload_fingerprint=v_fp THEN
+    IF FOUND AND v_existing.student_id IS NOT DISTINCT FROM v_student
+       AND v_existing.cadence_offsets IS NOT DISTINCT FROM v_offsets THEN
+      -- A concurrent first request may have captured a different Workspace timezone snapshot.
+      -- Stable request identity still matches; return the winner's immutable Series and snapshot.
       RETURN v_existing.review_series_id;
     END IF;
     RAISE;
