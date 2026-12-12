@@ -1755,3 +1755,8 @@ CI #1202 (run ID `48987177965`) succeeded on parent commit `17e2a1c7a4c956536528
 ### 2026-12-12 — G15-M03 status reconciliation
 
 A stale G15_TIMEZONE_IDEMPOTENCY_INDEPENDENT_FOLLOWUP_2026-12-12.md still described G15-M03 as OPEN. Current source and test blobs at review head 4482a2e are identical to the files at exact tested commit b0453dda; Actions run #1187 (48981395920) succeeded and logs explicitly PASS G15-17 and G15-18. G15-M03 is therefore CLOSED for the timezone-stable same-key replay scenarios. Reconciliation: docs/phase2/G15_M03_STATUS_RECONCILIATION_2026-12-12.md (commit efdbb2c). G-15 remains OPEN/BLOCKING for other human authority/policy items; no production write authority is approved. Historical report retained as historical evidence.
+
+
+### 2026-12-12 — G-16 status reconciliation
+
+G16_INDEPENDENT_REVIEW_2026-12-10.md contains a stale LE-1/LE-2/LE-3 OPEN/remediation statement. The later G16_LOCK_ORDER_REVIEW_FOLLOWUP_2026-12-11.md supersedes it for the specific current draft lock-order behavior and tests: LE-1..LE-3 CLOSED within that narrow scope; LE-3 resolver remains fail-closed; no production/runtime authorization follows. Current repository tree confirms G-16 remains design-only: no G-16 SQL implementation or executable G-16 acceptance test file; only the 299-ID plan exists. RF-01/X-06, X-03/PS-1..PS-8, G16-H03 and X-07 Platform Security acceptance remain open. See docs/phase2/G16_STATUS_RECONCILIATION_2026-12-12.md (commit 64f01ac). G-16 NOT APPROVED; Phase 2 NOT READY; Phase 3 NOT AUTHORIZED.
