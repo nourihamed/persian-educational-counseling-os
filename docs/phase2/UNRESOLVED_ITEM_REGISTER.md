@@ -924,3 +924,11 @@ No SQL, schema, API, grants, migrations, production keys, deployment or runtime 
 ## 2026-12-12 — Platform Security approval handoff
 
 Prepared `PLATFORM_SECURITY_APPROVAL_PACKAGE_2026-12-12.md` at commit `db1fd71b35656ef71be3df0819ad4c2336975615`. It consolidates Platform Security decisions/evidence for RF-01 authoritative ownership/read serialization, WS-ISO-01 trusted principal and lifecycle actor binding, and G-16 history-transfer confidentiality. It is not approval and does not authorize implementation. No crypto/topology/key/API choice is made. RF-01 and LIFECYCLE-ACTOR-01 remain CRITICAL/OPEN/BLOCKING; G-16 transfer security co-approval remains OPEN/BLOCKING. Synthetic-only containment remains mandatory.
+
+
+## 2026-12-12 — G-15/G-17 Product Owner decision briefs
+
+- **G-15:** `G15_REMAINING_PRODUCT_DECISIONS_BRIEF_2026-12-12.md` (commit `4b7dc3850d83255b4bf2ae0f9963f5a3dad439a3`) consolidates the still-open Review Series authority/reason, execution status, corrections/cancellation/rescheduling, local-time/DST, cadence default/versioning and mastery scale decisions. Existing approved G15 decisions and G15-M01/M02/M03 tested closures are preserved; no policy is silently selected.
+- **G-17:** `G17_PROGRESS_PROVENANCE_PRODUCT_DECISIONS_BRIEF_2026-12-12.md` (commit `00cb4b99086146203e973fbf3292b1f7578510ca`) separates five source-family actor semantics, event-specific provenance, mastery scale and manual Risk Assessment policy. Unknown actors remain NULL; no inferred attribution or backfill is authorized.
+
+Both documents are decision briefs, not approvals or implementation authorization. G-15 remains OPEN/BLOCKING; G17-M01 remains MEDIUM/OPEN; G17-H04/H05 and LIFECYCLE-ACTOR-01 remain separate blockers. D-014 synthetic-only; Phase 2 NOT READY; Phase 3 NOT AUTHORIZED.
