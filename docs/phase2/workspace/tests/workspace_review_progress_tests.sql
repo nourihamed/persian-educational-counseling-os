@@ -97,6 +97,9 @@ SELECT g15_expect_error('G15-24 same Activity/key with changed reason code is re
   $q$SELECT start_review_series('d9100000-0000-0000-0000-000000000099',
     'a4400000-0000-0000-0000-000000000001',ARRAY[1,3,7],'g15-series-key-1','after_test')$q$,
   '23505','different payload');
+SELECT g15_expect_error('G15-23 Review Series start rejects an empty reason code',
+  $q$SELECT start_review_series(gen_random_uuid(),'a4400000-0000-0000-0000-000000000001',ARRAY[1,3,7],'g15-empty-reason','')$q$,
+  '23514');
 
 SELECT generate_review_for_offset(:'series_one'::uuid,1,'g15-review-key-1') AS review_one \gset
 SELECT generate_review_for_offset(:'series_one'::uuid,3,'g15-review-key-3') AS review_three \gset
@@ -186,9 +189,6 @@ SELECT g15_assert('G17-01d Progress view returns the assigned student source fac
 SELECT g15_expect_error('G17-02 application runtime cannot create a Review Series',
   $q$SELECT start_review_series(gen_random_uuid(),'a4400000-0000-0000-0000-000000000001',ARRAY[1,3,7],'runtime-series','scheduled_review')$q$,
   '42501');
-SELECT g15_expect_error('G15-23 Review Series start rejects an empty reason code',
-  $q$SELECT start_review_series(gen_random_uuid(),'a4400000-0000-0000-0000-000000000001',ARRAY[1,3,7],'g15-empty-reason','')$q$,
-  '23514');
 SELECT g15_expect_error('G17-03 runtime cannot write legacy opaque Progress snapshots',
   $q$INSERT INTO progress_snapshots(progress_snapshot_id,student_id,snapshot_date,metrics)
      VALUES(gen_random_uuid(),'e4000000-0000-0000-0000-000000000001',current_date,'{"opaque":true}'::jsonb)$q$,
