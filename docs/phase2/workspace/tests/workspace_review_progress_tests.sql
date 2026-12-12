@@ -99,6 +99,10 @@ SELECT generate_review_for_offset(:'series_one'::uuid,3,'g15-review-key-3') AS r
 SELECT generate_review_for_offset(:'series_one'::uuid,7,'g15-review-key-7') AS review_seven \gset
 SELECT g15_assert('G15-05 same-key Review generation retry returns original Review',
   generate_review_for_offset(:'series_one'::uuid,1,'g15-review-key-1')=:'review_one'::uuid);
+SELECT g15_assert('G15-22 future Series Review remains scheduled in the read-only effective-status view',
+  (SELECT persisted_state='scheduled' AND effective_state='scheduled'
+     FROM review_effective_status WHERE review_id=:'review_one'::uuid)
+  AND (SELECT state='scheduled' FROM reviews WHERE review_id=:'review_one'::uuid));
 SELECT g15_assert('G15-06 a second idempotency key for the same cadence point returns the same Review',
   generate_review_for_offset(:'series_one'::uuid,1,'g15-review-key-1-alias')=:'review_one'::uuid);
 SELECT g15_expect_error('G15-07 a Review generation key reused for another offset is refused',
