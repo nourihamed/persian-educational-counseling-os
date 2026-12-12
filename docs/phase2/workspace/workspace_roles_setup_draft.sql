@@ -137,6 +137,11 @@ SELECT format('REVOKE ALL PRIVILEGES ON ALL SEQUENCES IN SCHEMA public FROM %I,%
 
 -- Backend runtime may operate only inside this Workspace. Object-level counselor/manager/guardian
 -- authorization remains mandatory in the API; these grants are not a substitute for RBAC.
+SELECT format(
+  'GRANT SELECT,INSERT,UPDATE ON TABLE %s TO %I',
+  'program_templates,program_versions,student_plans,student_plan_versions,subjects,chapters,topics,student_topic_mastery,activities,study_sessions,test_definitions,test_definition_versions,test_definition_version_questions,test_attempts,test_responses,exams,exam_results,classes,class_sessions,class_participants,class_session_participants,assignments,reviews,daily_routines,progress_snapshots,risk_assessments,counselor_notes,private_file_objects,notification_preferences,in_app_notifications',
+  'ws_'||current_setting('app.workspace_key')||'_runtime') \gexec
+
 -- RUNTIME-WRITE-01: PlanVersion publication is column-scoped even when the optional PlanItem
 -- extension is not installed. This table exists in the base schema, so this boundary must not be hidden
 -- behind the later PlanItem DO block's early return.
@@ -150,10 +155,6 @@ BEGIN
   EXECUTE format('GRANT UPDATE(status,published_at) ON TABLE student_plan_versions TO %I',rt);
 END $plan_version_acl$;
 
-SELECT format(
-  'GRANT SELECT,INSERT,UPDATE ON TABLE %s TO %I',
-  'program_templates,program_versions,student_plans,student_plan_versions,subjects,chapters,topics,student_topic_mastery,activities,study_sessions,test_definitions,test_definition_versions,test_definition_version_questions,test_attempts,test_responses,exams,exam_results,classes,class_sessions,class_participants,class_session_participants,assignments,reviews,daily_routines,progress_snapshots,risk_assessments,counselor_notes,private_file_objects,notification_preferences,in_app_notifications',
-  'ws_'||current_setting('app.workspace_key')||'_runtime') \gexec
 -- Fail-closed write boundary for domains whose actor/authority or command contract is not approved.
 -- G-17 Activity/Assignment lifecycle and five Progress source families remain read-only to application
 -- identities until verified-principal commands and typed event/provenance contracts exist. G-16
