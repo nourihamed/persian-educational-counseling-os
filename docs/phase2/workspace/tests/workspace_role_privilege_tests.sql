@@ -39,6 +39,8 @@ DECLARE
   plan_column text;
   mastery_column text;
   notification_column text;
+  preference_column text;
+  file_column text;
 BEGIN
   IF k !~ '^[0-9a-f]{32}$' OR other_k !~ '^[0-9a-f]{32}$' OR other_k=k THEN
     RAISE EXCEPTION 'FAIL WS-ROLE-00 invalid or non-distinct workspace role keys';
@@ -341,6 +343,80 @@ BEGIN
        OR has_column_privilege(worker_login,'public.in_app_notifications',notification_column,'INSERT')
        OR has_column_privilege(worker_login,'public.in_app_notifications',notification_column,'UPDATE') THEN
       RAISE EXCEPTION 'FAIL NOTIFICATION-WRITE-01 application identity retains column DML on in_app_notifications.%',notification_column;
+    END IF;
+  END LOOP;
+
+  -- NOTIFICATION-PREFERENCES-WRITE-01: no verified platform-user self-service command exists.
+  IF NOT has_table_privilege(runtime_role,'public.notification_preferences','SELECT')
+     OR NOT has_table_privilege(runtime_login,'public.notification_preferences','SELECT')
+     OR NOT has_table_privilege(worker_role,'public.notification_preferences','SELECT')
+     OR has_table_privilege(runtime_role,'public.notification_preferences','INSERT')
+     OR has_table_privilege(runtime_role,'public.notification_preferences','UPDATE')
+     OR has_table_privilege(runtime_role,'public.notification_preferences','DELETE')
+     OR has_table_privilege(runtime_login,'public.notification_preferences','INSERT')
+     OR has_table_privilege(runtime_login,'public.notification_preferences','UPDATE')
+     OR has_table_privilege(runtime_login,'public.notification_preferences','DELETE')
+     OR has_table_privilege(worker_role,'public.notification_preferences','INSERT')
+     OR has_table_privilege(worker_role,'public.notification_preferences','UPDATE')
+     OR has_table_privilege(worker_role,'public.notification_preferences','DELETE')
+     OR has_table_privilege(worker_login,'public.notification_preferences','INSERT')
+     OR has_table_privilege(worker_login,'public.notification_preferences','UPDATE')
+     OR has_table_privilege(worker_login,'public.notification_preferences','DELETE')
+     OR has_table_privilege(exporter_role,'public.notification_preferences','INSERT')
+     OR has_table_privilege(exporter_role,'public.notification_preferences','UPDATE')
+     OR has_table_privilege(exporter_role,'public.notification_preferences','DELETE')
+     OR has_table_privilege(function_owner,'public.notification_preferences','INSERT')
+     OR has_table_privilege(function_owner,'public.notification_preferences','UPDATE')
+     OR has_table_privilege(function_owner,'public.notification_preferences','DELETE') THEN
+    RAISE EXCEPTION 'FAIL NOTIFICATION-PREFERENCES-WRITE-01 preferences must be readable but app DML denied pending verified self principal';
+  END IF;
+  FOR preference_column IN
+    SELECT a.attname FROM pg_attribute a
+     WHERE a.attrelid='public.notification_preferences'::regclass
+       AND a.attnum>0 AND NOT a.attisdropped
+  LOOP
+    IF has_column_privilege(runtime_role,'public.notification_preferences',preference_column,'INSERT')
+       OR has_column_privilege(runtime_role,'public.notification_preferences',preference_column,'UPDATE')
+       OR has_column_privilege(runtime_login,'public.notification_preferences',preference_column,'INSERT')
+       OR has_column_privilege(runtime_login,'public.notification_preferences',preference_column,'UPDATE')
+       OR has_column_privilege(worker_role,'public.notification_preferences',preference_column,'INSERT')
+       OR has_column_privilege(worker_role,'public.notification_preferences',preference_column,'UPDATE')
+       OR has_column_privilege(worker_login,'public.notification_preferences',preference_column,'INSERT')
+       OR has_column_privilege(worker_login,'public.notification_preferences',preference_column,'UPDATE') THEN
+      RAISE EXCEPTION 'FAIL NOTIFICATION-PREFERENCES-WRITE-01 app identity retains column DML on notification_preferences.%',preference_column;
+    END IF;
+  END LOOP;
+
+  -- FILE-OBJECT-WRITE-01: no approved ingestion/scanning/key-management writer exists.
+  IF NOT has_table_privilege(runtime_role,'public.private_file_objects','SELECT')
+     OR NOT has_table_privilege(runtime_login,'public.private_file_objects','SELECT')
+     OR has_table_privilege(runtime_role,'public.private_file_objects','INSERT')
+     OR has_table_privilege(runtime_role,'public.private_file_objects','UPDATE')
+     OR has_table_privilege(runtime_role,'public.private_file_objects','DELETE')
+     OR has_table_privilege(runtime_login,'public.private_file_objects','INSERT')
+     OR has_table_privilege(runtime_login,'public.private_file_objects','UPDATE')
+     OR has_table_privilege(runtime_login,'public.private_file_objects','DELETE')
+     OR has_table_privilege(worker_role,'public.private_file_objects','INSERT')
+     OR has_table_privilege(worker_role,'public.private_file_objects','UPDATE')
+     OR has_table_privilege(worker_role,'public.private_file_objects','DELETE')
+     OR has_table_privilege(exporter_role,'public.private_file_objects','INSERT')
+     OR has_table_privilege(exporter_role,'public.private_file_objects','UPDATE')
+     OR has_table_privilege(exporter_role,'public.private_file_objects','DELETE')
+     OR has_table_privilege(function_owner,'public.private_file_objects','INSERT')
+     OR has_table_privilege(function_owner,'public.private_file_objects','UPDATE')
+     OR has_table_privilege(function_owner,'public.private_file_objects','DELETE') THEN
+    RAISE EXCEPTION 'FAIL FILE-OBJECT-WRITE-01 private_file_objects must be read-only to application identities';
+  END IF;
+  FOR file_column IN
+    SELECT a.attname FROM pg_attribute a
+     WHERE a.attrelid='public.private_file_objects'::regclass
+       AND a.attnum>0 AND NOT a.attisdropped
+  LOOP
+    IF has_column_privilege(runtime_role,'public.private_file_objects',file_column,'INSERT')
+       OR has_column_privilege(runtime_role,'public.private_file_objects',file_column,'UPDATE')
+       OR has_column_privilege(runtime_login,'public.private_file_objects',file_column,'INSERT')
+       OR has_column_privilege(runtime_login,'public.private_file_objects',file_column,'UPDATE') THEN
+      RAISE EXCEPTION 'FAIL FILE-OBJECT-WRITE-01 Runtime retains column DML on private_file_objects.%',file_column;
     END IF;
   END LOOP;
 
