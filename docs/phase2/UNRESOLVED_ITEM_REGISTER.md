@@ -1,7 +1,7 @@
 # Unresolved-item register — Phase 2
 
 **Date:** 2026-11-18
-**Updated:** 2026-12-12 — reconciled superseded G-17/X-07/G-16 notes against Product Owner decisions and current branch evidence. PR #15 exact HEAD `fc221205e3c2472f9d0ec1d714af341346a563b7` passed push-triggered PostgreSQL 16 draft CI run #1169; no matching pull_request run was found. Production trust boundaries remain open.
+**Updated:** 2026-12-12 — reconciled G-15-M03 exact-head CI and G-17/lifecycle findings. Latest implementation commit `b0453dda7a891642b1cd494fbb3f534dbf7629e5` passed push-triggered PostgreSQL 16 draft CI run #1187 (`48981395920`). A subsequent documentation-only `PROJECT_STATE.md` refresh is commit `085b2739eaf684b4c970a3f56bf6e9208353e45c`; no CI claim is made for that later documentation commit. Production trust boundaries remain open.
 **Written by:** the implementation agent. This is **not** a Supervisor review and **not** a Product Owner decision.
 **Machine-readable twin:** `docs/phase2/unresolved_items.json` (same items, same fields; the JSON is authoritative for tooling, this file for reading).
 
@@ -576,6 +576,23 @@ Registered at the Supervisor's direction (G-16 revision 3, observation OBS-2). I
 
 **Gate.** G-17 implementation remains OPEN/BLOCKING. The boundary decision is resolved; schema work and tests are not. No Phase 3 or production data authorization is implied. D-014 synthetic-only remains mandatory.
 
+
+## 5e. Exact-head G-15-M03 follow-up — 2026-12-12
+
+### G-15-M03 — timezone-stable idempotency and concurrent race recovery
+
+- Commit `b0453dda7a891642b1cd494fbb3f534dbf7629e5` changes the existing-key path to resolve the Activity-scoped idempotency key before reading the current Workspace timezone. Same student + normalized cadence offsets returns the original Series identity and immutable timezone snapshot; changed offsets are rejected.
+- The unique-violation race-recovery path now uses the same stable request-input comparison rather than comparing a fingerprint containing the caller's current Workspace timezone.
+- Regression assertions G15-17 (retry after timezone change) and G15-18 (changed-offset rejection after timezone change) are included in the exact-head CI-tested draft.
+- PostgreSQL 16 Actions run #1187, ID `48981395920`, completed SUCCESS on exact commit `b0453dda7a891642b1cd494fbb3f534dbf7629e5`. The complete `postgres-draft-tests` job passed, including Workspace draft/schema regression step 17 and unresolved-register consistency step 31.
+- **Disposition:** G15-M03 CLOSED WITHIN TESTED DRAFT-SQL SCOPE only. G-15 remains OPEN/BLOCKING due unresolved human start/execution/correction, timezone/DST and mastery semantics. No production write authority is approved.
+
+### G-17 and lifecycle remain blocking
+
+- G17-M01 MEDIUM/OPEN: all five Progress source branches lack recorded business-actor provenance; existing tests exercise StudySession only, not full five-family provenance/RLS.
+- G17-H04 HIGH/OPEN: Assignment/Activity append-only event ledger and atomic lifecycle commands remain absent.
+- LIFECYCLE-ACTOR-01 CRITICAL/OPEN/BLOCKING: caller-supplied actor UUID is not bound to verified principal and object-level authority is incomplete. NOLOGIN synthetic-only boundary remains mandatory.
+- RF-01 CRITICAL/OPEN/BLOCKING remains separate and unresolved.
 
 ## 5d. Implementation follow-up — 2026-12-04
 
