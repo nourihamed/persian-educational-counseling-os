@@ -151,6 +151,15 @@ SELECT format('REVOKE INSERT,UPDATE,DELETE ON TABLE in_app_notifications FROM %I
   'ws_'||current_setting('app.workspace_key')||'_exporter',
   'ws_'||current_setting('app.workspace_key')||'_function_owner') \gexec
 
+-- Self-preference writes require platform_user_id derived from a verified principal; no such
+-- self-scoped command/RLS contract is approved yet. File-object writes require an ingestion/scanning
+-- service and Platform Security key/storage approval; Runtime must not mark arbitrary objects available.
+SELECT format('REVOKE INSERT,UPDATE,DELETE ON TABLE notification_preferences,private_file_objects FROM %I,%I,%I,%I',
+  'ws_'||current_setting('app.workspace_key')||'_runtime',
+  'ws_'||current_setting('app.workspace_key')||'_worker',
+  'ws_'||current_setting('app.workspace_key')||'_exporter',
+  'ws_'||current_setting('app.workspace_key')||'_function_owner') \gexec
+
 -- PHASE16-MASTERY-WRITE-01: mastery_score/confidence are derived educational interpretations.
 -- Phase 2 preserves read access but does not permit direct Runtime edits before Phase 16 defines provenance,
 -- calculation version, assessment sources and recomputation rules.
