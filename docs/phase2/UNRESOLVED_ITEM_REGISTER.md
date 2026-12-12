@@ -932,3 +932,15 @@ Prepared `PLATFORM_SECURITY_APPROVAL_PACKAGE_2026-12-12.md` at commit `db1fd71b3
 - **G-17:** `G17_PROGRESS_PROVENANCE_PRODUCT_DECISIONS_BRIEF_2026-12-12.md` (commit `00cb4b99086146203e973fbf3292b1f7578510ca`) separates five source-family actor semantics, event-specific provenance, mastery scale and manual Risk Assessment policy. Unknown actors remain NULL; no inferred attribution or backfill is authorized.
 
 Both documents are decision briefs, not approvals or implementation authorization. G-15 remains OPEN/BLOCKING; G17-M01 remains MEDIUM/OPEN; G17-H04/H05 and LIFECYCLE-ACTOR-01 remain separate blockers. D-014 synthetic-only; Phase 2 NOT READY; Phase 3 NOT AUTHORIZED.
+
+
+## 2026-12-12 — Product Owner approval: G-15 and G-17 policy decisions
+
+**Status: APPROVED (Product Owner policy only).** See `PRODUCT_OWNER_APPROVAL_G15_G17_2026-12-12.md`.
+
+- G-15 approvals: PO-01 A; PO-02 C; PO-03 A target model with C as interim fail-closed implementation boundary; PO-04 A with exact DST gap/fold resolution still pending technical/Platform Security decision; PO-05 A; PO-06 C.
+- G-17 approvals: PO-01 A (C allowed for strictly read-only projection without actor detail); PO-02 C; PO-03 A; PO-04 approved as safe baseline only. Per-family authority matrix remains unresolved.
+- Do not infer actors, backfill history without source evidence/approval, or add write authority while source-family authority and trusted principal boundaries remain unapproved.
+- This approval supersedes the “decision required” status in the two decision briefs, but does not close independent technical/security findings or authorize implementation beyond existing safe draft/test boundaries.
+- RF-01, WS-ISO-01, LIFECYCLE-ACTOR-01, G17-H04/H05, RUNTIME-WRITE-01 and Platform Security approvals remain open. D-014 synthetic-only; Phase 2 NOT READY; Phase 3 NOT AUTHORIZED.
+
