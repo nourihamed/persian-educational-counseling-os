@@ -204,17 +204,16 @@ SELECT iso_true('ISO-RLS-08c the principal is bound to the session role that est
 ROLLBACK;
 RESET SESSION AUTHORIZATION;
 SET SESSION AUTHORIZATION :"worker_login";
--- The worker's only student-scoped privilege is SELECT/UPDATE on in_app_notifications (delivery). Without a
--- verified principal it reaches none of them: background-job identity is undecided, so it fails closed.
+-- The worker is SELECT-only on notifications until delivery-state columns and a trusted job principal
+-- are approved. Verify the privilege boundary directly; do not rely on an RLS zero-row update.
 SELECT iso_true('ISO-RLS-09a the worker, with no principal, reads no notification (job context undecided: fail-closed)',
   NOT EXISTS (SELECT 1 FROM in_app_notifications));
 DO $u$
-DECLARE n integer;
 BEGIN
-  UPDATE in_app_notifications SET read_at = clock_timestamp();
-  GET DIAGNOSTICS n = ROW_COUNT;
-  IF n <> 0 THEN RAISE EXCEPTION 'FAIL ISO-RLS-09c the worker updated % notifications without a principal', n; END IF;
-  RAISE NOTICE 'PASS ISO-RLS-09c the worker, with no principal, updates no notification';
+  IF has_table_privilege(current_user,'public.in_app_notifications','UPDATE') THEN
+    RAISE EXCEPTION 'FAIL ISO-RLS-09c the worker unexpectedly retains notification UPDATE privilege';
+  END IF;
+  RAISE NOTICE 'PASS ISO-RLS-09c the worker has no notification UPDATE privilege pending a typed delivery command';
 END $u$;
 SELECT p_err('ISO-RLS-09b the worker cannot establish a principal (no EXECUTE)',
   format('SELECT establish_principal(%L,%L)', :'A0_a', :'A0_s'), '42501', 'permission denied for function establish_principal');
