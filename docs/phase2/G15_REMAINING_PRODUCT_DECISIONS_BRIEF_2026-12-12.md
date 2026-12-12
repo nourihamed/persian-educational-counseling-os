@@ -1,7 +1,7 @@
 # G-15 Remaining Product Decisions — Consolidated Decision Brief
 
 **Date:** 2026-12-12  
-**Status:** Decision required — recommendations are not approvals.  
+**Status:** APPROVED by Product Owner on 2026-12-12. The recommended options are accepted; see `PRODUCT_OWNER_APPROVAL_G15_G17_2026-12-12.md` for exact approved boundaries and conditions.  
 **Scope:** Review Series authority, execution status, correction/history, local-time/DST, cadence configuration and mastery representation.
 
 ## 1. Decisions already approved (do not reopen)
@@ -16,7 +16,7 @@
 - A valid replay after Workspace timezone change returns the original Series and original timezone snapshot; changed normalized intent remains rejected.
 - G15-M01/M02/M03 are closed only within their tested scopes.
 
-## 2. Decisions still required
+## 2. Approved decisions (Product Owner approval recorded 2026-12-12)
 
 ### G15-PO-01 — Who may start a Review Series?
 
@@ -89,4 +89,4 @@
 
 ## 4. Gate
 
-G-15 remains OPEN/BLOCKING until the Product Owner resolves the required policy items and the resulting contracts, executable tests and exact-head CI are independently reviewed. This brief is not an approval and authorizes no production writes.
+The Product Owner policy decisions in this brief are APPROVED. G-15 is not thereby implementation-complete: technical contracts, executable tests, trusted actor boundary, exact DST gap/fold rule, security review and exact-head CI remain required. This brief authorizes no production writes.
