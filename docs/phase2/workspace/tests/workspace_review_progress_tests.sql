@@ -89,6 +89,16 @@ SELECT g15_assert('G15-12 calendar-day offsets are anchored to each Series local
     WHERE r.review_series_id=:'series_one'::uuid
       AND r.scheduled_local_date=s.start_local_date+r.cadence_offset_days
       AND r.scheduled_at IS NULL AND r.timezone_name='Asia/Tehran'));
+SELECT g15_assert('G15-17 same-key Series retry after Workspace timezone change returns original identity and preserves snapshot',
+  start_review_series('d9100000-0000-0000-0000-000000000099',
+    'a4400000-0000-0000-0000-000000000001',ARRAY[7,1,3],'g15-series-key-1')=:'series_one'::uuid
+  AND (SELECT timezone_name='Asia/Tehran' FROM review_series WHERE review_series_id=:'series_one'::uuid)
+  AND (SELECT count(*)=3 FROM reviews WHERE review_series_id=:'series_one'::uuid
+       AND timezone_name='Asia/Tehran'));
+SELECT g15_expect_error('G15-18 same Activity/key with changed offsets remains rejected after timezone change',
+  $q$SELECT start_review_series('d9100000-0000-0000-0000-000000000099',
+    'a4400000-0000-0000-0000-000000000001',ARRAY[1,3],'g15-series-key-1')$q$,
+  '23505','different payload');
 SELECT g15_assert('G15-13 same Activity may have distinct independent Review identities across Series',
   (:'review_one'::uuid IS DISTINCT FROM :'review_two_one'::uuid));
 SELECT g15_assert('G15-14 duplicate generation created one Review per series offset',
