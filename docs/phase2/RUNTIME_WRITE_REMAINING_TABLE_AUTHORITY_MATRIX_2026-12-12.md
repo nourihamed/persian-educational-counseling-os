@@ -53,7 +53,7 @@ The initial blanket grant does not include DELETE. Later SQL may further narrow 
 
 ## 4. Recommended remediation sequence
 
-A. **Expanded in CI:** `workspace_role_privilege_tests.sql` now asserts that all 11 protected Activity/Assignment, Progress source, Review, DailyRoutine, ProgressSnapshot and RiskAssessment tables have no INSERT/UPDATE/DELETE privilege for Runtime, Runtime login, Worker, Worker login, Exporter, Exporter login or Function Owner. It also emits catalog-driven effective table-level and column-only write privileges for each of those seven identities across public base/partitioned tables. This includes inherited login-role privileges and is diagnostic/containment evidence only, not an allowlist; review of the remaining 19 Runtime targets is still required.
+A. **Expanded in CI:** `workspace_role_privilege_tests.sql` now asserts that all 11 protected Activity/Assignment, Progress source, Review, DailyRoutine, ProgressSnapshot and RiskAssessment tables have no table-level INSERT/UPDATE/DELETE and no column-level INSERT/UPDATE privilege for Runtime, Runtime login, Worker, Worker login, Exporter, Exporter login or Function Owner. It also emits catalog-driven effective table-level and column-only write privileges for each of those seven identities across public base/partitioned tables. This includes inherited login-role privileges and is diagnostic/containment evidence only, not an allowlist; review of the remaining 19 Runtime targets is still required.
 
 B. For each of the 19 tables, approve an operation matrix with: business actor, tenant/student scope, allowed columns, transition constraints, correction/reversal behavior, audit event, idempotency, and whether writes belong to Runtime, Worker or a dedicated command owner.
 
@@ -68,3 +68,10 @@ E. Only then change the remaining grants. Do not remove all 19 blindly: some exi
 **RUNTIME-WRITE-01 remains HIGH / OPEN.** The 11-table fail-closed overlay is verified by PostgreSQL 16 CI, but the remaining 19 broad-grant targets have not yet received a complete approved per-table/per-column authority matrix.
 
 No additional grant change is made by this document. It does not authorize production writes, keys, migration, deployment or real student/customer data. Phase 2 NOT READY; Phase 3 NOT AUTHORIZED; PR #15 Open/Draft/Unmerged.
+
+
+## 2026-12-12 — Column-level fail-closed assertion added
+
+A second-pass QA review identified that table-level privilege assertions alone would not fail on a surviving column-only INSERT/UPDATE grant. The PostgreSQL 16 privilege test now explicitly checks every column on each of the 11 protected tables for all seven application identities, in addition to table-level INSERT/UPDATE/DELETE. The check is fail-closed and reports the exact protected table/column/identity on failure.
+
+This is a test-strengthening change only; no database grants were changed. Actions run #1280 passed the preceding table-level/all-identity diagnostic version. The new column-level assertion is pending exact-head CI run #1286 on commit `872f747d05907cdad9880f025d25cd4b214a7b84`. Until that run succeeds, do not claim the new column-level assertion has passed. RUNTIME-WRITE-01 remains HIGH/OPEN; Phase 2 NOT READY; Phase 3 NOT AUTHORIZED; D-014 synthetic-only.
