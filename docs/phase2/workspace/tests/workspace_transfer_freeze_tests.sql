@@ -400,9 +400,11 @@ SET SESSION AUTHORIZATION :"runtime_role";
 SELECT fz_err('FRZ-38 a frozen student''s FILE cannot be moved to another student',
  $q$UPDATE private_file_objects SET student_id='e9000000-0000-0000-0000-000000000004'
      WHERE file_id='a9500000-0000-0000-0000-000000000003'$q$,'23514','is frozen for transfer case');
-SELECT fz_err('FRZ-39 a frozen student''s STUDY SESSION cannot be moved to another student',
+RESET SESSION AUTHORIZATION;
+SELECT fz_err('FRZ-39 table owner cannot move a frozen StudySession to another student',
  $q$UPDATE study_sessions SET student_id='e9000000-0000-0000-0000-000000000004'
      WHERE study_session_id='a9400000-0000-0000-0000-000000000003'$q$,'23514','is frozen for transfer case');
+SET SESSION AUTHORIZATION :"runtime_role";
 SELECT fz_err('FRZ-40 a frozen student''s row cannot be orphaned by clearing its owner',
  $q$UPDATE private_file_objects SET student_id=NULL
      WHERE file_id='a9500000-0000-0000-0000-000000000003'$q$,'23514','is frozen for transfer case');
