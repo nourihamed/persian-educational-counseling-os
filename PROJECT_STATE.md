@@ -1,23 +1,52 @@
-# CURRENT PROJECT STATE — PHASE 2 (verified update 2026-12-12, G17-H04 event-ledger blueprint)
+# CURRENT PROJECT STATE — PHASE 2 (verified 2026-12-12; exact-head Actions #1358)
 
-## Latest G-17 architecture work
+## Authoritative current snapshot
 
-- Added `docs/phase2/G17_ASSIGNMENT_ACTIVITY_EVENT_LEDGER_DESIGN_BLUEPRINT_2026-12-12.md` at commit `94e1e9081bd0412a9ebdcdb7c192e5417b039d61`.
-- The blueprint uses the existing PlanItem append-only event design as a technical reference, but does not silently import PlanItem's separate policy semantics.
-- It records a recommended typed-event integrity model, verified business actor vs technical executor separation, atomic command ordering, replay-after-authorization, concurrency/RLS/transfer-barrier acceptance tests, and unresolved reason/correction/review/due-date/backfill inputs.
-- It offers event-derived status vs atomic current-state projection as alternatives for technical evaluation; no schema shape is approved or implemented.
-- No SQL, schema, API, grant, migration or lifecycle write path changed. G17-H04 remains HIGH/OPEN.
-- PR #15 comment records the deliverable and boundaries.
-- Latest observed push workflow for the state/register reconciliation commit `acc44a3dc908eb7653447a8a37b1e49281739259` is Actions run #1196 (ID `48985203815`), still **in progress** at last poll, with 15 steps completed and no failures observed. This run does not include the later blueprint commit `94e1e908...`; no exact-head CI success is claimed for the blueprint or later commits.
+**Gate:** Phase 2 **NOT READY**. Phase 3 **NOT AUTHORIZED**. D-014 synthetic-only remains mandatory; no real student/customer data is permitted.
 
-## Current blockers and restrictions
+### GitHub delivery and verification
 
-- RF-01 CRITICAL/OPEN/BLOCKING; LIFECYCLE-ACTOR-01 CRITICAL/OPEN/BLOCKING.
-- G17-H04 HIGH/OPEN; G17-M01 MEDIUM/OPEN.
-- G-15 remains OPEN/BLOCKING; G-16 remains DESIGN ONLY / NOT APPROVED.
-- Phase 2 NOT READY; Phase 3 NOT AUTHORIZED. PR #15 Open/Draft/Unmerged. D-014 synthetic-only.
-- No PO decision is currently requested. Platform Security approval remains a prerequisite for trusted command/read-fence implementation.
-- No production data, keys/certificates, Runtime/Worker/Exporter production read/write enablement, migration or deployment.
+| Item | Verified state |
+|---|---|
+| PR #15 | Open / Draft / Unmerged; https://github.com/nourihamed/persian-educational-counseling-os/pull/15 |
+| PR #15 head branch | `implementation/phase2-supervisor-remediation-2026-12-04` |
+| PR #15 base branch | `supervisor/phase2-independent-review-2026-12-03`; not `main` |
+| Latest exact-head CI evidence recorded in PR #15 | Actions run #1358, commit `f36ad377e803346cc654ee76c9ce2d7574e71472`, SUCCESS, 34/34 workflow steps |
+| `main` | No change is authorized or claimed by this Phase 2 continuation |
+| Merge/rebase/force-push | None authorized or performed |
+
+Run #1358 verifies the exact documentation-reconciliation head and the previously wired PostgreSQL 16 draft suites. It does not close unresolved security/domain findings, and it does not prove that proposed future acceptance cases are implemented.
+
+### Product Owner decisions now approved
+
+The Product Owner approved the recommended G-15 and G-17 policy package on 2026-12-12. The canonical record is `docs/phase2/PRODUCT_OWNER_APPROVAL_G15_G17_2026-12-12.md`.
+
+- **G-15:** responsible-counselor-only Review Series start with mandatory reason; persisted states are scheduled/completed/cancelled and missed is derived read-only; append-only corrections are the target but remain disabled until event infrastructure and trusted actor binding exist; UTC plus immutable IANA timezone/local-date snapshots; no universal hard-coded cadence defaults; mastery interpretation deferred to Phase 16.
+- **G-17:** event-specific provenance roles; no interpreted mastery scale before Phase 16; no manual Risk Assessment writes before Phase 16; fail-closed provenance baseline with no actor inference/backfill or new write authority until per-family authority and trusted-principal controls are approved.
+- These are product-policy approvals only. They do not authorize SQL/API/runtime writes, production security protocols, migrations, deployment, merge or real data.
+
+### Current blockers
+
+| Finding / workstream | Current status |
+|---|---|
+| RF-01 authoritative ownership/read fencing | **CRITICAL / OPEN / BLOCKING** — online Control Plane ownership validation is the approved direction; Platform Security protocol, serialization, proof binding, full mediation and executable read-vs-cutover evidence remain open |
+| LIFECYCLE-ACTOR-01 | **CRITICAL / OPEN / BLOCKING** — verified actor binding, responsible-counselor scope, reactivation authority and authorization-before-replay remain unresolved; lifecycle EXECUTE stays NOLOGIN synthetic-only |
+| WS-ISO-01 / production principal trust | **CRITICAL / OPEN / BLOCKING** — production verifier, key lifecycle and trusted deployment separation remain unapproved |
+| RUNTIME-WRITE-01 | **HIGH / OPEN** — least-privilege review remains for Runtime write surfaces; selected unsafe surfaces are fail-closed, but remaining per-table/per-column authority is not approved |
+| G17-H04 | **HIGH / OPEN** — immutable Assignment/Activity lifecycle event ledger and atomic verified-principal command path remain unimplemented |
+| G17-M01 | **MEDIUM / OPEN** — five-family source provenance is not complete; unknown actor remains NULL |
+| G17-H05 | Closed only for the narrow synthetic draft direct-Runtime-DML boundary; this is not full lifecycle authorization or production approval |
+| G-15 | Product policy approved; implementation remains incomplete/blocked on trusted actor authority, event/correction infrastructure and remaining acceptance evidence |
+| G-16 | **DESIGN ONLY / NOT APPROVED** — no G-16 schema/runtime implementation or executable G-16 acceptance suite; RF-01, trusted principal and transfer-security prerequisites remain open |
+| G-26 migrations | Mandatory Phase 3 entry gate; implementation and upgrade/recovery evidence remain absent |
+
+### Operating restrictions
+
+- Keep PR #15 Open / Draft / Unmerged. Do not merge, retarget, rebase or force-push.
+- Do not modify `main`.
+- Do not enable production Runtime/Worker/Exporter writes, lifecycle commands, protected reads, production verifier/key material, migrations or deployment.
+- Keep all undecided Product Owner and Platform Security matters fail-closed; do not infer approval from a green CI run.
+- Phase 3 must not start until the independent Phase 2 gate is approved.
 
 ---
 
