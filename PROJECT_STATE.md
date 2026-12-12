@@ -1848,3 +1848,12 @@ The PostgreSQL 16 role privilege test was expanded after the initial Runtime-onl
 - The report remains diagnostic; it does not approve any of the 19 remaining Runtime targets or establish their actor/column authority.
 
 This change does not add or remove any grant. Exact-head PostgreSQL 16 CI subsequently passed in Actions run #1280 on commit `c0d76f9179b63850e01c71d5913f472a06509669` (34/34 workflow steps, no failures). RUNTIME-WRITE-01 remains HIGH/OPEN; RF-01 and LIFECYCLE-ACTOR-01 remain CRITICAL/OPEN/BLOCKING. D-014 synthetic-only; Phase 2 NOT READY; Phase 3 NOT AUTHORIZED; PR #15 Open/Draft/Unmerged.
+
+
+## 2026-12-12 — Protected-table column-grant assertion follow-up
+
+A second-pass review found that table-level effective privilege checks alone could miss surviving column-only INSERT/UPDATE grants on a protected table. The test now checks every column of each of the 11 protected tables for all seven identities (Runtime, Runtime login, Worker, Worker login, Exporter, Exporter login, Function Owner), in addition to table-level INSERT/UPDATE/DELETE.
+
+This changes tests only; no grants were changed. The preceding all-identity table-level audit passed in Actions run #1280 on `c0d76f9179b63850e01c71d5913f472a06509669`. The new column-level assertions are pending exact-code-head CI run #1286 on `872f747d05907cdad9880f025d25cd4b214a7b84`. Do not describe the new column-level assertions as passed until #1286 or a later exact-head run succeeds.
+
+RUNTIME-WRITE-01 remains HIGH/OPEN for the 19 remaining Runtime grant targets. RF-01 and LIFECYCLE-ACTOR-01 remain CRITICAL/OPEN/BLOCKING; G17-H04 HIGH/OPEN; G17-M01 MEDIUM/OPEN; G-16 design-only. D-014 synthetic-only; Phase 2 NOT READY; Phase 3 NOT AUTHORIZED.
