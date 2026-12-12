@@ -115,3 +115,8 @@ The current role bootstrap revokes INSERT/UPDATE/DELETE on `in_app_notifications
 ## 2026-12-12 — Notification write freeze exact-head verification
 
 GitHub Actions run #1335 passed on code/test commit `11cb249f15f50d786ab445b47c060b1f23097796` (34/34 workflow steps, no failures). It verifies Runtime/Worker SELECT-only notification access, table-level and per-column DML denial, and the updated WS-ROLE-10 / WS-ISO-09 test expectations. The earlier failure was an obsolete test expecting Worker UPDATE to reach RLS; it has been corrected to assert privilege denial. No notification write grant was restored. Exact-head CI is still required for the documentation-only reconciliation that follows this code/test commit.
+
+
+## 2026-12-12 — Preference and file-object write freezes
+
+`notification_preferences` and `private_file_objects` are now SELECT-only to Runtime/Worker/Exporter/Function Owner application identities. Preferences lack a verified self-principal policy; file objects lack an approved ingestion/scanning/key-management writer. Role tests assert table-level and per-column DML denial. File reads/downloads remain subject to separate Platform Security approval; this write freeze does not approve read paths.
