@@ -919,3 +919,8 @@ See `EXACT_HEAD_SUPERVISOR_REVIEW_2026-12-12_C3F8EF2.md` (created at commit `b50
 - **G15-M03 — CLOSED** only for the tested timezone-stable same-key replay cases. G-15 overall remains OPEN/BLOCKING for separate Product Owner policy/authority items.
 
 No SQL, schema, API, grants, migrations, production keys, deployment or runtime behavior changed. PR #15 remains Open/Draft/Unmerged; D-014 synthetic-only; Phase 2 NOT READY; Phase 3 NOT AUTHORIZED.
+
+
+## 2026-12-12 — Platform Security approval handoff
+
+Prepared `PLATFORM_SECURITY_APPROVAL_PACKAGE_2026-12-12.md` at commit `db1fd71b35656ef71be3df0819ad4c2336975615`. It consolidates Platform Security decisions/evidence for RF-01 authoritative ownership/read serialization, WS-ISO-01 trusted principal and lifecycle actor binding, and G-16 history-transfer confidentiality. It is not approval and does not authorize implementation. No crypto/topology/key/API choice is made. RF-01 and LIFECYCLE-ACTOR-01 remain CRITICAL/OPEN/BLOCKING; G-16 transfer security co-approval remains OPEN/BLOCKING. Synthetic-only containment remains mandatory.
