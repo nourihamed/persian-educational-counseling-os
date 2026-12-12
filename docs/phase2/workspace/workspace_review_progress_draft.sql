@@ -353,6 +353,11 @@ DECLARE rt text := 'ws_'||current_setting('app.workspace_key')||'_runtime';
         dw text := 'ws_'||current_setting('app.workspace_key')||'_synth_domain_writer';
 BEGIN
   EXECUTE format('REVOKE INSERT,UPDATE,DELETE ON TABLE reviews,review_series,review_generation_commands,progress_snapshots,risk_assessments FROM PUBLIC,%I,%I,%I',rt,wk,ex);
+  -- G-17 lifecycle writes are command-authorized, not general table DML. The approved transition
+  -- matrix does not authorize direct Runtime INSERT/UPDATE of Activity or Assignment rows. Until
+  -- the verified-principal command/event-ledger path is approved and implemented, fail closed for
+  -- Runtime, Worker and Exporter. Keep the existing Runtime SELECT grant from the base role setup.
+  EXECUTE format('REVOKE INSERT,UPDATE,DELETE ON TABLE activities,assignments FROM PUBLIC,%I,%I,%I',rt,wk,ex);
   EXECUTE format('GRANT SELECT ON TABLE review_series,review_generation_commands,progress_base_facts TO %I',rt);
   EXECUTE format('GRANT SELECT ON TABLE progress_base_facts TO %I',dw);
   EXECUTE format('REVOKE ALL ON FUNCTION start_review_series(uuid,uuid,integer[],text), generate_review_for_offset(uuid,integer,text) FROM PUBLIC,%I,%I,%I',rt,wk,ex);
