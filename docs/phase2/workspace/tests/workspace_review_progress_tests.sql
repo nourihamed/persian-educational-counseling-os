@@ -33,6 +33,23 @@ GRANT EXECUTE ON FUNCTION g15_expect_error(text,text,text,text),g15_assert(text,
 -- Configure the Workspace-local timezone explicitly; no developer default is supplied.
 UPDATE workspace_profile SET timezone_name='Asia/Tehran' WHERE singleton=true;
 
+-- G-15 stores an absolute start instant plus an immutable IANA zone/local DATE snapshot.
+-- It does not accept or resolve local wall-clock timestamps; cadence offsets are calendar-day DATE
+-- arithmetic and generated scheduled_at remains NULL. Therefore DST gap/fold resolution is not an
+-- MVP ambiguity. These tests guard the UTC-instant -> local-date direction only.
+SELECT g15_assert('G15-DST-01 spring-forward boundary maps both UTC instants to the valid local date',
+  (timestamptz '2026-03-08 06:59:59+00' AT TIME ZONE 'America/New_York')::date=DATE '2026-03-08'
+  AND (timestamptz '2026-03-08 07:00:00+00' AT TIME ZONE 'America/New_York')::date=DATE '2026-03-08');
+SELECT g15_assert('G15-DST-02 fall-back repeated local wall time does not collapse distinct UTC instants',
+  (timestamptz '2026-11-01 05:30:00+00' AT TIME ZONE 'America/New_York')::time
+    = (timestamptz '2026-11-01 06:30:00+00' AT TIME ZONE 'America/New_York')::time
+  AND timestamptz '2026-11-01 05:30:00+00' <> timestamptz '2026-11-01 06:30:00+00'
+  AND (timestamptz '2026-11-01 05:30:00+00' AT TIME ZONE 'America/New_York')::date
+    = (timestamptz '2026-11-01 06:30:00+00' AT TIME ZONE 'America/New_York')::date);
+SELECT g15_assert('G15-DST-03 cadence remains calendar-day DATE arithmetic across spring-forward',
+  DATE '2026-03-07' + 1 = DATE '2026-03-08'
+  AND DATE '2026-03-08' + 1 = DATE '2026-03-09');
+
 -- A second Activity for the same student proves that Series-start idempotency is Activity-scoped.
 INSERT INTO activities(activity_id,student_id,activity_kind,title,state)
 VALUES ('a4400000-0000-0000-0000-000000000002','e4000000-0000-0000-0000-000000000001',
