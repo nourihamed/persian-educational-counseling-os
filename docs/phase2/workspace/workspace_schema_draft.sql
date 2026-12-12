@@ -1295,6 +1295,81 @@ CREATE TABLE review_series (
   started_at timestamptz NOT NULL DEFAULT clock_timestamp(),
   start_local_date date NOT NULL,
   timezone_name text NOT NULL,
+  start_reason_code text NOT NULL CHECK (start_reason_code ~ '^[a-z][a-z0-9_]{0,63}
+  idempotency_key text NOT NULL CHECK (length(btrim(idempotency_key)) BETWEEN 1 AND 128),
+  payload_fingerprint bytea NOT NULL CHECK (octet_length(payload_fingerprint)=32),
+  created_by_db_role name NOT NULL,
+  UNIQUE (review_series_id, student_id),
+  UNIQUE (original_activity_id, idempotency_key),
+  FOREIGN KEY (original_activity_id, student_id) REFERENCES activities(activity_id, student_id)
+);
+
+ALTER TABLE reviews
+  ADD CONSTRAINT reviews_series_student_fk
+    FOREIGN KEY (review_series_id, student_id) REFERENCES review_series(review_series_id, student_id);
+
+ALTER TABLE reviews
+  ADD CONSTRAINT reviews_series_offset_key UNIQUE (review_series_id, cadence_offset_days);
+
+CREATE TABLE review_generation_commands (
+  review_generation_command_id uuid PRIMARY KEY,
+  review_series_id uuid NOT NULL,
+  student_id uuid NOT NULL,
+  cadence_offset_days integer NOT NULL CHECK (cadence_offset_days>0),
+  review_id uuid NOT NULL,
+  idempotency_key text NOT NULL CHECK (length(btrim(idempotency_key)) BETWEEN 1 AND 128),
+  payload_fingerprint bytea NOT NULL CHECK (octet_length(payload_fingerprint)=32),
+  created_at timestamptz NOT NULL DEFAULT clock_timestamp(),
+  created_by_db_role name NOT NULL,
+  UNIQUE (review_series_id, idempotency_key),
+  FOREIGN KEY (review_series_id, student_id) REFERENCES review_series(review_series_id, student_id),
+  FOREIGN KEY (review_id, student_id) REFERENCES reviews(review_id, student_id),
+  FOREIGN KEY (review_series_id, cadence_offset_days)
+    REFERENCES reviews(review_series_id, cadence_offset_days)
+);
+
+-- The student of an Activity is immutable: moving an Activity to another student would silently detach it
+-- from the source record the foreign key validated.
+CREATE FUNCTION activity_student_immutable() RETURNS trigger LANGUAGE plpgsql AS $body$
+BEGIN
+  IF NEW.student_id IS DISTINCT FROM OLD.student_id OR NEW.activity_kind IS DISTINCT FROM OLD.activity_kind THEN
+    RAISE EXCEPTION 'the student and kind of an activity are immutable' USING ERRCODE='check_violation';
+  END IF;
+  RETURN NEW;
+END; $body$;
+CREATE TRIGGER activities_student_kind_immutable BEFORE UPDATE ON activities
+  FOR EACH ROW EXECUTE FUNCTION activity_student_immutable();
+
+-- Legacy Progress snapshots and Risk Assessments are intentionally non-writable in Phase 2.
+CREATE FUNCTION reject_deferred_progress_risk_write() RETURNS trigger LANGUAGE plpgsql AS $body$
+BEGIN
+  RAISE EXCEPTION '% writes are disabled: Progress is sourced from typed domain records and Risk policy is deferred',
+    TG_TABLE_NAME USING ERRCODE='insufficient_privilege';
+END; $body$;
+CREATE TRIGGER progress_snapshots_write_disabled
+  BEFORE INSERT OR UPDATE OR DELETE ON progress_snapshots
+  FOR EACH ROW EXECUTE FUNCTION reject_deferred_progress_risk_write();
+CREATE TRIGGER risk_assessments_write_disabled
+  BEFORE INSERT OR UPDATE OR DELETE ON risk_assessments
+  FOR EACH ROW EXECUTE FUNCTION reject_deferred_progress_risk_write();
+CREATE TRIGGER progress_snapshots_truncate_disabled
+  BEFORE TRUNCATE ON progress_snapshots FOR EACH STATEMENT
+  EXECUTE FUNCTION reject_deferred_progress_risk_write();
+CREATE TRIGGER risk_assessments_truncate_disabled
+  BEFORE TRUNCATE ON risk_assessments FOR EACH STATEMENT
+  EXECUTE FUNCTION reject_deferred_progress_risk_write();
+
+COMMIT;
+
+-- IMPORTANT DRAFT LIMITATIONS:
+-- 1. This skeleton does not replace the complete Phase 2 domain schema.
+-- 2. Draft triggers reject UPDATE/DELETE of published versions; final review must test bypass/owner privileges.
+-- 3. Membership/branch/workspace type rules and guardian legal authority require trusted application
+--    authorization plus additional constraints/triggers and executable tests.
+-- 4. Atomic activation/debit/capacity orchestration is in companion workspace_activation_transactions.sql;
+--    it remains a draft and still requires trusted Control Plane/API authorization.
+-- 5. Workspace DB cannot enforce Control Plane global ownership or global mobile+grade uniqueness.
+),
   cadence_offsets integer[] NOT NULL CHECK (cardinality(cadence_offsets)>0),
   idempotency_key text NOT NULL CHECK (length(btrim(idempotency_key)) BETWEEN 1 AND 128),
   payload_fingerprint bytea NOT NULL CHECK (octet_length(payload_fingerprint)=32),
