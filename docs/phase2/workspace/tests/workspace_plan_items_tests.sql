@@ -150,6 +150,7 @@ BEGIN
 END $t$;
 DO $t$
 DECLARE r text := format('ws_%s_runtime', current_setting('app.workspace_key'));
+        rl text := format('ws_%s_runtime_login', current_setting('app.workspace_key'));
         w text := format('ws_%s_synth_plan_writer', current_setting('app.workspace_key'));
         t text;
 BEGIN
@@ -165,7 +166,18 @@ BEGIN
   IF has_column_privilege(r,'student_plan_versions','content_model','INSERT') THEN
     RAISE EXCEPTION 'FAIL PLN-C2 the runtime may name content_model, so it could create legacy_json versions (F-02)';
   END IF;
-  RAISE NOTICE 'PASS PLN-C2 the runtime reads plan items and history but writes neither, and cannot name content_model; the synthetic writer may only INSERT';
+  IF has_table_privilege(r,'student_plan_versions','UPDATE')
+     OR has_table_privilege(rl,'student_plan_versions','UPDATE')
+     OR NOT has_column_privilege(r,'student_plan_versions','status','UPDATE')
+     OR NOT has_column_privilege(r,'student_plan_versions','published_at','UPDATE')
+     OR NOT has_column_privilege(rl,'student_plan_versions','status','UPDATE')
+     OR NOT has_column_privilege(rl,'student_plan_versions','published_at','UPDATE')
+     OR has_column_privilege(r,'student_plan_versions','plan_content','UPDATE')
+     OR has_column_privilege(r,'student_plan_versions','created_by_membership_id','UPDATE')
+     OR has_column_privilege(r,'student_plan_versions','approved_by_membership_id','UPDATE') THEN
+    RAISE EXCEPTION 'FAIL PLN-C2 Runtime PlanVersion UPDATE must be limited to status/published_at (and inherited by login)';
+  END IF;
+  RAISE NOTICE 'PASS PLN-C2 runtime plan writes are column-scoped: version INSERT cannot name content_model; UPDATE is limited to publication fields; synthetic writer may only INSERT plan items';
 END $t$;
 DO $t$
 BEGIN
