@@ -385,7 +385,7 @@ BEGIN
   -- actor provenance and trusted-principal command contracts are approved.
   EXECUTE format('REVOKE INSERT,UPDATE,DELETE ON TABLE study_sessions,test_attempts,test_responses,exam_results,class_session_participants FROM PUBLIC,%I,%I,%I',rt,wk,ex);
   EXECUTE format('GRANT SELECT ON TABLE review_series,review_generation_commands,review_effective_status,progress_base_facts TO %I',rt);
-  EXECUTE format('GRANT SELECT ON TABLE progress_base_facts TO %I',dw);
+  EXECUTE format('GRANT SELECT ON TABLE progress_base_facts,review_effective_status TO %I',dw);
   EXECUTE format('REVOKE ALL ON FUNCTION start_review_series(uuid,uuid,integer[],text,text), generate_review_for_offset(uuid,integer,text) FROM PUBLIC,%I,%I,%I',rt,wk,ex);
   EXECUTE format('GRANT EXECUTE ON FUNCTION start_review_series(uuid,uuid,integer[],text,text), generate_review_for_offset(uuid,integer,text) TO %I',dw);
 END $domain_grants$;
