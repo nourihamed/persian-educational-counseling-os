@@ -1,7 +1,7 @@
 # Unresolved-item register — Phase 2
 
 **Date:** 2026-11-18
-**Updated:** 2026-12-12 — reconciled G-15-M03 exact-head CI and G-17/lifecycle findings. Latest implementation commit `b0453dda7a891642b1cd494fbb3f534dbf7629e5` passed push-triggered PostgreSQL 16 draft CI run #1187 (`48981395920`). A subsequent documentation-only `PROJECT_STATE.md` refresh is commit `085b2739eaf684b4c970a3f56bf6e9208353e45c`; no CI claim is made for that later documentation commit. Production trust boundaries remain open.
+**Updated:** 2026-12-12 — reconciled G-15-M03 exact-head CI and G-17/lifecycle findings. Latest implementation commit `b0453dda7a891642b1cd494fbb3f534dbf7629e5` passed push-triggered PostgreSQL 16 draft CI run #1187 (`48981395920`). Subsequent documentation-only refreshes are `PROJECT_STATE.md` commit `085b2739eaf684b4c970a3f56bf6e9208353e45c` and this register commit (current register commit `3988574d70e80c489983f938c1e5a79f6535d783`); no CI claim is made for those documentation commits. Production trust boundaries remain open.
 **Written by:** the implementation agent. This is **not** a Supervisor review and **not** a Product Owner decision.
 **Machine-readable twin:** `docs/phase2/unresolved_items.json` (same items, same fields; the JSON is authoritative for tooling, this file for reading).
 
