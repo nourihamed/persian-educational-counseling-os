@@ -1,0 +1,86 @@
+# G17-H05 — Runtime Lifecycle Write Hardening and Acceptance Test Matrix
+
+**Date:** 2026-12-12  
+**Status:** TEST/DESIGN CONTRACT ONLY — NOT IMPLEMENTED  
+**Related findings:** G17-H05 HIGH/OPEN; LIFECYCLE-ACTOR-01 CRITICAL/OPEN; G17-H04 HIGH/OPEN  
+**Reviewed PR head:** `17e2a1c7a4c9565365286e64473d2908286bcbcf`  
+**Data boundary:** D-014 synthetic-only.
+
+## 1. Verified privilege and RLS boundary
+
+The current draft first revokes all table privileges from the Workspace Runtime role, then re-grants table-level `SELECT,INSERT,UPDATE` across a broad list that includes `activities` and `assignments` (`workspace_roles_setup_draft.sql` lines 125–143). No later table- or column-level REVOKE for these two tables was found in the complete reviewed role-setup file. The later G-15/G-17 domain-writer block grants the separate NOLOGIN synthetic domain writer SELECT on these tables, not lifecycle UPDATE (lines 650–656).
+
+The transfer-freeze catalog `student_scoped_tables` dynamically includes ordinary public tables carrying `student_id` or `enrollment_id`, excluding only named exceptions, so both `activities` and `assignments` are in the student-scoped RLS/transfer-barrier population (transfer-freeze SQL lines 258–295). This matters: an authorized Runtime principal can pass the row-level student scope check for a row it is entitled to access. RLS does not constrain the UPDATE to a particular column or approved lifecycle edge.
+
+The reviewed schema defines the state columns but no Assignment/Activity lifecycle event tables or state-transition guard. The Activity trigger protects `student_id` and `activity_kind`, not `state`. No Assignment lifecycle trigger was found. Therefore the concrete defect is not cross-tenant row reachability; it is excessive state-changing authority **within an otherwise authorized row**.
+
+## 2. Least-privilege target (design recommendation; no grants changed)
+
+1. General Runtime must not hold table-level UPDATE on either lifecycle-bearing table.
+2. Replace broad UPDATE with explicit column grants only for non-lifecycle fields whose legitimate write use-cases and actor authority are documented and approved. Do not pre-authorize `due_at` changes: G-17 due-date edit authority/effective-time policy remains unresolved.
+3. General Runtime must not insert/update/delete lifecycle event rows directly. The eventual command boundary owns event append and projection mutation atomically.
+4. The command boundary must derive the business actor from verified principal context, lock/revalidate current student and responsible-counselor scope at the serialization point, enforce the exact PO-approved edge, and append the event in the same transaction as the state projection.
+5. The separate synthetic domain writer remains test-only and must not become a production actor or general-purpose lifecycle writer.
+6. Enumerate effective privileges after the entire bootstrap, including inherited role membership, PUBLIC, SECURITY DEFINER ownership, default privileges and later GRANT statements. A local REVOKE is not proof if another grant path restores authority.
+7. Keep tenant RLS and transfer freeze as independent mandatory boundaries. Neither substitutes for lifecycle transition authorization.
+
+## 3. Acceptance tests required before any lifecycle write enablement
+
+These are proposed IDs, not currently executable or counted as implemented tests.
+
+| Test ID | Setup / operation | Required result |
+|---|---|---|
+| G17-H05-DB-01 | Inspect effective Runtime privilege on `activities.state` after full bootstrap | No UPDATE privilege |
+| G17-H05-DB-02 | Inspect effective Runtime privilege on `assignments.state` after full bootstrap | No UPDATE privilege |
+| G17-H05-DB-03 | Authorized Runtime principal directly UPDATEs its own student's Activity state | Denied at DB privilege boundary; no row change |
+| G17-H05-DB-04 | Authorized Runtime principal directly UPDATEs its own student's Assignment state | Denied at DB privilege boundary; no row change |
+| G17-H05-DB-05 | Runtime attempts state update through every exposed view/function path | Denied unless the exact path is the reviewed lifecycle command |
+| G17-H05-DB-06 | Runtime attempts direct INSERT/UPDATE/DELETE on lifecycle event tables | Denied; command boundary only |
+| G17-H05-DB-07 | Runtime has approved access to an unrelated non-lifecycle field | Only explicitly granted and approved column operations succeed; no assumption is made for unresolved fields |
+| G17-H05-DB-08 | Runtime attempts a lifecycle update against another student's row | Denied by both privilege and RLS boundaries; no data disclosure |
+| G17-H05-DB-09 | Parent, Worker, Exporter and unknown DB roles attempt lifecycle writes | Denied |
+| G17-H05-DB-10 | Synthetic domain writer attempts direct Assignment/Activity lifecycle update | Denied; test identity is not a production command path |
+| G17-H05-DB-11 | Runtime executes every later role setup/bootstrap block, then effective privilege audit runs | No later/inherited grant restores lifecycle UPDATE |
+| G17-H05-DB-12 | SECURITY DEFINER owner/function inventory | No unreviewed alternate lifecycle mutation path |
+| G17-H05-DB-13 | Approved student/counselor command edge | Exactly the PO-approved actor/from/to tuple succeeds |
+| G17-H05-DB-14 | Unlisted edge, wrong actor category, wrong responsible counselor, or cross-student actor | Denied; state and event history unchanged |
+| G17-H05-DB-15 | Counselor cancellation/reopen edge without required reason | Denied; no partial write |
+| G17-H05-DB-16 | Same idempotency key and same command payload | Original result returned only after current caller and target authorization |
+| G17-H05-DB-17 | Same idempotency key with different payload | Conflict; no second event or projection mutation |
+| G17-H05-DB-18 | Caller loses assignment/authority before replay | Replay disclosure denied after fresh authorization |
+| G17-H05-DB-19 | Two concurrent transitions from the same prior state | Exactly one accepted; no forked event sequence |
+| G17-H05-DB-20 | Event UPDATE/DELETE/TRUNCATE attempt by application roles | Rejected; append-only history retained |
+| G17-H05-DB-21 | Event append succeeds but projection update fails (and inverse) | Entire transaction rolls back; no event/projection divergence |
+| G17-H05-DB-22 | Transfer freeze begins while a lifecycle command races | Lock/order contract produces one deterministic outcome; no post-freeze source mutation |
+| G17-H05-DB-23 | Source ownership generation changes before command commit | Command fails closed; no source state/event mutation |
+| G17-H05-DB-24 | Actor attribution inspection | Business actor is verified principal; technical executor is separately identified and cannot impersonate |
+
+### Test assertions
+
+Every negative test must assert:
+- the expected SQLSTATE / stable error class;
+- zero changed state rows;
+- zero appended events;
+- no leaked event payload or idempotency result;
+- no side effects in audit/notification/outbox except a deliberately designed denied-attempt security audit.
+
+Every concurrency test must use independent database sessions and deterministic barriers, not sleeps alone. Every role test must run against the final role graph produced by the complete bootstrap sequence.
+
+## 4. Explicit non-goals / unresolved policy
+
+This test contract does not decide:
+- correction/reversal policy;
+- review outcomes;
+- reschedule/defer/carry-forward/pause;
+- Assignment/Activity due-date edit authority or effective time;
+- historical event backfill;
+- trusted principal broker/verifier topology;
+- Platform Security approval of crypto, keys, mTLS, database command API or deployment.
+
+These remain blocked/fail-closed. No new Product Owner decision is inferred.
+
+## 5. Gate
+
+G17-H05 remains HIGH/OPEN until the direct Runtime state-write path is removed and the negative DB tests pass on the final integrated bootstrap. LIFECYCLE-ACTOR-01 remains CRITICAL/OPEN/BLOCKING until trusted actor binding and authorization are approved and proven. G17-H04 remains HIGH/OPEN until the event/projection command design is implemented and tested.
+
+No SQL, schema, API, grants, keys, migration, deployment or production data were changed or authorized. Phase 2 NOT READY; Phase 3 NOT AUTHORIZED; PR #15 Open/Draft/Unmerged.
