@@ -53,7 +53,7 @@ This is a replay/idempotency defect: the timezone is server-derived snapshot dat
    - Change the Workspace timezone to B.
    - Retry the original Activity/key/offset payload and assert the original Series UUID is returned.
    - Assert the stored timezone and local start date remain unchanged.
-   - Assert changed offsets and changed student/Activity intent are still rejected.
+   - Assert changed offsets on the same Activity/key are rejected. Preserve the approved Activity-scoped namespace: the same opaque key on a different Activity remains independent and valid.
 6. Retain all existing race tests and synthetic-only grants. Do not grant Runtime/Worker/Exporter write authority as part of this fix.
 
 ## Gate impact
