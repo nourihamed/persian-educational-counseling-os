@@ -12,7 +12,7 @@ This change converts the approved G-17 fail-closed baseline into enforceable dra
 
 ## 2. Five Progress source families
 
-| Family | Source table | Actor semantics required by approved policy | Current Phase 2 disposition |
+| Family | Source table | Candidate actor distinctions to preserve (not yet approved per family) | Current Phase 2 disposition |
 |---|---|---|---|
 | Study Session | study_sessions | Performer and recorder are distinct where both are evidenced | Read-only to application identities; source actor remains NULL |
 | Test Attempt | test_attempts / test_responses | Submitter is distinct from later analyzer/reviewer | Read-only to application identities; source actor remains NULL |
@@ -20,7 +20,7 @@ This change converts the approved G-17 fail-closed baseline into enforceable dra
 | Review | reviews | Series initiator is distinct from execution/completion actor | Read-only to application identities; source actor remains NULL; missed is derived |
 | Class Session Attendance | class_session_participants | Recorder and verifier/corrector remain distinct where applicable | Read-only to application identities; source actor remains NULL |
 
-The exact per-family originator roles, actor requirements, correction/reversal authority, retention/visibility after transfer and historical evidence requirements remain unresolved. The approval authorizes only the fail-closed baseline. No generic actor UUID, caller-supplied actor or backfill is introduced.
+The examples in the table are candidate semantic distinctions only, not a final per-family assignment of performer/recorder/reviewer roles. The Product Owner approved event-specific provenance in principle, but the exact per-family originator roles, actor requirements, correction/reversal authority, retention/visibility after transfer and historical evidence requirements remain unresolved. The approval authorizes only the fail-closed baseline. No generic actor UUID, caller-supplied actor or backfill is introduced.
 
 ## 3. Enforced draft privilege boundary
 
