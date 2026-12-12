@@ -888,3 +888,8 @@ CI #1202 succeeded on parent `17e2a1c7a4c9565365286e64473d2908286bcbcf`; it does
 ### G15-M03 — CLOSED (reconciled 2026-12-12)
 
 The older G15_TIMEZONE_IDEMPOTENCY_INDEPENDENT_FOLLOWUP_2026-12-12.md OPEN status is stale. At review head 4482a2e, both workspace_review_progress_draft.sql (blob 7bdbaf178d462f8e29a0b120a965664e0ec7cfec) and workspace_review_progress_tests.sql (blob 3a59fadddba710b3b8815db8e143c8892a010c58) are identical to exact tested commit b0453dda. Actions run #1187 (48981395920) SUCCESS logs PASS G15-17 and G15-18. Existing idempotency replay is resolved before current Workspace timezone read; stable student/offset inputs are compared; original timezone snapshot is preserved. G15-M03 CLOSED for these tested scenarios. See G15_M03_STATUS_RECONCILIATION_2026-12-12.md (commit efdbb2c). G-15 remains OPEN/BLOCKING for separate policy/authority items. No production writes authorized.
+
+
+### G-16 current status reconciliation (2026-12-12)
+
+The 2026-12-10 independent review's LE-1/LE-2/LE-3 OPEN statement is superseded by G16_LOCK_ORDER_REVIEW_FOLLOWUP_2026-12-11.md for the specific tested lock-order draft behavior: LE-1..LE-3 CLOSED within stated scope; LE-3 entitlement resolver remains fail-closed. No production authorization follows. Current tree has no G-16 SQL implementation or executable G-16 acceptance test file; 299 IDs remain planned only. RF-01/X-06, X-03/PS-1..PS-8, G16-H03 and X-07 Platform Security co-approval remain open. X-07 PO policy is selected (full G-16 history transfer, former counselor identity hidden from destination), but no implementation authorized. See G16_STATUS_RECONCILIATION_2026-12-12.md (commit 64f01ac).
