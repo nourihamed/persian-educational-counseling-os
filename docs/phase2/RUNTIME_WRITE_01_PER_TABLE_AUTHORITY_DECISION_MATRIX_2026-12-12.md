@@ -136,3 +136,8 @@ Runtime/Worker/Exporter/Function Owner INSERT/UPDATE/DELETE on `notification_pre
 ### RESOLVED IN SYNTHETIC DRAFT — FILE-OBJECT-WRITE-01
 
 Runtime/Worker/Exporter/Function Owner INSERT/UPDATE/DELETE on `private_file_objects` are revoked; Runtime SELECT remains. There is no approved ingestion/scanning/key-management writer or object-store client. Existing trigger tests still prove immutability/state transitions under the table owner, but this does not authorize application writes. Platform Security approval for storage, malware scanning, encryption/key lifecycle, signed download and cross-tenant read fencing remains OPEN/HIGH.
+
+
+## 2026-12-12 — Preference and file-object write-freeze CI result
+
+GitHub Actions run #1348 passed on exact head `9408829e181434451ac471ed842b768df8a5f211` (34/34 workflow steps, no failures). This includes Runtime/Worker/Exporter/Function Owner DML revocation on `notification_preferences` and `private_file_objects`, per-column role assertions, and the disposable transfer-freeze test harness's temporary Runtime UPDATE grant used only to reach the row trigger. The normal bootstrap remains read-only for application identities; the temporary grant exists only in `workspace_freeze_test` and is not part of production or normal role setup.
