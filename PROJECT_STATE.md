@@ -1837,3 +1837,14 @@ Added a catalog-driven diagnostic to `workspace_role_privilege_tests.sql`. Postg
 
 **RUNTIME-WRITE-01 remains HIGH / OPEN.** No additional grants were changed. Each remaining table still requires a reviewed actor/tenant/column/correction/audit contract before least-privilege remediation. See the matrix document. Phase 2 NOT READY; Phase 3 NOT AUTHORIZED.
 
+
+
+## 2026-12-12 — RUNTIME-WRITE-01 effective application identity coverage
+
+The PostgreSQL 16 role privilege test was expanded after the initial Runtime-only diagnostic:
+
+- It now fails if any of the 11 explicitly protected source/lifecycle tables retain INSERT/UPDATE/DELETE for Runtime, Runtime login, Worker, Worker login, Exporter, Exporter login or Function Owner.
+- It emits effective table-level and column-only write privileges for all seven identities across public base/partitioned tables. This reports inherited login-role privileges as well as group-role and Function Owner privileges.
+- The report remains diagnostic; it does not approve any of the 19 remaining Runtime targets or establish their actor/column authority.
+
+This change does not add or remove any grant. Exact-head PostgreSQL 16 CI is required before claiming test verification. RUNTIME-WRITE-01 remains HIGH/OPEN; RF-01 and LIFECYCLE-ACTOR-01 remain CRITICAL/OPEN/BLOCKING. D-014 synthetic-only; Phase 2 NOT READY; Phase 3 NOT AUTHORIZED; PR #15 Open/Draft/Unmerged.
