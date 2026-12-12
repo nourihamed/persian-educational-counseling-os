@@ -1003,3 +1003,8 @@ GitHub Actions run #1312 passed on functional code commit `1ca2f3b851ddda6051902
 ## 2026-12-12 — Phase 2 mastery write freeze
 
 The base role bootstrap now revokes INSERT/UPDATE/DELETE on `student_topic_mastery` from Runtime, Worker, Exporter and Function Owner while preserving Runtime SELECT. Mastery score/confidence are treated as derived educational interpretations until Phase 16 defines source assessment, provenance, calculation version and recomputation. CI role tests assert table-level and per-column write denial for Runtime and Runtime login. This is a Phase 2 synthetic-draft containment boundary, not a Phase 16 product decision; writes remain disabled until the Phase 16 model and authorized command are approved.
+
+
+## 2026-12-12 — Notification table write freeze
+
+The base role bootstrap now revokes INSERT/UPDATE/DELETE on `in_app_notifications` from Runtime, Worker, Exporter and Function Owner. Runtime and Worker retain SELECT only. The current schema exposes `read_at` but no distinct delivery-state/attempt fields; the prior Worker table-level UPDATE could therefore mutate recipient-owned read state and immutable recipient/payload fields. Role tests now assert table-level and per-column DML denial for Runtime/Runtime login/Worker/Worker login and preserve SELECT. This is a fail-closed synthetic-draft boundary; notification writes may return only after a typed creation/recipient command, explicit delivery-state schema and Platform Security-approved principal binding. Exact-head CI is pending for this change.
