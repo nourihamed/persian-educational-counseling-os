@@ -312,6 +312,7 @@ DECLARE
   principal record;
   identity_name text;
   protected_table text;
+  protected_column text;
   t record;
   c record;
 BEGIN
@@ -326,11 +327,30 @@ BEGIN
       'exam_results','class_session_participants','reviews','daily_routines',
       'progress_snapshots','risk_assessments'
     ] LOOP
-      IF has_table_privilege(identity_name,format('public.%I',protected_table),'INSERT,UPDATE,DELETE') THEN
+      IF has_table_privilege(identity_name,format('public.%I',protected_table),'INSERT')
+         OR has_table_privilege(identity_name,format('public.%I',protected_table),'UPDATE')
+         OR has_table_privilege(identity_name,format('public.%I',protected_table),'DELETE') THEN
         RAISE EXCEPTION
-          'FAIL RUNTIME-WRITE-01 protected table % remains writable by effective identity %',
+          'FAIL RUNTIME-WRITE-01 protected table % retains table-level DML for effective identity %',
           protected_table,identity_name;
       END IF;
+
+      -- Column grants can survive a table-level REVOKE; fail closed on those too.
+      FOR protected_column IN
+        SELECT a.attname
+          FROM pg_attribute a
+         WHERE a.attrelid=format('public.%I',protected_table)::regclass
+           AND a.attnum>0 AND NOT a.attisdropped
+      LOOP
+        IF has_column_privilege(identity_name,format('public.%I',protected_table),
+                                protected_column,'INSERT')
+           OR has_column_privilege(identity_name,format('public.%I',protected_table),
+                                   protected_column,'UPDATE') THEN
+          RAISE EXCEPTION
+            'FAIL RUNTIME-WRITE-01 protected table %.% retains column DML for effective identity %',
+            protected_table,protected_column,identity_name;
+        END IF;
+      END LOOP;
     END LOOP;
   END LOOP;
 
