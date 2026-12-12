@@ -297,57 +297,99 @@ BEGIN
 END $pub$;
 
 
--- RUNTIME-WRITE-01 diagnostic: emit the effective table-level and column-level Runtime write surface.
--- This is an inventory report, not an authorization approval. It makes remaining broad grants visible
--- in CI so the per-table/per-column authority matrix can be completed without guessing.
+-- RUNTIME-WRITE-01 effective privilege diagnostic.
+-- Reports table-level and column-only write surfaces for every application identity,
+-- including inherited LOGIN identities. This is visibility only, never an allowlist.
 DO $runtime_write_matrix$
 DECLARE
   runtime_role text := 'ws_'||current_setting('app.workspace_key')||'_runtime';
+  runtime_login text := 'ws_'||current_setting('app.workspace_key')||'_runtime_login';
+  worker_role text := 'ws_'||current_setting('app.workspace_key')||'_worker';
+  worker_login text := 'ws_'||current_setting('app.workspace_key')||'_worker_login';
+  exporter_role text := 'ws_'||current_setting('app.workspace_key')||'_exporter';
+  exporter_login text := 'ws_'||current_setting('app.workspace_key')||'_exporter_login';
+  function_owner text := 'ws_'||current_setting('app.workspace_key')||'_function_owner';
+  principal record;
   t record;
   c record;
 BEGIN
-  FOR t IN
-    SELECT cl.oid, ns.nspname, cl.relname
-      FROM pg_class cl JOIN pg_namespace ns ON ns.oid=cl.relnamespace
-     WHERE ns.nspname='public' AND cl.relkind IN ('r','p')
-     ORDER BY cl.relname
-  LOOP
-    IF has_table_privilege(runtime_role,t.oid,'INSERT')
-       OR has_table_privilege(runtime_role,t.oid,'UPDATE')
-       OR has_table_privilege(runtime_role,t.oid,'DELETE')
-       OR has_table_privilege(runtime_role,t.oid,'TRUNCATE')
-       OR has_table_privilege(runtime_role,t.oid,'REFERENCES')
-       OR has_table_privilege(runtime_role,t.oid,'TRIGGER') THEN
-      RAISE NOTICE 'RUNTIME_TABLE_WRITE_MATRIX table=%.% INSERT=% UPDATE=% DELETE=% TRUNCATE=% REFERENCES=% TRIGGER=%',
-        t.nspname,t.relname,
-        has_table_privilege(runtime_role,t.oid,'INSERT'),
-        has_table_privilege(runtime_role,t.oid,'UPDATE'),
-        has_table_privilege(runtime_role,t.oid,'DELETE'),
-        has_table_privilege(runtime_role,t.oid,'TRUNCATE'),
-        has_table_privilege(runtime_role,t.oid,'REFERENCES'),
-        has_table_privilege(runtime_role,t.oid,'TRIGGER');
-    END IF;
+  -- Assert that the eleven policy-protected source/lifecycle tables remain non-writable
+  -- by all ordinary application roles, not just the Runtime group role.
+  FOREACH principal IN ARRAY ARRAY[
+    runtime_role,runtime_login,worker_role,worker_login,
+    exporter_role,exporter_login,function_owner
+  ] LOOP
+    FOREACH t IN ARRAY ARRAY[
+      'activities','assignments','study_sessions','test_attempts','test_responses',
+      'exam_results','class_session_participants','reviews','daily_routines',
+      'progress_snapshots','risk_assessments'
+    ] LOOP
+      IF has_table_privilege(principal,format('public.%I',t),'INSERT,UPDATE,DELETE') THEN
+        RAISE EXCEPTION
+          'FAIL RUNTIME-WRITE-01 protected table % remains writable by effective identity %',
+          t,principal;
+      END IF;
+    END LOOP;
   END LOOP;
 
-  FOR c IN
-    SELECT ns.nspname,cl.relname,a.attname,cl.oid
-      FROM pg_attribute a
-      JOIN pg_class cl ON cl.oid=a.attrelid
-      JOIN pg_namespace ns ON ns.oid=cl.relnamespace
-     WHERE ns.nspname='public' AND cl.relkind IN ('r','p')
-       AND a.attnum>0 AND NOT a.attisdropped
-       AND (
-         (NOT has_table_privilege(runtime_role,cl.oid,'INSERT')
-           AND has_column_privilege(runtime_role,cl.oid,a.attname,'INSERT'))
-         OR
-         (NOT has_table_privilege(runtime_role,cl.oid,'UPDATE')
-           AND has_column_privilege(runtime_role,cl.oid,a.attname,'UPDATE'))
-       )
-     ORDER BY cl.relname,a.attnum
+  -- Emit effective grants separately for group roles and their LOGIN members so direct,
+  -- inherited, PUBLIC and column-level privilege paths are visible in CI.
+  FOR principal IN
+    SELECT * FROM (VALUES
+      (runtime_role,'runtime_group'),
+      (runtime_login,'runtime_login'),
+      (worker_role,'worker_group'),
+      (worker_login,'worker_login'),
+      (exporter_role,'exporter_group'),
+      (exporter_login,'exporter_login'),
+      (function_owner,'function_owner')
+    ) AS identities(role_name,identity_label)
   LOOP
-    RAISE NOTICE 'RUNTIME_COLUMN_WRITE_MATRIX table=%.% column=% INSERT=% UPDATE=%',
-      c.nspname,c.relname,c.attname,
-      has_column_privilege(runtime_role,c.oid,c.attname,'INSERT'),
-      has_column_privilege(runtime_role,c.oid,c.attname,'UPDATE');
+    FOR t IN
+      SELECT cl.oid,ns.nspname,cl.relname
+        FROM pg_class cl JOIN pg_namespace ns ON ns.oid=cl.relnamespace
+       WHERE ns.nspname='public' AND cl.relkind IN ('r','p')
+       ORDER BY cl.relname
+    LOOP
+      IF has_table_privilege(principal.role_name,t.oid,'INSERT')
+         OR has_table_privilege(principal.role_name,t.oid,'UPDATE')
+         OR has_table_privilege(principal.role_name,t.oid,'DELETE')
+         OR has_table_privilege(principal.role_name,t.oid,'TRUNCATE')
+         OR has_table_privilege(principal.role_name,t.oid,'REFERENCES')
+         OR has_table_privilege(principal.role_name,t.oid,'TRIGGER') THEN
+        RAISE NOTICE
+          'APP_WRITE_TABLE_MATRIX identity=% role=% table=%.% INSERT=% UPDATE=% DELETE=% TRUNCATE=% REFERENCES=% TRIGGER=%',
+          principal.identity_label,principal.role_name,t.nspname,t.relname,
+          has_table_privilege(principal.role_name,t.oid,'INSERT'),
+          has_table_privilege(principal.role_name,t.oid,'UPDATE'),
+          has_table_privilege(principal.role_name,t.oid,'DELETE'),
+          has_table_privilege(principal.role_name,t.oid,'TRUNCATE'),
+          has_table_privilege(principal.role_name,t.oid,'REFERENCES'),
+          has_table_privilege(principal.role_name,t.oid,'TRIGGER');
+      END IF;
+    END LOOP;
+
+    FOR c IN
+      SELECT ns.nspname,cl.relname,a.attname,cl.oid
+        FROM pg_attribute a
+        JOIN pg_class cl ON cl.oid=a.attrelid
+        JOIN pg_namespace ns ON ns.oid=cl.relnamespace
+       WHERE ns.nspname='public' AND cl.relkind IN ('r','p')
+         AND a.attnum>0 AND NOT a.attisdropped
+         AND (
+           (NOT has_table_privilege(principal.role_name,cl.oid,'INSERT')
+             AND has_column_privilege(principal.role_name,cl.oid,a.attname,'INSERT'))
+           OR
+           (NOT has_table_privilege(principal.role_name,cl.oid,'UPDATE')
+             AND has_column_privilege(principal.role_name,cl.oid,a.attname,'UPDATE'))
+         )
+       ORDER BY cl.relname,a.attnum
+    LOOP
+      RAISE NOTICE
+        'APP_WRITE_COLUMN_MATRIX identity=% role=% table=%.% column=% INSERT=% UPDATE=%',
+        principal.identity_label,principal.role_name,c.nspname,c.relname,c.attname,
+        has_column_privilege(principal.role_name,c.oid,c.attname,'INSERT'),
+        has_column_privilege(principal.role_name,c.oid,c.attname,'UPDATE');
+    END LOOP;
   END LOOP;
 END $runtime_write_matrix$;
