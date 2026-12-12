@@ -350,9 +350,11 @@ SELECT fz_err('FRZ-34 unfreeze after the ownership switch is prohibited',
  $q$SELECT unfreeze_student_after_abort('tok-case-3','d9000000-0000-0000-0000-000000000003','too late')$q$,'23514','prohibited after the switch');
 RESET SESSION AUTHORIZATION;
 SET SESSION AUTHORIZATION :"runtime_role";
-SELECT fz_err('FRZ-35 a fenced student can never be written again',
- $q$INSERT INTO study_sessions(study_session_id,student_id,started_at,actual_minutes) VALUES (gen_random_uuid(),'e9000000-0000-0000-0000-000000000001',now(),30)$q$,'23514','permanently fenced');
+SELECT fz_err('FRZ-35a Runtime remains unable to write a StudySession for a fenced student',
+ $q$INSERT INTO study_sessions(study_session_id,student_id,started_at,actual_minutes) VALUES (gen_random_uuid(),'e9000000-0000-0000-0000-000000000001',now(),30)$q$,'42501');
 RESET SESSION AUTHORIZATION;
+SELECT fz_err('FRZ-35b the permanent transfer fence also blocks the table owner',
+ $q$INSERT INTO study_sessions(study_session_id,student_id,started_at,actual_minutes) VALUES (gen_random_uuid(),'e9000000-0000-0000-0000-000000000001',now(),30)$q$,'23514','permanently fenced');
 SELECT fz_err('FRZ-36 a fenced freeze record cannot be reopened even by the table owner',
  $q$UPDATE student_transfer_freezes SET state='unfrozen', unfrozen_at=now() WHERE freeze_token='tok-case-3'$q$,'23514','permanently fenced');
 DO $t$ BEGIN
