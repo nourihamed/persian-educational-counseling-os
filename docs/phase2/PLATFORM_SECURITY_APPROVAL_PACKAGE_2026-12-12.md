@@ -124,3 +124,17 @@ D-014 synthetic-only. No production keys/certificates, migrations, deployment or
 
 The remaining 19 Runtime write targets are enumerated in `RUNTIME_WRITE_REMAINING_TABLE_AUTHORITY_MATRIX_2026-12-12.md`. A catalog-driven diagnostic now reports table-level and column-only Runtime write privileges in PostgreSQL 16 CI. RUNTIME-WRITE-01 remains HIGH/OPEN until Platform/Product authority is approved per table and column. The 11-table fail-closed overlay remains in place; no additional grants changed.
 
+
+
+## 8. 2026-12-12 — Effective application-role containment evidence
+
+The PostgreSQL 16 privilege test has been expanded beyond the initial Runtime-only inventory. On the synthetic draft role graph it now:
+
+- asserts that the 11 protected Activity/Assignment, Progress source, Review, DailyRoutine, ProgressSnapshot and RiskAssessment tables have no INSERT/UPDATE/DELETE privilege for Runtime, Runtime login, Worker, Worker login, Exporter, Exporter login or Function Owner;
+- emits effective table-level and column-only write privilege diagnostics for those seven identities across public base/partitioned tables, including inherited login-role privileges.
+
+GitHub Actions run #1280 completed SUCCESS on commit `c0d76f9179b63850e01c71d5913f472a06509669` (34/34 workflow steps, no failures). This proves only the wired synthetic draft database-role assertions and diagnostic. It does not approve any production role, trust protocol, command owner, or the 19 remaining Runtime grant targets.
+
+The latest documentation reconciliation is on PR head `1aba1308aa857b7ff306d1e906b571ba5bc36d37`; exact-head CI run #1284 is in progress. This section does not alter the approval boundaries in Sections 2–4.
+
+**No approval has been granted by this evidence.** RF-01 and LIFECYCLE-ACTOR-01 remain CRITICAL/OPEN/BLOCKING; G-16 transfer security co-approval remains OPEN/BLOCKING; RUNTIME-WRITE-01 remains HIGH/OPEN. PR #15 Open/Draft/Unmerged; D-014 synthetic-only; Phase 2 NOT READY; Phase 3 NOT AUTHORIZED.
