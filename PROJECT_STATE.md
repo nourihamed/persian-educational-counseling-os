@@ -1,3 +1,45 @@
+# CURRENT PROJECT STATE — PHASE 2 (verified update 2026-12-12, G-17 provenance and RF-01 read-path review)
+
+## Latest supervisor work on the implementation branch
+
+- PR #15 remains Open / Draft / Unmerged. Branch: `implementation/phase2-supervisor-remediation-2026-12-04`. No merge, rebase or main update was performed.
+- Added `docs/phase2/G17_PROGRESS_PROVENANCE_FIVE_FAMILY_ACCEPTANCE_MATRIX_2026-12-12.md` at commit `ae44e9981333ae1ad5a3629a4150f04b4b9ecf64`.
+  - Static schema/view review confirms all five Progress source branches (StudySession, TestAttempt, ExamResult, Review, ClassSessionAttendance) currently emit NULL for `source_actor_membership_id`.
+  - Existing creator, timestamp and database-role fields are not evidence of the event's human business actor.
+  - The document records per-family source findings and a positive/negative/RLS/revocation/replay/correction acceptance matrix.
+  - Exact-head PostgreSQL 16 Actions run #1192 (ID `48983844961`) completed SUCCESS on this exact commit; the job completed 34 steps. This verifies the existing wired draft workflow and consistency checks, not all proposed provenance cases.
+- Added `docs/phase2/LIFECYCLE_AUTHORIZATION_REPLAY_ORDERING_FOLLOWUP_2026-12-12.md` at commit `c6950cd9b2f864229f458de74d60f0dec820f5c0`.
+  - Static review confirms lifecycle commands accept caller-supplied actor UUIDs without comparing them to verified principal context.
+  - Archive lacks responsible-counselor enforcement; Reactivation requesting-actor authority remains unresolved/fail-closed.
+  - Both commands check/return idempotent replay before actor authorization. Any future enabled command must authenticate and authorize the current caller before returning a protected replay result.
+  - This is a future-boundary design defect; current Runtime/Worker/Exporter ACL containment remains in place. No exploit of a currently reachable Runtime path is claimed.
+  - No workflow run was returned for this documentation-only commit at review time; no CI success is claimed for it.
+- Added `docs/phase2/RF01_PROTECTED_READ_PATH_INVENTORY_2026-12-12.md` at commit `fbcbe2de0ad699f13402a3378dd74c1818f0658e`.
+  - Maps 18 protected read surfaces and 16 proposed test IDs.
+  - Distinguishes local RLS/assignment controls and write freeze from missing authoritative Control Plane ownership/read fencing.
+  - Marks API/service, storage, signed URL, queue, cache, support and other paths NOT VERIFIED where source evidence was unavailable; does not infer implementation.
+  - No workflow run was returned for this documentation-only commit at review time; no CI success is claimed for it.
+- PR comments recorded all three deliverables and their evidence boundaries.
+
+## Current findings and gates
+
+- **RF-01 — CRITICAL / OPEN / BLOCKING:** Product Owner selected online authoritative ownership validation (Option A), but Platform Security protocol, consistency/read serialization, principal binding, complete read-path implementation and deterministic tests remain outstanding.
+- **LIFECYCLE-ACTOR-01 — CRITICAL / OPEN / BLOCKING:** actor/principal binding, Archive authority, Reactivation authority and authorization-before-replay remain unresolved. Keep lifecycle EXECUTE restricted to the per-Workspace NOLOGIN synthetic identity.
+- **G17-M01 — MEDIUM / OPEN:** five-family actor provenance absent; current NULL projection is safe non-inference, not complete provenance.
+- **G17-H04 — HIGH / OPEN:** append-only Assignment/Activity event ledger and atomic lifecycle commands remain absent.
+- G-15 overall remains OPEN/BLOCKING for unresolved human start/execution/correction, timezone/DST and mastery semantics.
+- G-16 remains DESIGN ONLY / NOT APPROVED; no G-16 executable acceptance suite or production read/write implementation is authorized. X-07 Product Owner policy is selected but Security co-approval remains outstanding.
+
+## Restrictions
+
+- Phase 2: **NOT READY**. Phase 3: **NOT AUTHORIZED**.
+- D-014 synthetic-only. No real student/customer data, production keys/certificates, Runtime/Worker/Exporter production read/write enablement, migrations or deployment.
+- No protocol, crypto, trust topology, grants, SQL, schema or runtime behavior was changed in the three latest documentation-only deliverables.
+- Green CI for commit `ae44e998...` does not test the proposed G17 provenance matrix as executable cases; commits `c6950cd...` and `fbcbe2d...` have no CI success claim.
+- Next dependency for RF-01 is Platform Security's versioned design and approval; no Product Owner decision is currently requested by this read-path inventory.
+
+---
+
 # CURRENT PROJECT STATE — PHASE 2 (verified update 2026-12-12, G15-M03 exact-head CI)
 
 ## G-15-M03 — timezone-stable idempotency retry and concurrent race recovery
