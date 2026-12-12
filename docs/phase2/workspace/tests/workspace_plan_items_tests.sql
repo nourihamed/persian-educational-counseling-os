@@ -527,7 +527,7 @@ INSERT INTO student_plans(plan_id,student_id) VALUES ('a4500000-0000-0000-0000-0
 SET SESSION AUTHORIZATION :"runtime_role";
 BEGIN;
 SELECT test_establish('counselor','b4000000-0000-0000-0000-00000000000a');
-SELECT pln_err('PLN-E1a the legacy version itself cannot be edited (read-only)', $q$UPDATE student_plan_versions SET plan_content='{"edited":true}' WHERE plan_version_id='a4510000-0000-0000-0000-000000000004'$q$,'23514');
+SELECT pln_err('PLN-E1a Runtime cannot edit a legacy version (column privilege boundary)', $q$UPDATE student_plan_versions SET plan_content='{"edited":true}' WHERE plan_version_id='a4510000-0000-0000-0000-000000000004'$q$,'42501','permission denied');
 SELECT pln_err('PLN-E1b ... nor written in counselor C''s name (impersonation)', $q$INSERT INTO student_plan_versions(plan_version_id,plan_id,version_no,input_snapshot,rule_version,plan_content,status,created_by_membership_id,supersedes_plan_version_id,change_reason)
   VALUES (gen_random_uuid(),'a4500000-0000-0000-0000-000000000004',2,'{}','manual-v1','{}','draft','b4000000-0000-0000-0000-00000000000c','a4510000-0000-0000-0000-000000000004','synthetic: converted from legacy')$q$,'42501','row-level security');
 SELECT pln_ok('PLN-E1c counselor A explicitly creates a NEW normalized version superseding the legacy one, with a reason', $q$INSERT INTO student_plan_versions(plan_version_id,plan_id,version_no,input_snapshot,rule_version,plan_content,status,created_by_membership_id,supersedes_plan_version_id,change_reason)
@@ -542,6 +542,11 @@ SELECT pln_err('PLN-E1d counselor B cannot do it for A''s student: the predecess
 COMMIT;
 SELECT pln_err('PLN-E1e with NO verified principal the runtime cannot create even a first version of A''s student''s plan', $q$INSERT INTO student_plan_versions(plan_version_id,plan_id,version_no,input_snapshot,rule_version,plan_content,status,created_by_membership_id)
   VALUES (gen_random_uuid(),'a4500000-0000-0000-0000-000000000100',1,'{}','manual-v1','{}','draft','b4000000-0000-0000-0000-00000000000a')$q$,'42501','row-level security');
+RESET SESSION AUTHORIZATION;
+SET SESSION AUTHORIZATION :"table_owner_role";
+SELECT pln_err('PLN-E1a2 table owner cannot edit a legacy version (legacy immutability trigger)',
+  $q$UPDATE student_plan_versions SET plan_content='{"edited":true}' WHERE plan_version_id='a4510000-0000-0000-0000-000000000004'$q$,
+  '23514','legacy_json plan version is read-only');
 RESET SESSION AUTHORIZATION;
 SELECT pln_true('PLN-E1f the legacy version is unchanged and still renders its stored JSON',
   (SELECT rendered FROM plan_version_rendered WHERE plan_version_id='a4510000-0000-0000-0000-000000000004') = '{"legacy":true}'::jsonb
