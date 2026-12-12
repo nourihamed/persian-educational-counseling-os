@@ -53,7 +53,7 @@ The initial blanket grant does not include DELETE. Later SQL may further narrow 
 
 ## 4. Recommended remediation sequence
 
-A. **Added to CI:** `workspace_role_privilege_tests.sql` emits a catalog-driven report for Runtime table-level INSERT/UPDATE/DELETE/TRUNCATE/REFERENCES/TRIGGER and column-only INSERT/UPDATE privileges across public base/partitioned tables. This is diagnostic output, not an allowlist; review of the remaining 19 targets is still required.
+A. **Expanded in CI:** `workspace_role_privilege_tests.sql` now asserts that all 11 protected Activity/Assignment, Progress source, Review, DailyRoutine, ProgressSnapshot and RiskAssessment tables have no INSERT/UPDATE/DELETE privilege for Runtime, Runtime login, Worker, Worker login, Exporter, Exporter login or Function Owner. It also emits catalog-driven effective table-level and column-only write privileges for each of those seven identities across public base/partitioned tables. This includes inherited login-role privileges and is diagnostic/containment evidence only, not an allowlist; review of the remaining 19 Runtime targets is still required.
 
 B. For each of the 19 tables, approve an operation matrix with: business actor, tenant/student scope, allowed columns, transition constraints, correction/reversal behavior, audit event, idempotency, and whether writes belong to Runtime, Worker or a dedicated command owner.
 
