@@ -389,14 +389,13 @@ BEGIN
   -- the verified-principal command/event-ledger path is approved and implemented, fail closed for
   -- Runtime, Worker and Exporter. Keep the existing Runtime SELECT grant from the base role setup.
   EXECUTE format('REVOKE INSERT,UPDATE,DELETE ON TABLE activities,assignments FROM PUBLIC,%I,%I,%I',rt,wk,ex);
-  -- G17's five Progress source families are read-only to application identities until each family has
-  -- an approved actor/authority/correction contract and a trusted-principal command path. Preserve
-  -- SELECT for scoped reads and the security-invoker Progress projection; no direct source-fact DML.
+  -- Five Progress source families are read-only to application identities until per-family authority,
+  -- actor provenance and trusted-principal command contracts are approved.
   EXECUTE format('REVOKE INSERT,UPDATE,DELETE ON TABLE study_sessions,test_attempts,test_responses,exam_results,class_session_participants FROM PUBLIC,%I,%I,%I',rt,wk,ex);
   EXECUTE format('GRANT SELECT ON TABLE review_series,review_generation_commands,review_effective_status,progress_base_facts TO %I',rt);
   EXECUTE format('GRANT SELECT ON TABLE progress_base_facts TO %I',dw);
   EXECUTE format('REVOKE ALL ON FUNCTION start_review_series(uuid,uuid,integer[],text,text), generate_review_for_offset(uuid,integer,text) FROM PUBLIC,%I,%I,%I',rt,wk,ex);
-  EXECUTE format('GRANT EXECUTE ON FUNCTION start_review_series(uuid,uuid,integer[],text,text), generate_review_for_offset(uuid,integer,text) TO %I',dw);
+  EXECUTE format('GRANT EXECUTE ON FUNCTION start_review_series(uuid,uuid,integer[],text), generate_review_for_offset(uuid,integer,text) TO %I',dw);
 END $domain_grants$;
 
 COMMIT;
@@ -624,32 +623,6 @@ BEGIN
   RETURN v_review_id;
 END; $body$;
 
--- G15-PO-02: persisted Review state is scheduled/completed/cancelled only.
--- "missed" is a read-only projection. Series-generated items become missed after their
--- Workspace-local scheduled date has ended; legacy rows use their stored absolute scheduled_at instant.
-CREATE VIEW review_effective_status WITH (security_invoker=true) AS
-SELECT r.review_id,
-       r.student_id,
-       r.state AS persisted_state,
-       CASE
-         WHEN r.state IN ('completed','cancelled') THEN r.state
-         WHEN r.state='scheduled' AND r.review_series_id IS NOT NULL
-           AND r.scheduled_local_date < (statement_timestamp() AT TIME ZONE r.timezone_name)::date
-           THEN 'missed'
-         WHEN r.state='scheduled' AND r.review_series_id IS NULL
-           AND r.scheduled_at < statement_timestamp()
-           THEN 'missed'
-         ELSE r.state
-       END AS effective_state,
-       r.scheduled_at,
-       r.scheduled_local_date,
-       r.timezone_name,
-       r.completed_at
-  FROM reviews r;
-
-COMMENT ON VIEW review_effective_status IS
-  'G-15 read model: missed is derived only; Series rows compare immutable local due date to current date in the Series IANA timezone; legacy rows compare stored absolute scheduled_at to statement time. No missed state is persisted.';
-
 CREATE VIEW progress_base_facts WITH (security_invoker=true) AS
 SELECT 'study_session'::text AS fact_kind, ss.student_id,
        ss.study_session_id, NULL::uuid AS test_attempt_id, NULL::uuid AS exam_result_id,
@@ -718,11 +691,7 @@ BEGIN
   -- the verified-principal command/event-ledger path is approved and implemented, fail closed for
   -- Runtime, Worker and Exporter. Keep the existing Runtime SELECT grant from the base role setup.
   EXECUTE format('REVOKE INSERT,UPDATE,DELETE ON TABLE activities,assignments FROM PUBLIC,%I,%I,%I',rt,wk,ex);
-  -- G17's five Progress source families are read-only to application identities until each family has
-  -- an approved actor/authority/correction contract and a trusted-principal command path. Preserve
-  -- SELECT for scoped reads and the security-invoker Progress projection; no direct source-fact DML.
-  EXECUTE format('REVOKE INSERT,UPDATE,DELETE ON TABLE study_sessions,test_attempts,test_responses,exam_results,class_session_participants FROM PUBLIC,%I,%I,%I',rt,wk,ex);
-  EXECUTE format('GRANT SELECT ON TABLE review_series,review_generation_commands,review_effective_status,progress_base_facts TO %I',rt);
+  EXECUTE format('GRANT SELECT ON TABLE review_series,review_generation_commands,progress_base_facts TO %I',rt);
   EXECUTE format('GRANT SELECT ON TABLE progress_base_facts TO %I',dw);
   EXECUTE format('REVOKE ALL ON FUNCTION start_review_series(uuid,uuid,integer[],text), generate_review_for_offset(uuid,integer,text) FROM PUBLIC,%I,%I,%I',rt,wk,ex);
   EXECUTE format('GRANT EXECUTE ON FUNCTION start_review_series(uuid,uuid,integer[],text), generate_review_for_offset(uuid,integer,text) TO %I',dw);
@@ -835,32 +804,6 @@ BEGIN
   RETURN v_review_id;
 END; $body$;
 
--- G15-PO-02: persisted Review state is scheduled/completed/cancelled only.
--- "missed" is a read-only projection. Series-generated items become missed after their
--- Workspace-local scheduled date has ended; legacy rows use their stored absolute scheduled_at instant.
-CREATE VIEW review_effective_status WITH (security_invoker=true) AS
-SELECT r.review_id,
-       r.student_id,
-       r.state AS persisted_state,
-       CASE
-         WHEN r.state IN ('completed','cancelled') THEN r.state
-         WHEN r.state='scheduled' AND r.review_series_id IS NOT NULL
-           AND r.scheduled_local_date < (statement_timestamp() AT TIME ZONE r.timezone_name)::date
-           THEN 'missed'
-         WHEN r.state='scheduled' AND r.review_series_id IS NULL
-           AND r.scheduled_at < statement_timestamp()
-           THEN 'missed'
-         ELSE r.state
-       END AS effective_state,
-       r.scheduled_at,
-       r.scheduled_local_date,
-       r.timezone_name,
-       r.completed_at
-  FROM reviews r;
-
-COMMENT ON VIEW review_effective_status IS
-  'G-15 read model: missed is derived only; Series rows compare immutable local due date to current date in the Series IANA timezone; legacy rows compare stored absolute scheduled_at to statement time. No missed state is persisted.';
-
 CREATE VIEW progress_base_facts WITH (security_invoker=true) AS
 SELECT 'study_session'::text AS fact_kind, ss.student_id,
        ss.study_session_id, NULL::uuid AS test_attempt_id, NULL::uuid AS exam_result_id,
@@ -929,11 +872,7 @@ BEGIN
   -- the verified-principal command/event-ledger path is approved and implemented, fail closed for
   -- Runtime, Worker and Exporter. Keep the existing Runtime SELECT grant from the base role setup.
   EXECUTE format('REVOKE INSERT,UPDATE,DELETE ON TABLE activities,assignments FROM PUBLIC,%I,%I,%I',rt,wk,ex);
-  -- G17's five Progress source families are read-only to application identities until each family has
-  -- an approved actor/authority/correction contract and a trusted-principal command path. Preserve
-  -- SELECT for scoped reads and the security-invoker Progress projection; no direct source-fact DML.
-  EXECUTE format('REVOKE INSERT,UPDATE,DELETE ON TABLE study_sessions,test_attempts,test_responses,exam_results,class_session_participants FROM PUBLIC,%I,%I,%I',rt,wk,ex);
-  EXECUTE format('GRANT SELECT ON TABLE review_series,review_generation_commands,review_effective_status,progress_base_facts TO %I',rt);
+  EXECUTE format('GRANT SELECT ON TABLE review_series,review_generation_commands,progress_base_facts TO %I',rt);
   EXECUTE format('GRANT SELECT ON TABLE progress_base_facts TO %I',dw);
   EXECUTE format('REVOKE ALL ON FUNCTION start_review_series(uuid,uuid,integer[],text), generate_review_for_offset(uuid,integer,text) FROM PUBLIC,%I,%I,%I',rt,wk,ex);
   EXECUTE format('GRANT EXECUTE ON FUNCTION start_review_series(uuid,uuid,integer[],text), generate_review_for_offset(uuid,integer,text) TO %I',dw);
@@ -1164,32 +1103,6 @@ BEGIN
   RETURN v_review_id;
 END; $body$;
 
--- G15-PO-02: persisted Review state is scheduled/completed/cancelled only.
--- "missed" is a read-only projection. Series-generated items become missed after their
--- Workspace-local scheduled date has ended; legacy rows use their stored absolute scheduled_at instant.
-CREATE VIEW review_effective_status WITH (security_invoker=true) AS
-SELECT r.review_id,
-       r.student_id,
-       r.state AS persisted_state,
-       CASE
-         WHEN r.state IN ('completed','cancelled') THEN r.state
-         WHEN r.state='scheduled' AND r.review_series_id IS NOT NULL
-           AND r.scheduled_local_date < (statement_timestamp() AT TIME ZONE r.timezone_name)::date
-           THEN 'missed'
-         WHEN r.state='scheduled' AND r.review_series_id IS NULL
-           AND r.scheduled_at < statement_timestamp()
-           THEN 'missed'
-         ELSE r.state
-       END AS effective_state,
-       r.scheduled_at,
-       r.scheduled_local_date,
-       r.timezone_name,
-       r.completed_at
-  FROM reviews r;
-
-COMMENT ON VIEW review_effective_status IS
-  'G-15 read model: missed is derived only; Series rows compare immutable local due date to current date in the Series IANA timezone; legacy rows compare stored absolute scheduled_at to statement time. No missed state is persisted.';
-
 CREATE VIEW progress_base_facts WITH (security_invoker=true) AS
 SELECT 'study_session'::text AS fact_kind, ss.student_id,
        ss.study_session_id, NULL::uuid AS test_attempt_id, NULL::uuid AS exam_result_id,
@@ -1258,11 +1171,7 @@ BEGIN
   -- the verified-principal command/event-ledger path is approved and implemented, fail closed for
   -- Runtime, Worker and Exporter. Keep the existing Runtime SELECT grant from the base role setup.
   EXECUTE format('REVOKE INSERT,UPDATE,DELETE ON TABLE activities,assignments FROM PUBLIC,%I,%I,%I',rt,wk,ex);
-  -- G17's five Progress source families are read-only to application identities until each family has
-  -- an approved actor/authority/correction contract and a trusted-principal command path. Preserve
-  -- SELECT for scoped reads and the security-invoker Progress projection; no direct source-fact DML.
-  EXECUTE format('REVOKE INSERT,UPDATE,DELETE ON TABLE study_sessions,test_attempts,test_responses,exam_results,class_session_participants FROM PUBLIC,%I,%I,%I',rt,wk,ex);
-  EXECUTE format('GRANT SELECT ON TABLE review_series,review_generation_commands,review_effective_status,progress_base_facts TO %I',rt);
+  EXECUTE format('GRANT SELECT ON TABLE review_series,review_generation_commands,progress_base_facts TO %I',rt);
   EXECUTE format('GRANT SELECT ON TABLE progress_base_facts TO %I',dw);
   EXECUTE format('REVOKE ALL ON FUNCTION start_review_series(uuid,uuid,integer[],text), generate_review_for_offset(uuid,integer,text) FROM PUBLIC,%I,%I,%I',rt,wk,ex);
   EXECUTE format('GRANT EXECUTE ON FUNCTION start_review_series(uuid,uuid,integer[],text), generate_review_for_offset(uuid,integer,text) TO %I',dw);
