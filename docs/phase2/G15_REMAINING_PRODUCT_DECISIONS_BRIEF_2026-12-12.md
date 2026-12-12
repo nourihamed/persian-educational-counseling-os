@@ -20,7 +20,7 @@
 
 ### G15-PO-01 — Who may start a Review Series?
 
-**Option A (recommended):** responsible counselor only; require a non-empty reason code; student may view but not initiate in MVP. A later policy can grant student initiation explicitly.
+**APPROVED Option A:** responsible counselor only; require a non-empty reason code; student may view but not initiate in MVP. The draft Series stores a normalized non-empty reason token (lowercase slug, max 64 characters) and includes it in the idempotency fingerprint. This is not a controlled vocabulary and does not authenticate the actor. Production initiation remains blocked until trusted-principal binding is approved.
 
 **Option B:** responsible counselor or the assigned student may initiate; counselor initiation requires reason, student initiation uses a separate reason vocabulary.
 
@@ -34,7 +34,7 @@
 
 **Option B:** `scheduled → in_progress → completed | missed | cancelled`; student may set in_progress/completed for self; responsible counselor may set all listed outcomes.
 
-**Option C:** keep status minimal (`scheduled | completed | cancelled`) and represent missed as a derived read-only condition.
+**APPROVED Option C:** persisted status is limited to `scheduled | completed | cancelled`; missed is a derived read-only condition. The draft read model marks Series rows missed after their immutable local due date has ended in the Series timezone; legacy rows use their stored absolute `scheduled_at` instant. No `missed` event/state is persisted.
 
 **Recommendation:** C for MVP, provided missed remains a derived read-only view and is never confused with a recorded execution outcome. If an explicit missed event is operationally needed, choose A. Do not silently mix elapsed-time inference with a human-recorded status.
 
@@ -50,13 +50,13 @@
 
 ### G15-PO-04 — Workspace local-time and DST
 
-**Option A (recommended):** persist UTC instants plus immutable IANA timezone identifier and local calendar date snapshot for each generated Review; calendar-day offsets are computed from the Series start local date; DST gaps/folds use explicit deterministic resolution policy; existing generated dates never change after timezone edits.
+**APPROVED Option A:** persist a UTC instant plus immutable IANA timezone identifier and local calendar-date snapshot; calendar-day offsets are computed from the Series start local date; existing generated dates never change after timezone edits. The current G-15 MVP accepts no local wall-clock time and performs no local-time-to-instant conversion, so DST gap/fold resolution is not applicable to this date-only model. Any future timed scheduling requires a separate explicit PO/Platform Security decision.
 
 **Option B:** persist only UTC instants and recalculate display/local date from the current Workspace timezone. Not recommended because history shifts when timezone changes.
 
 **Option C:** store local timestamp without timezone/offset. Rejected: ambiguous during DST folds and insufficient for audit.
 
-**Recommendation:** A. Platform must approve the exact ambiguous/nonexistent local-time resolution rule before implementation.
+**Implementation interpretation:** the current date-only model needs no gap/fold resolution rule. Future time-of-day scheduling remains blocked until its ambiguous/nonexistent local-time policy is explicitly approved.
 
 ### G15-PO-05 — Default offsets and versioning
 
@@ -84,9 +84,9 @@
 - No overwriting historical Review results or generated schedule snapshots.
 - No actor UUID supplied by a caller as proof of identity.
 - No production write path until Platform Security approves the trusted command boundary.
-- No default offset, DST rule, mastery range or correction authority may be silently inferred.
+- No default offset, future time-of-day DST rule, mastery range or correction authority may be silently inferred.
 - Existing approved G15 decisions remain unchanged.
 
 ## 4. Gate
 
-The Product Owner policy decisions in this brief are APPROVED. G-15 is not thereby implementation-complete: technical contracts, executable tests, trusted actor boundary, exact DST gap/fold rule, security review and exact-head CI remain required. This brief authorizes no production writes.
+The Product Owner policy decisions in this brief are APPROVED. G-15 is not thereby implementation-complete: responsible-counselor trusted actor binding, correction/event infrastructure, security review and exact-head CI remain required. Current date-only DST semantics are defined in `G15_TIMEZONE_DST_SEMANTICS_DECISION_2026-12-12.md`. This brief authorizes no production writes.
