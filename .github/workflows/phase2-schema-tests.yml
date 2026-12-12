@@ -231,7 +231,7 @@ jobs:
           # Test-only grant in this disposable database: the production-intended Runtime role is read-only
           # for StudySession under the approved G-17 boundary. Temporarily grant INSERT here so the
           # principal/RLS suite can exercise cross-student row filtering rather than stopping at table ACL.
-          psql -X -v ON_ERROR_STOP=1 -d workspace_counselor_isolation_test -c "GRANT INSERT ON public.study_sessions TO ws_${K}_runtime"
+          psql -X -v ON_ERROR_STOP=1 -d workspace_counselor_isolation_test -c "GRANT INSERT,UPDATE ON public.study_sessions TO ws_${K}_runtime"
           # WS-ISO-01 decision B: signed principal assertions (test-only key) and row-level security bound to
           # the verified principal; ISO-GAP-01..03 asserted closed as each counselor's own identity
           psql -X -v ON_ERROR_STOP=1 -v workspace_key=$K -d workspace_counselor_isolation_test -f $W/tests/workspace_principal_assertion_tests.sql
