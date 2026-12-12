@@ -90,3 +90,15 @@ The candidate per-family actor distinctions above are not an approved authority 
 
 The only temporary DML grants used to exercise transfer-freeze and RLS in dedicated disposable test databases are described in Section 6. They do not alter the Workspace role bootstrap.
 
+
+
+## 2026-12-12 — Exact-head verification reconciliation
+
+The implementation and privilege-boundary sections above are verified on the later PR branch head `c0d76f9179b63850e01c71d5913f472a06509669`, not merely pending verification:
+
+- GitHub Actions run #1280 completed SUCCESS on that exact commit; the PostgreSQL 16 job completed all 34 steps with no failed steps.
+- The role privilege test now checks the 11 protected source/lifecycle tables against Runtime, Runtime login, Worker, Worker login, Exporter, Exporter login and Function Owner.
+- The same test emits effective table-level and column-only write privilege diagnostics for all seven identities.
+- This remains synthetic draft DB-boundary evidence only. It does not resolve event-specific source authority, trusted actor binding, RF-01 protected-read enforcement, the Event Ledger, or the 19 remaining Runtime grant targets.
+
+**Current status:** G17-H05 narrow direct Runtime lifecycle DML gap CLOSED in the synthetic draft role boundary; G17-H04 HIGH/OPEN; G17-M01 MEDIUM/OPEN; LIFECYCLE-ACTOR-01 CRITICAL/OPEN/BLOCKING; RF-01 CRITICAL/OPEN/BLOCKING; RUNTIME-WRITE-01 HIGH/OPEN. G-16 remains design-only. D-014 synthetic-only; Phase 2 NOT READY; Phase 3 NOT AUTHORIZED.
