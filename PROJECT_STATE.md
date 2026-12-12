@@ -1,3 +1,32 @@
+# CURRENT PROJECT STATE — PHASE 2 (verified update 2026-12-12, G15-M03 exact-head CI)
+
+## G-15-M03 — timezone-stable idempotency retry and concurrent race recovery
+
+- Latest reviewed branch commit: `b0453dda7a891642b1cd494fbb3f534dbf7629e5`.
+- Exact-head push-triggered PostgreSQL 16 Actions run #1187, ID `48981395920`, completed **SUCCESS** on that exact commit.
+- The single `postgres-draft-tests` job completed successfully; all returned test/workflow steps and cleanup steps passed, including step 17 (Workspace draft/schema regression suite) and step 31 (unresolved-register consistency).
+- G15-17 verifies same Activity/key/same normalized offsets retry after Workspace timezone change returns the original Series identity and preserves the original timezone/review rows.
+- G15-18 verifies changed offsets for the same Activity/key remain rejected after timezone change.
+- The unique-violation race-recovery path now compares stable stored request inputs (student + normalized offsets), not a mutable current-timezone fingerprint; it returns the winning immutable Series snapshot.
+- **Disposition:** G15-M03 CLOSED WITHIN TESTED DRAFT-SQL SCOPE only. This does not close G-15 overall or authorize production writes.
+
+## G-17 and lifecycle findings remain open
+
+- G17-M01 MEDIUM/OPEN: all five Progress source families still lack verified business-actor provenance; all five projection branches currently emit NULL actor membership. Existing G17 tests exercise StudySession only, not complete five-family provenance/RLS.
+- G17-H04 HIGH/OPEN: Assignment/Activity append-only event ledger and atomic lifecycle commands are absent. The Product Owner transition matrix is policy, not implementation.
+- LIFECYCLE-ACTOR-01 CRITICAL/OPEN/BLOCKING: lifecycle command actor arguments are not bound to the verified principal and object-level authority is incomplete. Keep NOLOGIN synthetic-only execution.
+- RF-01 CRITICAL/OPEN/BLOCKING: authoritative Control Plane ownership/read fencing design and implementation remain outstanding.
+- G-15 overall remains OPEN/BLOCKING due unresolved human start/execution/correction, timezone/DST and mastery semantics.
+
+## Gate and restrictions
+
+- Phase 2: **NOT READY**. Phase 3: **NOT AUTHORIZED**.
+- PR #15 remains Open / Draft / Unmerged. Do not merge, rebase or update `main`.
+- D-014 synthetic-only. No real student/customer data, production keys, production grants, Runtime/Worker/Exporter write enablement, migrations or deployment.
+- Exact-head CI is evidence for the tested draft SQL only; it is not production readiness or independent phase approval.
+
+---
+
 # CURRENT PROJECT STATE — PHASE 2 (verified update 2026-12-11, RF-01 follow-up)
 
 ## RF-01 Platform Security acceptance checklist added
