@@ -141,6 +141,15 @@ SELECT format(
   'GRANT SELECT,INSERT,UPDATE ON TABLE %s TO %I',
   'program_templates,program_versions,student_plans,student_plan_versions,subjects,chapters,topics,student_topic_mastery,activities,study_sessions,test_definitions,test_definition_versions,test_definition_version_questions,test_attempts,test_responses,exams,exam_results,classes,class_sessions,class_participants,class_session_participants,assignments,reviews,daily_routines,progress_snapshots,risk_assessments,counselor_notes,private_file_objects,notification_preferences,in_app_notifications',
   'ws_'||current_setting('app.workspace_key')||'_runtime') \gexec
+-- G-17 fail-closed lifecycle boundary: Activity/Assignment lifecycle transitions are not general table
+-- DML. No application role may INSERT/UPDATE/DELETE these rows until the verified-principal command
+-- boundary and append-only event ledger are approved and implemented. SELECT remains available under
+-- the Workspace/student RLS policy. This is intentionally deny-by-default; no due-date edit is assumed.
+SELECT format('REVOKE INSERT,UPDATE,DELETE ON TABLE activities,assignments FROM %I,%I,%I,%I',
+  'ws_'||current_setting('app.workspace_key')||'_runtime',
+  'ws_'||current_setting('app.workspace_key')||'_worker',
+  'ws_'||current_setting('app.workspace_key')||'_exporter',
+  'ws_'||current_setting('app.workspace_key')||'_function_owner') \gexec
 -- Authorization source tables are read-only to the general runtime role.
 -- Membership, role, permission, branch, counselor assignment and guardian grants
 -- must be changed only through a separately reviewed, audited authorization workflow.
