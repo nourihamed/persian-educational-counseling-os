@@ -95,6 +95,21 @@ BEGIN
     RAISE EXCEPTION 'FAIL WS-ROLE-08 runtime/worker/exporter can CREATE in public schema';
   END IF;
 
+  IF NOT has_table_privilege(runtime_role,'public.activities','SELECT')
+     OR NOT has_table_privilege(runtime_role,'public.assignments','SELECT')
+     OR has_table_privilege(runtime_role,'public.activities','INSERT')
+     OR has_table_privilege(runtime_role,'public.activities','UPDATE')
+     OR has_table_privilege(runtime_role,'public.activities','DELETE')
+     OR has_table_privilege(runtime_login,'public.activities','INSERT')
+     OR has_table_privilege(runtime_login,'public.activities','UPDATE')
+     OR has_table_privilege(runtime_login,'public.assignments','INSERT')
+     OR has_table_privilege(runtime_login,'public.assignments','UPDATE')
+     OR has_table_privilege(runtime_role,'public.assignments','INSERT')
+     OR has_table_privilege(runtime_role,'public.assignments','UPDATE')
+     OR has_table_privilege(runtime_role,'public.assignments','DELETE') THEN
+    RAISE EXCEPTION 'FAIL G17-H05 Runtime or Runtime login can bypass Activity/Assignment lifecycle commands';
+  END IF;
+
   IF NOT has_table_privilege(runtime_role,'public.students','SELECT')
      OR NOT has_table_privilege(runtime_role,'public.workspace_memberships','SELECT')
      OR NOT has_table_privilege(runtime_role,'public.membership_roles','SELECT')
