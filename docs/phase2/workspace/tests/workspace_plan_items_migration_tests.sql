@@ -6,6 +6,7 @@
 \set ON_ERROR_STOP on
 SET app.workspace_key = :'workspace_key';
 SELECT format('ws_%s_runtime', :'workspace_key') AS runtime_role \gset
+SELECT format('ws_%s_table_owner', :'workspace_key') AS table_owner_role \gset
 
 CREATE OR REPLACE FUNCTION plm_true(label text, cond boolean) RETURNS void LANGUAGE plpgsql AS $t$
 BEGIN
@@ -48,13 +49,22 @@ INSERT INTO student_plan_versions(plan_version_id,plan_id,version_no,input_snaps
 VALUES ('a2510000-0000-0000-0000-000000000011','a2500000-0000-0000-0000-000000000001',3,'{}','manual-v1','{}','draft','b2000000-0000-0000-0000-00000000000a','a2510000-0000-0000-0000-000000000001','synthetic: migrated to normalized items');
 SELECT plm_true('PLN-M06 a version created after the migration is normalized, and may supersede a historical one with a reason',
   (SELECT content_model FROM student_plan_versions WHERE plan_version_id='a2510000-0000-0000-0000-000000000011')='normalized');
-SELECT plm_err('PLN-M07 a historical legacy row cannot be re-labelled normalized in place (legacy is read-only, E1)',
+SELECT plm_err('PLN-M07 Runtime cannot re-label a historical legacy row (column privilege boundary)',
   $q$UPDATE student_plan_versions SET content_model='normalized' WHERE plan_version_id='a2510000-0000-0000-0000-000000000003'$q$,
-  'read-only');
-SELECT plm_err('PLN-M08 a published historical row stays immutable after the migration',
+  'permission denied');
+SELECT plm_err('PLN-M08 Runtime cannot rewrite a published historical row (column privilege boundary)',
+  $q$UPDATE student_plan_versions SET plan_content='{"rewritten":true}' WHERE plan_version_id='a2510000-0000-0000-0000-000000000001'$q$,
+  'permission denied');
+COMMIT;
+RESET SESSION AUTHORIZATION;
+-- Independently prove row triggers still protect historical and published versions when table ACLs are bypassed.
+SET SESSION AUTHORIZATION :"table_owner_role";
+SELECT plm_err('PLN-M07b table owner cannot re-label a historical legacy row (legacy immutability trigger)',
+  $q$UPDATE student_plan_versions SET content_model='normalized' WHERE plan_version_id='a2510000-0000-0000-0000-000000000003'$q$,
+  'legacy_json plan version is read-only');
+SELECT plm_err('PLN-M08b table owner cannot rewrite a published historical row (published immutability trigger)',
   $q$UPDATE student_plan_versions SET plan_content='{"rewritten":true}' WHERE plan_version_id='a2510000-0000-0000-0000-000000000001'$q$,
   'published versions are immutable');
-COMMIT;
 RESET SESSION AUTHORIZATION;
 
 SELECT 'PLAN ITEM MIGRATION TESTS COMPLETED (PLN-M01..M08): historical rows are preserved and classified legacy_json; new rows are normalized' AS result;
