@@ -964,3 +964,12 @@ Product Owner approval of the G-15/G-17 policy packages remains recorded in `PRO
 
 **RUNTIME-WRITE-01 remains HIGH / OPEN.** No additional Runtime grant change is authorized by this inventory. Phase 2 NOT READY; Phase 3 NOT AUTHORIZED.
 
+
+
+## 2026-12-12 — RUNTIME-WRITE-01 effective identity audit expansion
+
+The prior RUNTIME-WRITE-01 entries are historical snapshots and must be read with the later 2026-12-12 reconciliation below. The current fail-closed bootstrap denies DML on the 11 protected tables listed in the G17 implementation record. The privilege test now additionally asserts that these tables are non-writable by Runtime/Runtime login, Worker/Worker login, Exporter/Exporter login and Function Owner, and emits table-level plus column-only effective write privileges for all seven identities. The remaining 19 Runtime grant targets are still unresolved and are not approved by this diagnostic.
+
+**G17-H05 status clarification:** the direct Runtime Activity/Assignment lifecycle DML gap is CLOSED only within the synthetic draft role boundary after the exact-head CI run #1275 on PR head `1e2d4c2f5b308701d085e120be723b82c3b91ce5`. Older statements that H05 remains open predate this narrow closure. G17-H04 remains HIGH/OPEN; LIFECYCLE-ACTOR-01 and RF-01 remain CRITICAL/OPEN/BLOCKING. No production lifecycle command or protected-read path is enabled.
+
+The expanded all-identity assertions and diagnostic are new changes and remain pending exact-head CI. They do not close RUNTIME-WRITE-01. Phase 2 NOT READY; Phase 3 NOT AUTHORIZED; PR #15 Open/Draft/Unmerged; D-014 synthetic-only.
