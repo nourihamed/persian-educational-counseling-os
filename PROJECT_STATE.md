@@ -1,3 +1,26 @@
+# CURRENT PROJECT STATE — PHASE 2 (verified update 2026-12-12, G17-H04 event-ledger blueprint)
+
+## Latest G-17 architecture work
+
+- Added `docs/phase2/G17_ASSIGNMENT_ACTIVITY_EVENT_LEDGER_DESIGN_BLUEPRINT_2026-12-12.md` at commit `94e1e9081bd0412a9ebdcdb7c192e5417b039d61`.
+- The blueprint uses the existing PlanItem append-only event design as a technical reference, but does not silently import PlanItem's separate policy semantics.
+- It records a recommended typed-event integrity model, verified business actor vs technical executor separation, atomic command ordering, replay-after-authorization, concurrency/RLS/transfer-barrier acceptance tests, and unresolved reason/correction/review/due-date/backfill inputs.
+- It offers event-derived status vs atomic current-state projection as alternatives for technical evaluation; no schema shape is approved or implemented.
+- No SQL, schema, API, grant, migration or lifecycle write path changed. G17-H04 remains HIGH/OPEN.
+- PR #15 comment records the deliverable and boundaries.
+- Latest observed push workflow for the state/register reconciliation commit `acc44a3dc908eb7653447a8a37b1e49281739259` is Actions run #1196 (ID `48985203815`), still **in progress** at last poll, with 15 steps completed and no failures observed. This run does not include the later blueprint commit `94e1e908...`; no exact-head CI success is claimed for the blueprint or later commits.
+
+## Current blockers and restrictions
+
+- RF-01 CRITICAL/OPEN/BLOCKING; LIFECYCLE-ACTOR-01 CRITICAL/OPEN/BLOCKING.
+- G17-H04 HIGH/OPEN; G17-M01 MEDIUM/OPEN.
+- G-15 remains OPEN/BLOCKING; G-16 remains DESIGN ONLY / NOT APPROVED.
+- Phase 2 NOT READY; Phase 3 NOT AUTHORIZED. PR #15 Open/Draft/Unmerged. D-014 synthetic-only.
+- No PO decision is currently requested. Platform Security approval remains a prerequisite for trusted command/read-fence implementation.
+- No production data, keys/certificates, Runtime/Worker/Exporter production read/write enablement, migration or deployment.
+
+---
+
 # CURRENT PROJECT STATE — PHASE 2 (verified update 2026-12-12, G-17 provenance and RF-01 read-path review)
 
 ## Latest supervisor work on the implementation branch
