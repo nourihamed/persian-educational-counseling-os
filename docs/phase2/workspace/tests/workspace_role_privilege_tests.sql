@@ -97,17 +97,29 @@ BEGIN
 
   IF NOT has_table_privilege(runtime_role,'public.activities','SELECT')
      OR NOT has_table_privilege(runtime_role,'public.assignments','SELECT')
-     OR has_table_privilege(runtime_role,'public.activities','INSERT')
-     OR has_table_privilege(runtime_role,'public.activities','UPDATE')
-     OR has_table_privilege(runtime_role,'public.activities','DELETE')
-     OR has_table_privilege(runtime_login,'public.activities','INSERT')
-     OR has_table_privilege(runtime_login,'public.activities','UPDATE')
-     OR has_table_privilege(runtime_login,'public.assignments','INSERT')
-     OR has_table_privilege(runtime_login,'public.assignments','UPDATE')
-     OR has_table_privilege(runtime_role,'public.assignments','INSERT')
-     OR has_table_privilege(runtime_role,'public.assignments','UPDATE')
-     OR has_table_privilege(runtime_role,'public.assignments','DELETE') THEN
-    RAISE EXCEPTION 'FAIL G17-H05 Runtime or Runtime login can bypass Activity/Assignment lifecycle commands';
+     OR has_table_privilege(runtime_role,'public.activities','INSERT,UPDATE,DELETE')
+     OR has_table_privilege(runtime_login,'public.activities','INSERT,UPDATE,DELETE')
+     OR has_table_privilege(runtime_role,'public.assignments','INSERT,UPDATE,DELETE')
+     OR has_table_privilege(runtime_login,'public.assignments','INSERT,UPDATE,DELETE')
+     OR has_table_privilege(runtime_role,'public.study_sessions','INSERT,UPDATE,DELETE')
+     OR has_table_privilege(runtime_login,'public.study_sessions','INSERT,UPDATE,DELETE')
+     OR has_table_privilege(runtime_role,'public.test_attempts','INSERT,UPDATE,DELETE')
+     OR has_table_privilege(runtime_login,'public.test_attempts','INSERT,UPDATE,DELETE')
+     OR has_table_privilege(runtime_role,'public.test_responses','INSERT,UPDATE,DELETE')
+     OR has_table_privilege(runtime_login,'public.test_responses','INSERT,UPDATE,DELETE')
+     OR has_table_privilege(runtime_role,'public.exam_results','INSERT,UPDATE,DELETE')
+     OR has_table_privilege(runtime_login,'public.exam_results','INSERT,UPDATE,DELETE')
+     OR has_table_privilege(runtime_role,'public.class_session_participants','INSERT,UPDATE,DELETE')
+     OR has_table_privilege(runtime_login,'public.class_session_participants','INSERT,UPDATE,DELETE')
+     OR has_table_privilege(runtime_role,'public.reviews','INSERT,UPDATE,DELETE')
+     OR has_table_privilege(runtime_login,'public.reviews','INSERT,UPDATE,DELETE')
+     OR has_table_privilege(runtime_role,'public.daily_routines','INSERT,UPDATE,DELETE')
+     OR has_table_privilege(runtime_login,'public.daily_routines','INSERT,UPDATE,DELETE')
+     OR has_table_privilege(runtime_role,'public.progress_snapshots','INSERT,UPDATE,DELETE')
+     OR has_table_privilege(runtime_login,'public.progress_snapshots','INSERT,UPDATE,DELETE')
+     OR has_table_privilege(runtime_role,'public.risk_assessments','INSERT,UPDATE,DELETE')
+     OR has_table_privilege(runtime_login,'public.risk_assessments','INSERT,UPDATE,DELETE') THEN
+    RAISE EXCEPTION 'FAIL G16/G17 Runtime or Runtime login retains unapproved domain DML';
   END IF;
 
   IF NOT has_table_privilege(runtime_role,'public.students','SELECT')
