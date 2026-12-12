@@ -650,6 +650,11 @@ BEGIN
                  'rule_version, plan_content, status, approved_by_membership_id, created_at, published_at, '
                  'supersedes_plan_version_id, change_reason, created_by_membership_id) '
                  'ON TABLE student_plan_versions TO %I', rt);
+  -- The initial domain grant includes table-level UPDATE. Narrow it to the only two fields used by the
+  -- tested draft->published transition; every content, ownership, approval and identity field is immutable
+  -- through the Runtime database role. The trigger remains the state-machine guard, not the column ACL.
+  EXECUTE format('REVOKE UPDATE ON TABLE student_plan_versions FROM %I', rt);
+  EXECUTE format('GRANT UPDATE(status,published_at) ON TABLE student_plan_versions TO %I', rt);
 
   -- synthetic writer: exactly what writing items and transitions needs, and nothing else
   EXECUTE format('GRANT SELECT, INSERT ON TABLE plan_items, plan_item_status_events TO %I', wr);
