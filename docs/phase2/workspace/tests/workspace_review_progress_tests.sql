@@ -78,21 +78,25 @@ SELECT g15_expect_error('G15-21 missed is not a persistable Review state',
 -- G-15: multiple independently-started series for one original Activity; offsets are captured per series.
 SET SESSION AUTHORIZATION :"domain_role";
 SELECT start_review_series('d9100000-0000-0000-0000-000000000001',
-  'a4400000-0000-0000-0000-000000000001',ARRAY[7,1,3],'g15-series-key-1') AS series_one \gset
+  'a4400000-0000-0000-0000-000000000001',ARRAY[7,1,3],'g15-series-key-1','scheduled_review') AS series_one \gset
 SELECT g15_assert('G15-01 series creation returns an identity',
   :'series_one'::uuid='d9100000-0000-0000-0000-000000000001'::uuid);
 SELECT start_review_series('d9100000-0000-0000-0000-000000000003',
-  'a4400000-0000-0000-0000-000000000002',ARRAY[1,3,7],'g15-series-key-1') AS series_other_activity \gset
+  'a4400000-0000-0000-0000-000000000002',ARRAY[1,3,7],'g15-series-key-1','scheduled_review') AS series_other_activity \gset
 SELECT g15_assert('G15-02 same idempotency key is reusable for a different Activity in the same Workspace',
   :'series_other_activity'::uuid='d9100000-0000-0000-0000-000000000003'::uuid
   AND (SELECT count(*)=2 FROM review_series WHERE idempotency_key='g15-series-key-1')
   AND (SELECT count(DISTINCT original_activity_id)=2 FROM review_series WHERE idempotency_key='g15-series-key-1'));
 SELECT g15_assert('G15-03 same-key/same-payload retry on the same Activity returns original identity',
   start_review_series('d9100000-0000-0000-0000-000000000099',
-    'a4400000-0000-0000-0000-000000000001',ARRAY[1,3,7],'g15-series-key-1')=:'series_one'::uuid);
+    'a4400000-0000-0000-0000-000000000001',ARRAY[1,3,7],'g15-series-key-1','scheduled_review')=:'series_one'::uuid);
 SELECT g15_expect_error('G15-04 same Activity key with changed offsets is refused',
   $q$SELECT start_review_series('d9100000-0000-0000-0000-000000000099',
-    'a4400000-0000-0000-0000-000000000001',ARRAY[1,3],'g15-series-key-1')$q$,'23505','different payload');
+    'a4400000-0000-0000-0000-000000000001',ARRAY[1,3],'g15-series-key-1','scheduled_review')$q$,'23505','different payload');
+SELECT g15_expect_error('G15-24 same Activity/key with changed reason code is refused',
+  $q$SELECT start_review_series('d9100000-0000-0000-0000-000000000099',
+    'a4400000-0000-0000-0000-000000000001',ARRAY[1,3,7],'g15-series-key-1','after_test')$q$,
+  '23505','different payload');
 
 SELECT generate_review_for_offset(:'series_one'::uuid,1,'g15-review-key-1') AS review_one \gset
 SELECT generate_review_for_offset(:'series_one'::uuid,3,'g15-review-key-3') AS review_three \gset
@@ -117,7 +121,7 @@ RESET SESSION AUTHORIZATION;
 UPDATE workspace_profile SET timezone_name='UTC' WHERE singleton=true;
 SET SESSION AUTHORIZATION :"domain_role";
 SELECT start_review_series('d9100000-0000-0000-0000-000000000002',
-  'a4400000-0000-0000-0000-000000000001',ARRAY[1,3],'g15-series-key-2') AS series_two \gset
+  'a4400000-0000-0000-0000-000000000001',ARRAY[1,3],'g15-series-key-2','scheduled_review') AS series_two \gset
 SELECT generate_review_for_offset(:'series_two'::uuid,1,'g15-review-key-2-1') AS review_two_one \gset
 SELECT g15_assert('G15-09 multiple independent Series may reference the same Activity',
   (SELECT count(*)=2 FROM review_series WHERE original_activity_id='a4400000-0000-0000-0000-000000000001'));
@@ -132,13 +136,13 @@ SELECT g15_assert('G15-12 calendar-day offsets are anchored to each Series local
       AND r.scheduled_at IS NULL AND r.timezone_name='Asia/Tehran'));
 SELECT g15_assert('G15-17 same-key Series retry after Workspace timezone change returns original identity and preserves snapshot',
   start_review_series('d9100000-0000-0000-0000-000000000099',
-    'a4400000-0000-0000-0000-000000000001',ARRAY[7,1,3],'g15-series-key-1')=:'series_one'::uuid
+    'a4400000-0000-0000-0000-000000000001',ARRAY[7,1,3],'g15-series-key-1','scheduled_review')=:'series_one'::uuid
   AND (SELECT timezone_name='Asia/Tehran' FROM review_series WHERE review_series_id=:'series_one'::uuid)
   AND (SELECT count(*)=3 FROM reviews WHERE review_series_id=:'series_one'::uuid
        AND timezone_name='Asia/Tehran'));
 SELECT g15_expect_error('G15-18 same Activity/key with changed offsets remains rejected after timezone change',
   $q$SELECT start_review_series('d9100000-0000-0000-0000-000000000099',
-    'a4400000-0000-0000-0000-000000000001',ARRAY[1,3],'g15-series-key-1')$q$,
+    'a4400000-0000-0000-0000-000000000001',ARRAY[1,3],'g15-series-key-1','scheduled_review')$q$,
   '23505','different payload');
 SELECT g15_assert('G15-13 same Activity may have distinct independent Review identities across Series',
   (:'review_one'::uuid IS DISTINCT FROM :'review_two_one'::uuid));
@@ -180,8 +184,11 @@ SELECT g15_assert('G17-01d Progress view returns the assigned student source fac
     WHERE study_session_id='d9200000-0000-0000-0000-000000000001' AND duration_minutes=27
       AND execution_status='completed'));
 SELECT g15_expect_error('G17-02 application runtime cannot create a Review Series',
-  $q$SELECT start_review_series(gen_random_uuid(),'a4400000-0000-0000-0000-000000000001',ARRAY[1,3,7],'runtime-series')$q$,
+  $q$SELECT start_review_series(gen_random_uuid(),'a4400000-0000-0000-0000-000000000001',ARRAY[1,3,7],'runtime-series','scheduled_review')$q$,
   '42501');
+SELECT g15_expect_error('G15-23 Review Series start rejects an empty reason code',
+  $q$SELECT start_review_series(gen_random_uuid(),'a4400000-0000-0000-0000-000000000001',ARRAY[1,3,7],'g15-empty-reason','')$q$,
+  '23514');
 SELECT g15_expect_error('G17-03 runtime cannot write legacy opaque Progress snapshots',
   $q$INSERT INTO progress_snapshots(progress_snapshot_id,student_id,snapshot_date,metrics)
      VALUES(gen_random_uuid(),'e4000000-0000-0000-0000-000000000001',current_date,'{"opaque":true}'::jsonb)$q$,
