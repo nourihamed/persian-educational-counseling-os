@@ -225,9 +225,15 @@ DO $t$ DECLARE f student_transfer_freezes%ROWTYPE; BEGIN
 END $t$;
 
 -- ============================ the write barrier actually refuses writes ============================
+-- The approved G-17 baseline now denies direct Runtime writes to StudySession before any row trigger runs.
 SET SESSION AUTHORIZATION :"runtime_role";
-SELECT fz_err('FRZ-14 a frozen student cannot have a study session written',
+SELECT fz_err('FRZ-14a Runtime cannot directly write a StudySession source fact',
+ $q$INSERT INTO study_sessions(study_session_id,student_id,started_at,actual_minutes) VALUES (gen_random_uuid(),'e9000000-0000-0000-0000-000000000001',now(),30)$q$,'42501');
+RESET SESSION AUTHORIZATION;
+-- Independently exercise the transfer barrier as the table owner so privilege denial cannot mask a broken trigger.
+SELECT fz_err('FRZ-14b the transfer freeze trigger also blocks the table owner from writing a StudySession',
  $q$INSERT INTO study_sessions(study_session_id,student_id,started_at,actual_minutes) VALUES (gen_random_uuid(),'e9000000-0000-0000-0000-000000000001',now(),30)$q$,'23514','frozen for transfer case');
+SET SESSION AUTHORIZATION :"runtime_role";
 SELECT fz_err('FRZ-15 a frozen student cannot have an exam written',
  $q$INSERT INTO exams(exam_id,student_id,title,exam_at,scoring_policy_snapshot) VALUES (gen_random_uuid(),'e9000000-0000-0000-0000-000000000001','Blocked exam',now(),'{"algorithm":"standard_negative","algorithm_version":1,"negative_marking":true}'::jsonb)$q$,'23514','frozen for transfer case');
 RESET SESSION AUTHORIZATION;
