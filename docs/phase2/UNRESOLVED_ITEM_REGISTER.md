@@ -956,3 +956,11 @@ Product Owner approval of the G-15/G-17 policy packages remains recorded in `PRO
 - Two disposable test databases temporarily grant only the DML needed to exercise transfer-freeze and RLS behavior; these test-only grants do not exist in the normal Workspace role bootstrap.
 - D-014 synthetic-only. Phase 2 NOT READY; Phase 3 NOT AUTHORIZED; PR #15 Open/Draft/Unmerged.
 
+## 2026-12-12 — RUNTIME-WRITE-01 remaining matrix and CI diagnostic
+
+`RUNTIME_WRITE_REMAINING_TABLE_AUTHORITY_MATRIX_2026-12-12.md` now enumerates the 19 remaining targets from the original Runtime table-level write grant after the 11-table deny overlay. It identifies known guard evidence and marks unresolved actor/tenant/column/correction authority without silently changing grants.
+
+`workspace_role_privilege_tests.sql` now emits a catalog-driven diagnostic for Runtime table-level and column-only write privileges in PostgreSQL 16 CI. This is visibility/reporting only, not an approval allowlist.
+
+**RUNTIME-WRITE-01 remains HIGH / OPEN.** No additional Runtime grant change is authorized by this inventory. Phase 2 NOT READY; Phase 3 NOT AUTHORIZED.
+

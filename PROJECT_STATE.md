@@ -1829,3 +1829,11 @@ The Product Owner explicitly approved the recommended option package in `G15_REM
 
 **Gate remains:** Phase 2 NOT READY; Phase 3 NOT AUTHORIZED; PR #15 Open/Draft/Unmerged; D-014 synthetic-only. No production keys, migration, deployment, real data or production Runtime/Worker/Exporter writes were enabled.
 
+## 2026-12-12 — RUNTIME-WRITE-01 expanded inventory
+
+Created `docs/phase2/RUNTIME_WRITE_REMAINING_TABLE_AUTHORITY_MATRIX_2026-12-12.md` to enumerate the 19 remaining targets from the original Runtime table-level write grant after the 11-table fail-closed overlay. The matrix distinguishes known guards (e.g. published Test Definition immutability, file ownership and student transfer barriers) from unverified per-table/per-column actor authority.
+
+Added a catalog-driven diagnostic to `workspace_role_privilege_tests.sql`. PostgreSQL 16 CI now emits table-level Runtime write privileges and column-only INSERT/UPDATE grants for every public base/partitioned table. This is diagnostic evidence, not an allowlist and not approval for any write.
+
+**RUNTIME-WRITE-01 remains HIGH / OPEN.** No additional grants were changed. Each remaining table still requires a reviewed actor/tenant/column/correction/audit contract before least-privilege remediation. See the matrix document. Phase 2 NOT READY; Phase 3 NOT AUTHORIZED.
+

@@ -120,3 +120,7 @@ Still required from Platform Security:
 
 D-014 synthetic-only. No production keys/certificates, migrations, deployment or real student/customer data are authorized. Phase 2 NOT READY; Phase 3 NOT AUTHORIZED.
 
+## 2026-12-12 — RUNTIME-WRITE-01 remaining matrix
+
+The remaining 19 Runtime write targets are enumerated in `RUNTIME_WRITE_REMAINING_TABLE_AUTHORITY_MATRIX_2026-12-12.md`. A catalog-driven diagnostic now reports table-level and column-only Runtime write privileges in PostgreSQL 16 CI. RUNTIME-WRITE-01 remains HIGH/OPEN until Platform/Product authority is approved per table and column. The 11-table fail-closed overlay remains in place; no additional grants changed.
+

@@ -114,3 +114,9 @@ SELECT grants needed by scoped reads/projections remain subject to the existing 
 
 No production keys, migrations, deployment or real data. Phase 2 NOT READY; Phase 3 NOT AUTHORIZED; D-014 synthetic-only.
 
+## 2026-12-12 — Remaining Runtime write matrix
+
+See `RUNTIME_WRITE_REMAINING_TABLE_AUTHORITY_MATRIX_2026-12-12.md` for the 19 remaining original broad-grant targets, current guard evidence and recommended review sequence.
+
+The role privilege test now emits a catalog-driven Runtime table/column write matrix in PostgreSQL 16 CI. It is diagnostic only; the remaining grants are not thereby approved. RUNTIME-WRITE-01 remains HIGH/OPEN pending per-table/per-column authority decisions and tests. No further grants changed.
+

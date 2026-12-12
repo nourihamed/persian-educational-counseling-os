@@ -53,7 +53,7 @@ The initial blanket grant does not include DELETE. Later SQL may further narrow 
 
 ## 4. Recommended remediation sequence
 
-A. Add a catalog-driven effective-privilege report to CI for every Workspace base table and each application role, showing table-level and column-level SELECT/INSERT/UPDATE/DELETE/TRUNCATE/REFERENCES/TRIGGER privileges.
+A. **Added to CI:** `workspace_role_privilege_tests.sql` emits a catalog-driven report for Runtime table-level INSERT/UPDATE/DELETE/TRUNCATE/REFERENCES/TRIGGER and column-only INSERT/UPDATE privileges across public base/partitioned tables. This is diagnostic output, not an allowlist; review of the remaining 19 targets is still required.
 
 B. For each of the 19 tables, approve an operation matrix with: business actor, tenant/student scope, allowed columns, transition constraints, correction/reversal behavior, audit event, idempotency, and whether writes belong to Runtime, Worker or a dedicated command owner.
 
