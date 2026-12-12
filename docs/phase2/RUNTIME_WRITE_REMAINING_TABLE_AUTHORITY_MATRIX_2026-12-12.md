@@ -41,7 +41,7 @@ The initial blanket grant does not include DELETE. Later SQL may further narrow 
 | counselor_notes | INSERT + UPDATE | Sensitive counselor domain; exact responsible-counselor visibility/correction rules not proven by this grant review | Candidate responsible-counselor-only command path; direct Runtime table DML should be narrowed |
 | private_file_objects | INSERT + UPDATE | Forward-only ownership and transfer freeze guards exist; upload scanning/encryption/storage service path still needs independent review | Keep only if upload service contract is proven; separate metadata and object-storage authority |
 | notification_preferences | INSERT + UPDATE | User preference domain; exact self/guardian scope and field-level authorization need matrix | Candidate self-scoped command path; never cross-user writes |
-| in_app_notifications | INSERT + UPDATE | Worker has separate notification duties; Runtime broad write remains from initial grant | Candidate revoke Runtime DML; Worker-only append/delivery command path |
+| in_app_notifications | SELECT only; Runtime/Worker/Exporter/Function Owner DML revoked | No verified recipient command or delivery-state columns; Worker is SELECT-only | Keep read-only until typed notification creation, delivery metadata and recipient read-state commands are approved |
 
 ## 3. Important distinctions
 
@@ -81,7 +81,7 @@ This is a test-strengthening change only; no database grants were changed. Actio
 
 A supervisor review of the exact role bootstrap, schema and plan-item guards produced `docs/phase2/RUNTIME_WRITE_01_PER_TABLE_AUTHORITY_DECISION_MATRIX_2026-12-12.md`. It covers all 19 remaining Runtime broad-grant targets with candidate command owners, column/transition boundaries, scope checks, audit/idempotency requirements and acceptance tests. It is explicitly a proposal, not PO or Platform Security approval; no SQL grants changed.
 
-This review identified three HIGH design/authorization concerns still requiring remediation: (1) Worker has table-level UPDATE on `in_app_notifications`, while the schema exposes `read_at` but no distinct delivery-state fields, so Worker can mutate recipient/student/payload/recipient-read fields; (2) platform-reference curriculum ownership is not enforced by the broad Runtime grants/parent FKs alone; and (3) counselor notes/private file metadata require verified-principal and sensitive-data command boundaries. Class ownership/scheduling is also under-specified (MEDIUM). The former PlanVersion table-level UPDATE concern is resolved in the synthetic draft (see follow-up below); its INSERT actor/command authority remains unresolved.
+This review identified two HIGH design/authorization concerns still requiring remediation: (1) platform-reference curriculum ownership is not enforced by the broad Runtime grants/parent FKs alone; and (2) counselor notes/private file metadata require verified-principal and sensitive-data command boundaries. The notification table's former broad Worker/Runtime DML is now revoked in the synthetic draft pending a typed command and delivery-state schema. Class ownership/scheduling is also under-specified (MEDIUM). The former PlanVersion table-level UPDATE concern is resolved in the synthetic draft (see follow-up below); its INSERT actor/command authority remains unresolved.
 
 The preceding exact-head CI for documentation/code head `cc5c5e59c8d3b9103867d269771cd24f8a6878d5` passed as Actions run #1296 (34/34 steps). The new authority matrix is a later documentation commit and requires its own exact-head CI. RUNTIME-WRITE-01 remains HIGH/OPEN; Phase 2 NOT READY; Phase 3 NOT AUTHORIZED; D-014 synthetic-only.
 
@@ -105,3 +105,8 @@ This section supersedes earlier snapshot wording above where it conflicts with l
 - `student_plan_versions`: Runtime INSERT remains explicitly column-scoped; Runtime UPDATE is now limited to `status,published_at` by a base-bootstrap block that runs even when PlanItem is not installed. Run #1325 passed exact-head CI.
 - `student_topic_mastery`: Runtime/Worker/Exporter/Function Owner INSERT/UPDATE/DELETE are revoked; Runtime SELECT remains. Run #1325 passed table and per-column denial assertions for Runtime and Runtime login. Phase 16 must approve any future writer.
 - The original count of 19 refers to the original broad-grant inventory, not 19 currently identical broad grants. RUNTIME-WRITE-01 remains HIGH/OPEN because the other targets and PlanVersion INSERT authority still lack complete approved command/actor/column contracts.
+
+
+## 2026-12-12 — Notification write freeze
+
+The current role bootstrap revokes INSERT/UPDATE/DELETE on `in_app_notifications` from Runtime, Worker, Exporter and Function Owner; Worker receives SELECT only. The table currently has `read_at` but no separate delivery-state fields, so this is a fail-closed containment boundary pending a typed notification command and Platform Security-approved recipient binding. Role tests assert table and column DML denial for Runtime/Worker identities. Exact-head CI for this change is pending.
