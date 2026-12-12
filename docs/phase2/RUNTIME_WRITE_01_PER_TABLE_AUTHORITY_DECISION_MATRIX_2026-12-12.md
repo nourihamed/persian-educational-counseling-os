@@ -1,0 +1,108 @@
+# RUNTIME-WRITE-01 — Per-table authority decision matrix
+
+**Date:** 2026-12-12  
+**Status:** Supervisor proposal for Product Owner / Platform Security review — NOT APPROVED  
+**PR:** #15 (Open / Draft / Unmerged)  
+**Boundary:** D-014 synthetic-only; no production grants or real data  
+**Related inventory:** `RUNTIME_WRITE_REMAINING_TABLE_AUTHORITY_MATRIX_2026-12-12.md`
+
+## 1. Purpose and decision boundary
+
+The bootstrap currently gives Runtime broad table-level INSERT/UPDATE on the 19 targets below (with the documented later column-scoped INSERT exception on `student_plan_versions`). This document converts the inventory into explicit candidate authority contracts so that grants can be narrowed without silently removing product behavior.
+
+This is a proposal, not a grant approval. It does not decide the final business actor for any unresolved command, authorize production writes, or change SQL grants. Where trusted-principal binding is absent, a database function that accepts a caller-supplied membership UUID is not an acceptable substitute.
+
+### Shared controls required for every write path
+
+1. Resolve the acting platform principal from a verified authentication context; never trust a client-supplied `membership_id`, `student_id`, `workspace_id`, or recipient ID as proof of authority.
+2. Resolve current Workspace membership and the exact student/counselor assignment at command execution time. Enforce object-level authorization and fail closed on missing, stale, or ambiguous authority.
+3. Enforce tenant and student scope in both command logic and database constraints/RLS. Workspace database isolation is not a substitute for counselor-to-student authorization.
+4. Use typed commands with allowlisted fields. No generic table-update endpoint or arbitrary JSON patch.
+5. Define append-only audit events for create, publish, schedule, enrollment, correction, archive and other consequential transitions. Include actor, subject, command, reason, correlation/idempotency key and timestamps.
+6. Make retries idempotent. A replay with a different payload must fail; authorization must be rechecked before returning sensitive prior results.
+7. Test both allowed and denied paths, including cross-tenant, cross-student, role inheritance, direct SQL, stale assignment, concurrent transfer/freeze and retry/replay.
+8. Keep Runtime, Worker, Exporter, Function Owner, synthetic writers and table owner as separate identities. A service role must not impersonate a human actor.
+
+## 2. Candidate table contracts
+
+| Table | Current Runtime write surface | Candidate write owner and operation | Required field/transition restrictions | Required evidence before grant |
+|---|---|---|---|---|
+| `program_templates` | INSERT + UPDATE | Candidate: Platform curriculum command for platform-owned templates; Workspace manager/curriculum editor command only for Workspace-owned templates. Runtime direct DML should be removed. | Ownership/source discriminator is not present in this table. Add/approve an ownership model before permitting Workspace edits. Template status transitions draft→published→archived need separate permissions; archive is not delete. | Ownership schema decision; manager/editor role contract; publish/archive audit; cross-Workspace negative tests. |
+| `program_versions` | INSERT + UPDATE | Candidate: template author creates draft; separately authorized publisher publishes. Prefer append-new-version, not mutation of published content. | Existing trigger blocks UPDATE/DELETE only when OLD.status is published. Draft edits and publication actor are not independently authorized by that trigger. Keep template ownership consistent; version_no unique per template; immutable after publish. | Actor/publisher matrix; draft-edit column allowlist; publish concurrency test; published immutability tests; audit/idempotency. |
+| `student_plans` | INSERT + UPDATE | Candidate: responsible counselor creates/assigns plan through a verified plan command. Student/guardian access should not create or reassign a plan by direct DML. | Student binding should be immutable after creation. Do not allow changing student_id to reassign an existing plan. Plan must remain inside the counselor's current authorized student scope. | Trusted actor binding; responsible-counselor policy; student_id immutability test; cross-counselor and transfer tests. |
+| `student_plan_versions` | Table-level UPDATE; INSERT is later narrowed to an explicit column list | Candidate: dedicated plan command for version creation; separately authorized publication transition. Runtime should receive only the exact INSERT/UPDATE columns needed, not table-level UPDATE. | Existing plan guard protects published immutability and several identity fields, but review all remaining mutable draft fields individually (content, input snapshot, rule version, approval and publication timestamps). Preserve legacy_json migration-only boundary. | Column-by-column contract; positive/negative version tests; publication race tests; direct SQL bypass tests; verified author/publisher. |
+| `subjects` | INSERT + UPDATE | Candidate: Platform command for platform reference curriculum; Workspace curriculum editor only for approved Workspace-custom subjects. Runtime direct table DML should be removed. | `source_kind` distinguishes platform_reference/workspace_custom, but table grants do not enforce source ownership. Platform references must be immutable to Workspace roles. Subject key uniqueness and grade scope must be preserved. | Product decision on custom curriculum ownership; source-aware RLS/command tests; no cross-Workspace or platform-reference mutation. |
+| `chapters` | INSERT + UPDATE | Candidate: Platform curriculum command for reference chapters; Workspace curriculum editor only beneath a Workspace-custom subject. | Parent subject source/ownership must be checked on every command. Existing FK alone does not prevent editing a chapter under a platform-owned subject. Archive referenced nodes; do not cascade-delete. | Parent-source authorization tests; ordering/uniqueness tests; archive/reference tests. |
+| `topics` | INSERT + UPDATE | Candidate: Platform curriculum command for reference topics; Workspace curriculum editor only beneath a Workspace-custom chapter. | Parent chapter→subject ownership must be resolved transitively. No moving a topic across unauthorized curriculum trees. Archive referenced nodes. | Transitive ownership tests; ordering/uniqueness; cross-Workspace negative tests. |
+| `student_topic_mastery` | INSERT + UPDATE | Candidate: derived assessment/progress command only after Phase 16 defines mastery semantics; no direct Runtime write in Phase 2. | Mastery is a computed educational interpretation, not a counselor-editable arbitrary score. Require provenance, source assessment, calculation version, assessed_at and reproducible derivation before enabling. | Phase 16 approved model; formula/version decision; provenance and recomputation tests. |
+| `test_definitions` | INSERT + UPDATE | Candidate: verified counselor/assessment-author command within assigned student/Workspace context; separate publish authority. | Parent definition is not protected by the published-version trigger. Its title, subject, topic, test_kind, scoring policy and author need per-field authority. A published version must not be reinterpreted by later parent-row edits. | Assessment author/publisher role matrix; parent-vs-version immutability contract; audit; cross-student tests. |
+| `test_definition_versions` | INSERT + UPDATE | Candidate: test-author command creates draft; publisher command performs draft→published only. | Existing guard protects publication lifecycle and immutable published versions. Verify draft actor and exact mutable columns; version/test parent binding immutable; publication snapshot must be complete and consistent with question membership. | Existing WS-ROLE-15/17 tests plus actor tests, column grants, publication race and immutable-version regression. |
+| `test_definition_version_questions` | INSERT + UPDATE | Candidate: test-author command mutates membership/order only while parent version is draft; no writes after publish. | Existing trigger rejects mutation when version is published. Validate question source ownership, topic compatibility, unique item membership/order, and atomic publication consistency. Item-bank ownership is explicitly not modelled yet. | Item source/ownership decision; draft-author authority; published immutability; concurrency and cross-Workspace tests. |
+| `exams` | INSERT + UPDATE | Candidate: responsible counselor creates/schedules exam; student-originated exam creation only if a separate PO-approved flow exists. | Student scope must be checked at command time. Exam identity, student binding and scoring-policy snapshot should be immutable after publication/scheduling; rescheduling requires reason and audit. | Counselor/student origin matrix; trusted principal; transfer-freeze; schedule/reschedule/idempotency tests. |
+| `classes` | INSERT + UPDATE | Candidate: responsible counselor or authorized class manager command; not a generic Runtime update. | Class subject, kind, title and instructor metadata need role/field constraints. Class ownership must be explicit or resolvable through the student/counselor assignments; the current row has no explicit owner field. | Class ownership model; role matrix; cross-counselor isolation and participant consistency tests. |
+| `class_sessions` | INSERT + UPDATE | Candidate: class manager schedules/reschedules; Worker may read only unless a separately approved scheduling job is defined. | Class parent authority required. Validate starts_at<ends_at, timezone_name, reschedule reason, and immutable history/audit of prior times. Prevent edits after attendance/linked execution facts unless correction command is used. | Timezone/reschedule contract; lock/concurrency tests; attendance-linked mutation tests; actor audit. |
+| `class_participants` | INSERT + UPDATE | Candidate: class manager enrollment/withdrawal command; student self-enrollment only if explicitly approved and scoped. | Composite (class_id, student_id) relation must be checked against the student’s current Workspace and class owner. State transition enrolled↔withdrawn needs defined re-enrollment policy and timestamps. Do not overwrite historical participation silently. | Enrollment authority decision; transition/audit tests; duplicate/replay and cross-student tests. |
+| `counselor_notes` | INSERT + UPDATE | Candidate: verified author creates note; author or currently responsible counselor may append a correction/closure event under explicit policy. Direct content overwrite should be prohibited or versioned. | `private_to_author` vs `workspace_scoped` visibility must be enforced on reads and writes. Author membership must come from verified principal. Transfer must preserve history without exposing prior counselor identity where PO decided so. | Sensitive-data access matrix; note correction/version policy; transfer redaction tests; audit and export denial tests. |
+| `private_file_objects` | INSERT + UPDATE | Candidate: dedicated file-ingestion/storage service command; Runtime may request upload through an API but should not directly mutate object metadata. | Quarantine→available requires verified malware/content scan and integrity checks. Object key must never be a URL; encryption key version and storage provider must be controlled. Student/Workspace ownership and transfer freeze must be checked on every read/write/download. | Platform Security approval for storage, scan, encryption/key lifecycle and signed access; file lifecycle and cross-tenant download tests. |
+| `notification_preferences` | INSERT + UPDATE | Candidate: self-service preference command; possibly guardian preference command only for verified guardian principal and permitted notification categories. | `platform_user_id` must be derived from authenticated principal, not request payload. Enforce allowed notification_type vocabulary and recipient ownership. Worker is read-only. | Verified principal mapping; guardian scope decision; self/cross-user tests; audit of preference changes. |
+| `in_app_notifications` | Runtime INSERT + UPDATE; Worker SELECT + UPDATE | Candidate: Runtime/command owner may enqueue immutable notification intent; Worker may update only delivery-attempt/status metadata. Recipient read state belongs to recipient-facing command. | Current schema has `read_at` but no explicit delivery state/attempt fields. The current Worker table-level UPDATE grant is therefore not aligned with a clearly modelled delivery-state column. Separate immutable payload/recipient fields from worker-owned delivery metadata and recipient-owned read state. Idempotency key must bind recipient, student, template and payload. | Add/approve delivery-state schema; split Runtime/Worker/recipient field ownership; notification recipient/subject scope tests; duplicate delivery and transfer-freeze tests. |
+
+## 3. Supervisor findings from this pass
+
+### HIGH — RW-19-01: notification worker grant has no matching delivery-state model
+
+The role bootstrap says Worker processes notification delivery state, but `in_app_notifications` currently exposes `read_at` as its only mutable lifecycle timestamp. A table-level Worker UPDATE allows changing the recipient, student association, type, template, payload, idempotency key and read state as well. This is broader than a delivery worker should need and the schema does not yet expose the delivery fields the comment implies.
+
+**Required:** model delivery state/attempt metadata separately; then revoke table-level Worker UPDATE and grant only exact delivery columns through a worker command. Recipient read/unread must be a separate recipient-authorized operation. Add negative tests proving Worker cannot change recipient, student, payload, template or read_at.
+
+### HIGH — RW-19-02: student plan version table-level UPDATE is broader than the intended version command
+
+The bootstrap grants Runtime UPDATE across all columns. The later explicit-column INSERT grant does not narrow UPDATE. Existing triggers protect published rows and selected immutable fields, but the authority matrix still needs an exact mutable-column contract for draft versions.
+
+**Required:** after confirming every required plan workflow and its tests, REVOKE table-level UPDATE from Runtime and grant only the approved columns (likely status for publication, if the verified command architecture supports it). Do not apply this grant change until tests cover plan-content creation, publication, approval metadata and concurrency.
+
+### HIGH — RW-19-03: curriculum source ownership is not enforced by the current broad grants
+
+Subjects distinguish platform reference from Workspace custom, but chapters/topics have only parent FKs and the general Runtime grant can mutate platform-owned curriculum unless another boundary exists. A FK validates existence, not authority.
+
+**Required:** establish ownership propagation and source-aware command/RLS rules; platform reference curriculum must not be mutable by Workspace Runtime. Add cross-Workspace and platform-reference negative tests.
+
+### HIGH — RW-19-04: sensitive notes and file metadata need stronger command boundaries
+
+Counselor notes encode author and visibility; private files encode student, object key, encryption version and quarantine state. Table-level Runtime INSERT/UPDATE is not enough to prove author visibility, upload scanning, key lifecycle or transfer-safe access.
+
+**Required:** verified-principal command paths, field-level ownership, audit, transfer fencing and Platform Security approval for file storage/key/scanning operations.
+
+### MEDIUM — RW-19-05: class ownership and scheduling authority are under-specified
+
+Classes have no explicit owner field in the current schema; sessions inherit a class ID but no counselor authority contract is visible in the table definition. Participant rows need distinct class-manager and possible student self-service permissions.
+
+**Required:** explicit ownership resolution and schedule/reschedule/participant transition contracts before grants are narrowed or approved.
+
+## 4. Execution order (no hidden PO decisions)
+
+1. **Can be implemented after the schema contract is agreed:** notification delivery metadata split and worker column-level grant tests. This changes the schema and therefore requires a focused design review before implementation.
+2. **Requires Platform Security / trusted-principal approval:** counselor notes, private files, notification recipient operations, all human-actor commands, class/student cross-object authorization.
+3. **Requires Product Owner decision:** ownership/editing of Workspace-custom curriculum; student self-enrollment in classes; who can author/publish test definitions; whether students may originate exams; correction/version semantics for counselor notes.
+4. **Requires Phase 16:** student_topic_mastery writes and derived mastery provenance.
+5. **Requires plan workflow regression coverage:** narrow student_plan_versions UPDATE only after exact mutable columns and publication flow are demonstrated.
+
+## 5. Test acceptance template
+
+For each table, CI must contain:
+- authorized actor can perform the approved command;
+- unauthorized role and wrong counselor cannot perform it;
+- same Workspace but wrong student cannot perform it;
+- another Workspace cannot read or write it;
+- direct table DML cannot bypass the command boundary;
+- disallowed columns and state transitions fail;
+- replay with identical key/payload is idempotent and changed payload fails;
+- stale membership/assignment or transfer-freeze is rechecked at execution time;
+- audit record is atomic with the mutation;
+- concurrent conflicting transitions serialize or fail safely.
+
+## 6. Gate and non-authorization statement
+
+This matrix is a supervisor proposal. It is not a Product Owner decision, Platform Security approval, or production grant authorization. No SQL grant changes are made by this document.
+
+RUNTIME-WRITE-01 remains **HIGH / OPEN** until all 19 tables have approved authority contracts, corresponding least-privilege grants and executable regression tests. PR #15 remains Open/Draft/Unmerged; D-014 synthetic-only; Phase 2 NOT READY; Phase 3 NOT AUTHORIZED.
