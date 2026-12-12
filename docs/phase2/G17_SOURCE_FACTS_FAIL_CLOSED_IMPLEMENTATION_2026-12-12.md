@@ -61,7 +61,15 @@ The PostgreSQL 16 synthetic workflow now includes:
 
 These tests do not close G17-M01: the five-family provenance semantics and trusted principal command boundary remain unimplemented. They also do not close G17-H04's missing immutable Assignment/Activity event ledger.
 
-## 6. Findings and remaining blockers
+## 6. Test-only privilege exceptions
+
+Two disposable test databases temporarily grant the minimum DML needed to exercise a different security layer:
+- The transfer-freeze barrier race database grants Runtime INSERT on StudySession and INSERT/UPDATE on ClassSessionAttendance so the in-flight writer can prove the row-lock barrier independently of the normal Runtime ACL.
+- The WS-ISO-01 isolation database grants Runtime INSERT/UPDATE on StudySession so cross-student RLS assertions reach the row policy instead of stopping at table privilege denial.
+
+These grants exist only in the ephemeral test databases created by CI. They do not alter the Workspace role bootstrap or the effective-privilege assertions, which continue to require no Runtime DML on the protected tables.
+
+## 7. Findings and remaining blockers
 
 - **G17-H05:** direct Runtime lifecycle DML gap is targeted for closure by privilege revocation and direct-DML regression. Closure is conditional on exact-head CI and independent source review.
 - **G17-H04:** HIGH / OPEN — immutable Assignment/Activity event ledger and atomic command path are not implemented.
@@ -71,6 +79,6 @@ These tests do not close G17-M01: the five-family provenance semantics and trust
 - **RUNTIME-WRITE-01:** HIGH / OPEN — remaining broad Runtime grants outside the explicitly fail-closed tables still require a complete per-table/per-column authority matrix.
 - **G-16:** DESIGN ONLY — no G-16 schema or executable G-16 acceptance suite; Platform Security approvals remain open.
 
-## 7. Non-authorization
+## 8. Non-authorization
 
 No production lifecycle/source-fact write path, trusted principal protocol, cryptographic key, migration, deployment, real student/customer data or Phase 3 is authorized. PR #15 must remain Open / Draft / Unmerged. Phase 2 remains NOT READY until all independent exit blockers pass review.
