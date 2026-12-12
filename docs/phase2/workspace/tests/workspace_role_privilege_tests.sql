@@ -254,15 +254,6 @@ BEGIN
     RAISE EXCEPTION 'FAIL WS-ROLE-15 unexpected runtime privilege on assessment tables';
   END IF;
 
-  -- Temporary diagnostic for the synthetic CI role graph: expose table/column ACL source before asserting.
-  RAISE NOTICE 'RUNTIME-WRITE-01 DEBUG runtime=% login=% relacl=% plan_version_id_attacl=% table_update=% pk_column_update=% status_update=% published_at_update=%',
-    runtime_role,runtime_login,
-    (SELECT relacl FROM pg_class WHERE oid='public.student_plan_versions'::regclass),
-    (SELECT attacl FROM pg_attribute WHERE attrelid='public.student_plan_versions'::regclass AND attname='plan_version_id'),
-    has_table_privilege(runtime_role,'public.student_plan_versions','UPDATE'),
-    has_column_privilege(runtime_role,'public.student_plan_versions','plan_version_id','UPDATE'),
-    has_column_privilege(runtime_role,'public.student_plan_versions','status','UPDATE'),
-    has_column_privilege(runtime_role,'public.student_plan_versions','published_at','UPDATE');
   -- RUNTIME-WRITE-01: Runtime may publish a PlanVersion, but may not rewrite its content or ownership.
   IF NOT has_column_privilege(runtime_role,'public.student_plan_versions','status','UPDATE')
      OR NOT has_column_privilege(runtime_role,'public.student_plan_versions','published_at','UPDATE')
