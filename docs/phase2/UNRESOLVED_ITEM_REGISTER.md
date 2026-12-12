@@ -876,3 +876,10 @@ The blueprint deliberately leaves event-derived status vs atomic current-state p
 Evidence and remediation are documented in `G17_H05_RUNTIME_LIFECYCLE_DIRECT_WRITE_FINDING_2026-12-12.md` (commit `e415ae88831ba719ddfcd765623c153ae47261b0`). Required: remove broad Runtime UPDATE for lifecycle columns while preserving only explicitly justified non-lifecycle writes; enumerate all effective role grants; implement a Platform-Security-approved trusted command boundary; append immutable typed events atomically; and add direct Runtime UPDATE denial, transition, actor, revocation, replay, concurrency, rollback, RLS and transfer-barrier tests.
 
 This finding is related to, but does not replace, **LIFECYCLE-ACTOR-01 — CRITICAL / OPEN / BLOCKING** and **G17-H04 — HIGH / OPEN**. No SQL, schema, API or grants were changed. Do not enable lifecycle writes pending closure. Phase 2 NOT READY; Phase 3 NOT AUTHORIZED; D-014 synthetic-only.
+
+
+### G17-H05 — Least-privilege target and DB acceptance tests (2026-12-12)
+
+Added `G17_H05_RUNTIME_LIFECYCLE_HARDENING_TEST_MATRIX_2026-12-12.md` (commit `2d1fbf8d34eca82f1a4a46d2cb3d29fd284aba2b`). Clarification: `activities` and `assignments` are in `student_scoped_tables`; RLS/transfer barrier limit row reachability but do not enforce lifecycle column/edge authorization. Proposed tests G17-H05-DB-01..24 cover effective privileges, direct Runtime state UPDATE denial, alternate paths, append-only ledger, actor/edge checks, idempotency/revocation, concurrency, transaction atomicity and transfer race. These IDs are proposed only; no executable tests were added. General Runtime must not receive table-level UPDATE on lifecycle-bearing tables; any future non-lifecycle column grants require documented/approved operations. Due-date authority remains unresolved and is not presumed granted.
+
+CI #1202 succeeded on parent `17e2a1c7a4c9565365286e64473d2908286bcbcf`; it does not cover this later document commit. No implementation/grants changed. G17-H05 HIGH/OPEN; LIFECYCLE-ACTOR-01 CRITICAL/OPEN/BLOCKING; G17-H04 HIGH/OPEN. Phase 2 NOT READY; Phase 3 NOT AUTHORIZED.
