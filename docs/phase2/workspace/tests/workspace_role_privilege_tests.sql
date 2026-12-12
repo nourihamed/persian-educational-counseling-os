@@ -310,24 +310,26 @@ DECLARE
   exporter_login text := 'ws_'||current_setting('app.workspace_key')||'_exporter_login';
   function_owner text := 'ws_'||current_setting('app.workspace_key')||'_function_owner';
   principal record;
+  identity_name text;
+  protected_table text;
   t record;
   c record;
 BEGIN
   -- Assert that the eleven policy-protected source/lifecycle tables remain non-writable
   -- by all ordinary application roles, not just the Runtime group role.
-  FOREACH principal IN ARRAY ARRAY[
+  FOREACH identity_name IN ARRAY ARRAY[
     runtime_role,runtime_login,worker_role,worker_login,
     exporter_role,exporter_login,function_owner
   ] LOOP
-    FOREACH t IN ARRAY ARRAY[
+    FOREACH protected_table IN ARRAY ARRAY[
       'activities','assignments','study_sessions','test_attempts','test_responses',
       'exam_results','class_session_participants','reviews','daily_routines',
       'progress_snapshots','risk_assessments'
     ] LOOP
-      IF has_table_privilege(principal,format('public.%I',t),'INSERT,UPDATE,DELETE') THEN
+      IF has_table_privilege(identity_name,format('public.%I',protected_table),'INSERT,UPDATE,DELETE') THEN
         RAISE EXCEPTION
           'FAIL RUNTIME-WRITE-01 protected table % remains writable by effective identity %',
-          t,principal;
+          protected_table,identity_name;
       END IF;
     END LOOP;
   END LOOP;
