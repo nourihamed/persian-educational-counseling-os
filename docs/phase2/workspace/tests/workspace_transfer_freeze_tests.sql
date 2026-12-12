@@ -304,9 +304,11 @@ DO $t$ DECLARE r text; BEGIN
 END $t$;
 RESET SESSION AUTHORIZATION;
 SET SESSION AUTHORIZATION :"runtime_role";
-SELECT fz_ok('FRZ-28 writes resume after the abort',
- $q$INSERT INTO study_sessions(study_session_id,student_id,started_at,actual_minutes) VALUES ('ab000000-0000-0000-0000-000000000002','e9000000-0000-0000-0000-000000000001',now(),45)$q$);
+SELECT fz_err('FRZ-28a Runtime remains read-only on StudySession after transfer abort',
+ $q$INSERT INTO study_sessions(study_session_id,student_id,started_at,actual_minutes) VALUES ('ab000000-0000-0000-0000-000000000002','e9000000-0000-0000-0000-000000000001',now(),45)$q$,'42501');
 RESET SESSION AUTHORIZATION;
+SELECT fz_ok('FRZ-28b table owner can write after abort, proving the transfer freeze was released',
+ $q$INSERT INTO study_sessions(study_session_id,student_id,started_at,actual_minutes) VALUES ('ab000000-0000-0000-0000-000000000003','e9000000-0000-0000-0000-000000000001',now(),45)$q$);
 SELECT fz_err('FRZ-29 an unfrozen freeze record cannot be reactivated',
  $q$UPDATE student_transfer_freezes SET state='frozen' WHERE freeze_token='tok-case-1'$q$,'23514','cannot be reactivated');
 SELECT fz_err('FRZ-30 freeze identity and barrier evidence are immutable',
