@@ -71,4 +71,4 @@ Recommended safe baseline: no actor inference, no backfill, and no new write aut
 
 ## 7. Gate
 
-G17-M01 remains MEDIUM/OPEN. G17-H04/H05 and LIFECYCLE-ACTOR-01 remain separate blockers. This brief does not authorize schema changes, event writes, grants, production keys, migrations or deployment. D-014 synthetic-only remains in force.
+The Product Owner approved the recommended safe policy baseline on 2026-12-12. G17-M01 remains MEDIUM/OPEN because source-family actor evidence and the per-family authority matrix remain incomplete. G17-H04/H05 and LIFECYCLE-ACTOR-01 remain separate blockers. This brief does not authorize schema changes, event writes, grants, production keys, migrations or deployment. D-014 synthetic-only remains in force.
