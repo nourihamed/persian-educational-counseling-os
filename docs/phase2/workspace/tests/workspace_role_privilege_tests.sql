@@ -36,6 +36,7 @@ DECLARE
   other_runtime_login text := 'ws_'||other_k||'_runtime_login';
   n integer;
   bad text;
+  plan_column text;
 BEGIN
   IF k !~ '^[0-9a-f]{32}$' OR other_k !~ '^[0-9a-f]{32}$' OR other_k=k THEN
     RAISE EXCEPTION 'FAIL WS-ROLE-00 invalid or non-distinct workspace role keys';
@@ -252,6 +253,27 @@ BEGIN
      OR has_table_privilege(runtime_role,'public.test_responses','DELETE') THEN
     RAISE EXCEPTION 'FAIL WS-ROLE-15 unexpected runtime privilege on assessment tables';
   END IF;
+
+  -- RUNTIME-WRITE-01: Runtime may publish a PlanVersion, but may not rewrite its content or ownership.
+  IF has_table_privilege(runtime_role,'public.student_plan_versions','UPDATE')
+     OR has_table_privilege(runtime_login,'public.student_plan_versions','UPDATE')
+     OR NOT has_column_privilege(runtime_role,'public.student_plan_versions','status','UPDATE')
+     OR NOT has_column_privilege(runtime_role,'public.student_plan_versions','published_at','UPDATE')
+     OR NOT has_column_privilege(runtime_login,'public.student_plan_versions','status','UPDATE')
+     OR NOT has_column_privilege(runtime_login,'public.student_plan_versions','published_at','UPDATE') THEN
+    RAISE EXCEPTION 'FAIL RUNTIME-WRITE-01 Runtime PlanVersion UPDATE must be limited to status and published_at columns';
+  END IF;
+  FOR plan_column IN
+    SELECT a.attname FROM pg_attribute a
+     WHERE a.attrelid='public.student_plan_versions'::regclass
+       AND a.attnum>0 AND NOT a.attisdropped
+       AND a.attname NOT IN ('status','published_at')
+  LOOP
+    IF has_column_privilege(runtime_role,'public.student_plan_versions',plan_column,'UPDATE')
+       OR has_column_privilege(runtime_login,'public.student_plan_versions',plan_column,'UPDATE') THEN
+      RAISE EXCEPTION 'FAIL RUNTIME-WRITE-01 Runtime may UPDATE forbidden PlanVersion column %',plan_column;
+    END IF;
+  END LOOP;
 
   -- H-02: the Runtime holds only the fail-closed production path, never the synthetic one.
   IF has_function_privilege(runtime_role,
