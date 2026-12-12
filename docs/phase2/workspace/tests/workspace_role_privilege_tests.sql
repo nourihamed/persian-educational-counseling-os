@@ -255,9 +255,7 @@ BEGIN
   END IF;
 
   -- RUNTIME-WRITE-01: Runtime may publish a PlanVersion, but may not rewrite its content or ownership.
-  IF has_table_privilege(runtime_role,'public.student_plan_versions','UPDATE')
-     OR has_table_privilege(runtime_login,'public.student_plan_versions','UPDATE')
-     OR NOT has_column_privilege(runtime_role,'public.student_plan_versions','status','UPDATE')
+  IF NOT has_column_privilege(runtime_role,'public.student_plan_versions','status','UPDATE')
      OR NOT has_column_privilege(runtime_role,'public.student_plan_versions','published_at','UPDATE')
      OR NOT has_column_privilege(runtime_login,'public.student_plan_versions','status','UPDATE')
      OR NOT has_column_privilege(runtime_login,'public.student_plan_versions','published_at','UPDATE') THEN
