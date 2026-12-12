@@ -1,7 +1,7 @@
 # G-17 Progress Provenance and Remaining Product Policy — Decision Brief
 
 **Date:** 2026-12-12  
-**Status:** Decision required — recommendations are not approvals.  
+**Status:** APPROVED by Product Owner on 2026-12-12 for the recommended policy package; see `PRODUCT_OWNER_APPROVAL_G15_G17_2026-12-12.md` for exact boundaries.  
 **Scope:** Five Progress source families, source actor meaning, mastery semantics and manual Risk Assessment boundary.
 
 ## 1. Fixed decisions and constraints
@@ -27,7 +27,7 @@ For each family, the Product Owner must specify which human action is represente
 | Review | Who may complete a Review and who may record its learning result? | Follow G-15 decision; do not infer from Series starter |
 | Class Attendance | Who may record/verify/correct attendance (teacher, counselor, student or another role)? | Keep actor NULL until role vocabulary and correction rules are approved |
 
-## 3. G17-PO-01 — Actor attribution model
+## 3. G17-PO-01 — APPROVED: Option A (event-specific provenance roles)
 
 **Option A (recommended):** event-specific provenance roles, not one generic actor:
 - performer/submitter;
@@ -42,7 +42,7 @@ Only populate the role actually evidenced by the source command. A role may be a
 
 **Recommendation:** A for domains that truly have multiple actor stages; C is acceptable if the projection is strictly read-only and actor detail is not an MVP requirement. Do not select B merely for schema convenience.
 
-## 4. G17-PO-02 — Mastery scale
+## 4. G17-PO-02 — APPROVED: Option C (defer interpretation to Phase 16)
 
 **Option A:** categorical, versioned scale defined by the Product Owner and curriculum policy.
 **Option B:** numeric 0–100 with explicit scale version and validation.
@@ -50,14 +50,14 @@ Only populate the role actually evidenced by the source command. A role may be a
 
 **Recommendation:** C, consistent with the separation between auditable base facts and Phase 16 composite indicators. Do not convert test scores or Review outcomes into mastery without an approved mapping.
 
-## 5. G17-PO-03 — Manual counselor Risk Assessments before Phase 16
+## 5. G17-PO-03 — APPROVED: Option A (prohibit manual Risk Assessment writes before Phase 16)
 
 **Option A:** prohibit manual Risk Assessment writes until Phase 16; Phase 2 stores only source facts and no risk decisions.
 **Option B:** allow manual counselor assessments as a distinct, typed human judgment, with reason, author, timestamp, immutable history and explicit status; computed Risk Engine results remain separate.
 
 **Recommendation:** A for MVP. It avoids mixing subjective counselor judgments with the future deterministic Risk Engine and avoids an unapproved write surface. If manual intervention is a required business workflow, choose B and define its full authority, audit, visibility and correction policy first.
 
-## 6. G17-PO-04 — Fact-family authority matrix
+## 6. G17-PO-04 — APPROVED SAFE BASELINE; per-family matrix remains unresolved
 
 For each source family, decide separately:
 1. who may originate the fact;
