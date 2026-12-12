@@ -275,7 +275,8 @@ SET SESSION AUTHORIZATION :"domain_role";
 SELECT g15_assert('G17-05 typed Progress view exposes structured source fields, not metrics JSON',
   EXISTS (SELECT 1 FROM progress_base_facts
     WHERE study_session_id='d9200000-0000-0000-0000-000000000001'
-      AND duration_minutes=27 AND effective_at IS NOT NULL AND recorded_at IS NOT NULL));
+      AND duration_minutes=27 AND effective_at IS NOT NULL AND recorded_at IS NOT NULL
+      AND source_actor_membership_id IS NULL));
 RESET SESSION AUTHORIZATION;
 
 DO $done$ BEGIN RAISE NOTICE '=== G-15 / G-17 DOMAIN TESTS COMPLETED (synthetic only) ==='; END $done$;
