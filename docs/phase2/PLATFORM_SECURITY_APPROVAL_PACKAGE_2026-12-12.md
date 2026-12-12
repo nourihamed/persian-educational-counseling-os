@@ -1,0 +1,107 @@
+# Platform Security Approval Package — Phase 2 Trust Boundaries
+
+**Prepared:** 2026-12-12  
+**Repository:** `nourihamed/persian-educational-counseling-os`  
+**PR:** #15 (review/remediation branch; do not merge)  
+**Status:** For Platform Security review only — NOT APPROVED  
+**Data boundary:** D-014 synthetic-only.
+
+## 1. Purpose
+
+This package consolidates the security decisions that cannot safely be inferred by the implementation team or Product Owner. It is intended for the designated Platform Security authority to approve, reject or return with required changes before any production trust-boundary implementation.
+
+It does not select cryptographic algorithms, key custody, network topology, mTLS/CA model, token format, freshness window or database API. Those are security architecture decisions and remain deliberately unchosen.
+
+## 2. Approval boundary A — RF-01 authoritative ownership on every protected read
+
+### Product Owner direction already selected
+
+The Product Owner selected **online authoritative Control Plane ownership checking for every protected student-data read**. This is the product/security invariant, not an implementation protocol.
+
+### Decisions required from Platform Security
+
+1. **Authority and consistency:** identify the authoritative ownership/generation source and define how reads observe a linearizable/current ownership decision during transfer cutover.
+2. **Read/data-release serialization:** define the serialization point that prevents a read authorized before cutover from releasing protected data after the cutover barrier. Cover long-running/streaming reads, multi-query responses, retries and ambiguous outcomes.
+3. **Proof binding:** define how the current authorization decision is bound to the exact principal, student, Workspace, generation, data object and actual release operation. Caller-supplied generation or a detached boolean is not sufficient.
+4. **Failure behavior:** Control Plane timeout, unavailability, malformed/expired proof, stale/ambiguous ownership and verifier errors must fail closed. Define bounded operational behavior without silently falling back to local state.
+5. **Full mediation:** approve the inventory of all 18 protected read surfaces and add code-level mappings for API responses, database reads, files/object storage, signed URL issuance/use, exports, notifications, queues, workers/retries, caches, search/indexes, support/admin and replicas.
+6. **Trust topology and cryptography:** approve verifier placement, authenticated service identity, key custody/rotation/revocation, mTLS/CA or alternative channel binding, audit evidence and emergency rotation/revocation.
+7. **Operations:** define availability objectives, observability, incident response, key compromise response, failover behavior and safe recovery.
+
+### Required acceptance evidence
+
+- Architecture decision record approved by Platform Security.
+- Threat model covering TOCTOU, delayed inbox, replay, confused deputy, stale cache, signed URL, queue and support paths.
+- Route-to-query/data-release inventory linked to actual source code and exact commits.
+- PostgreSQL tests plus service-level deterministic race tests for read vs cutover, including delayed source inbox.
+- Negative tests for all fail-closed paths.
+- Exact-head CI logs and independent review of the production verifier implementation.
+- No local Workspace projection, TTL cache, caller-supplied generation, unsigned freeze receipt or stale replica accepted as sole authorization evidence.
+
+## 3. Approval boundary B — WS-ISO-01 trusted principal and lifecycle actor
+
+### Decisions required from Platform Security
+
+1. Define the authenticated service/executor identity and how it is cryptographically bound to the database transaction/session.
+2. Define how the trusted principal assertion is verified and how the business actor is derived; caller-supplied actor UUID must never be treated as authority.
+3. Define transaction, connection-pool and session-reset guarantees so principal context cannot bleed across requests or be replaced through SQL/session variables.
+4. Define the permitted executor-to-command matrix for Runtime, Worker, Exporter, activation, archive, reactivation and any future lifecycle command.
+5. Define revocation and membership/role changes under concurrency, including the lock/serialization order and re-check point.
+6. Approve replay semantics: current caller and target authorization must precede disclosure/return of an idempotent result.
+7. Approve the audit model distinguishing business actor from technical executor.
+
+### Required acceptance evidence
+
+- Signed/versioned protocol and key lifecycle approved by Platform Security.
+- No production secret or key in repository; test key remains test-only.
+- Tests for forged actor IDs, forged principal assertions, cross-session/pool reuse, stale/revoked membership, role inheritance, replay disclosure, concurrency and transaction rollback.
+- Runtime/Worker/Exporter cannot execute lifecycle commands unless explicitly approved in the signed executor matrix.
+- Archive requires explicit responsible-counselor/object authority; reactivation remains disabled until requester authority is decided and tested.
+
+## 4. Approval boundary C — G-16 transfer and history confidentiality
+
+Product Owner policy is already selected: transfer the complete G-16 DailyRoutine history to the destination counselor while concealing the former counselor's identity. Historical actions must not be relabeled as actions of the destination counselor.
+
+Platform Security co-approval is required for:
+- destination field allowlist and redaction/pseudonymization;
+- original actor/provenance retention in a separately protected and audited Platform record;
+- source and destination read authorization during/after cutover;
+- idempotency/replay and import manifest integrity;
+- Q-020 retention/legal hold interaction;
+- staging/import executor trust and authorization;
+- notification/export/search/cache disclosure surfaces;
+- executable positive/negative acceptance tests.
+
+This policy applies to G-16 only; do not generalize it to other domains.
+
+## 5. Existing containment and prohibited actions
+
+Until approvals and tests are complete:
+- Keep lifecycle commands NOLOGIN synthetic-only and fail-closed.
+- Keep production verifier/key material absent; no production grants.
+- Keep Runtime/Worker/Exporter lifecycle execution and unreviewed protected reads disabled.
+- Do not use local freeze/generation state as an RF-01 read authorization substitute.
+- Do not implement G-16 import/transfer writes.
+- Do not migrate, deploy or use real student/customer data.
+- Keep PR #15 Open/Draft/Unmerged and do not update `main`.
+
+## 6. Approval record template
+
+Platform Security should return a signed/recorded decision containing:
+- reviewer identity and authority;
+- decision: APPROVED / REJECTED / CONDITIONAL;
+- exact document and commit reviewed;
+- approved protocol/version and scope;
+- explicit assumptions and exclusions;
+- key lifecycle and operational owner;
+- required tests and evidence;
+- unresolved risks and expiry/re-review trigger.
+
+A verbal or informal “looks good” is not sufficient to authorize production implementation.
+
+## 7. Current gate
+
+**RF-01: CRITICAL / OPEN / BLOCKING.**  
+**LIFECYCLE-ACTOR-01: CRITICAL / OPEN / BLOCKING.**  
+**G-16 transfer security co-approval: OPEN / BLOCKING.**  
+**Phase 2: NOT READY. Phase 3: NOT AUTHORIZED.**
