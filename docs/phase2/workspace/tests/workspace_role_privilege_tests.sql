@@ -38,6 +38,7 @@ DECLARE
   bad text;
   plan_column text;
   mastery_column text;
+  notification_column text;
 BEGIN
   IF k !~ '^[0-9a-f]{32}$' OR other_k !~ '^[0-9a-f]{32}$' OR other_k=k THEN
     RAISE EXCEPTION 'FAIL WS-ROLE-00 invalid or non-distinct workspace role keys';
@@ -295,6 +296,48 @@ BEGIN
        OR has_column_privilege(runtime_login,'public.student_topic_mastery',mastery_column,'INSERT')
        OR has_column_privilege(runtime_login,'public.student_topic_mastery',mastery_column,'UPDATE') THEN
       RAISE EXCEPTION 'FAIL PHASE16-MASTERY-WRITE-01 Runtime retains column DML on student_topic_mastery.%',mastery_column;
+    END IF;
+  END LOOP;
+
+  -- NOTIFICATION-WRITE-01: no typed recipient/delivery command exists; notifications are read-only to app identities.
+  IF NOT has_table_privilege(runtime_role,'public.in_app_notifications','SELECT')
+     OR NOT has_table_privilege(runtime_login,'public.in_app_notifications','SELECT')
+     OR NOT has_table_privilege(worker_role,'public.in_app_notifications','SELECT')
+     OR NOT has_table_privilege(worker_login,'public.in_app_notifications','SELECT')
+     OR has_table_privilege(runtime_role,'public.in_app_notifications','INSERT')
+     OR has_table_privilege(runtime_role,'public.in_app_notifications','UPDATE')
+     OR has_table_privilege(runtime_role,'public.in_app_notifications','DELETE')
+     OR has_table_privilege(runtime_login,'public.in_app_notifications','INSERT')
+     OR has_table_privilege(runtime_login,'public.in_app_notifications','UPDATE')
+     OR has_table_privilege(runtime_login,'public.in_app_notifications','DELETE')
+     OR has_table_privilege(worker_role,'public.in_app_notifications','INSERT')
+     OR has_table_privilege(worker_role,'public.in_app_notifications','UPDATE')
+     OR has_table_privilege(worker_role,'public.in_app_notifications','DELETE')
+     OR has_table_privilege(worker_login,'public.in_app_notifications','INSERT')
+     OR has_table_privilege(worker_login,'public.in_app_notifications','UPDATE')
+     OR has_table_privilege(worker_login,'public.in_app_notifications','DELETE')
+     OR has_table_privilege(exporter_role,'public.in_app_notifications','INSERT')
+     OR has_table_privilege(exporter_role,'public.in_app_notifications','UPDATE')
+     OR has_table_privilege(exporter_role,'public.in_app_notifications','DELETE')
+     OR has_table_privilege(function_owner,'public.in_app_notifications','INSERT')
+     OR has_table_privilege(function_owner,'public.in_app_notifications','UPDATE')
+     OR has_table_privilege(function_owner,'public.in_app_notifications','DELETE') THEN
+    RAISE EXCEPTION 'FAIL NOTIFICATION-WRITE-01 in_app_notifications must remain SELECT-only to Runtime/Worker and deny all app DML';
+  END IF;
+  FOR notification_column IN
+    SELECT a.attname FROM pg_attribute a
+     WHERE a.attrelid='public.in_app_notifications'::regclass
+       AND a.attnum>0 AND NOT a.attisdropped
+  LOOP
+    IF has_column_privilege(runtime_role,'public.in_app_notifications',notification_column,'INSERT')
+       OR has_column_privilege(runtime_role,'public.in_app_notifications',notification_column,'UPDATE')
+       OR has_column_privilege(runtime_login,'public.in_app_notifications',notification_column,'INSERT')
+       OR has_column_privilege(runtime_login,'public.in_app_notifications',notification_column,'UPDATE')
+       OR has_column_privilege(worker_role,'public.in_app_notifications',notification_column,'INSERT')
+       OR has_column_privilege(worker_role,'public.in_app_notifications',notification_column,'UPDATE')
+       OR has_column_privilege(worker_login,'public.in_app_notifications',notification_column,'INSERT')
+       OR has_column_privilege(worker_login,'public.in_app_notifications',notification_column,'UPDATE') THEN
+      RAISE EXCEPTION 'FAIL NOTIFICATION-WRITE-01 application identity retains column DML on in_app_notifications.%',notification_column;
     END IF;
   END LOOP;
 
