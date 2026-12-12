@@ -215,6 +215,47 @@ SELECT g15_expect_error('G17-10 Runtime cannot directly insert an Assignment',
 SELECT g15_expect_error('G17-11 Runtime cannot directly update Assignment lifecycle state',
   $q$UPDATE assignments SET state='cancelled' WHERE assignment_id=gen_random_uuid()$q$,
   '42501');
+
+-- Five-family provenance baseline: source facts are read-only to Runtime until each actor/authority
+-- matrix and the trusted principal command boundary are approved. RLS-scoped SELECT remains available.
+SELECT g15_assert('G17-12 Runtime has SELECT but no direct DML on the five Progress source families',
+  has_table_privilege(:'runtime_role','public.study_sessions','SELECT')
+  AND has_table_privilege(:'runtime_role','public.test_attempts','SELECT')
+  AND has_table_privilege(:'runtime_role','public.test_responses','SELECT')
+  AND has_table_privilege(:'runtime_role','public.exam_results','SELECT')
+  AND has_table_privilege(:'runtime_role','public.reviews','SELECT')
+  AND has_table_privilege(:'runtime_role','public.class_session_participants','SELECT')
+  AND NOT has_table_privilege(:'runtime_role','public.study_sessions','INSERT,UPDATE,DELETE')
+  AND NOT has_table_privilege(:'runtime_role','public.test_attempts','INSERT,UPDATE,DELETE')
+  AND NOT has_table_privilege(:'runtime_role','public.test_responses','INSERT,UPDATE,DELETE')
+  AND NOT has_table_privilege(:'runtime_role','public.exam_results','INSERT,UPDATE,DELETE')
+  AND NOT has_table_privilege(:'runtime_role','public.reviews','INSERT,UPDATE,DELETE')
+  AND NOT has_table_privilege(:'runtime_role','public.class_session_participants','INSERT,UPDATE,DELETE'));
+SELECT g15_assert('G17-13 Runtime login inherits no source-fact DML',
+  NOT has_table_privilege(format('ws_%s_runtime_login', :'workspace_key'),'public.study_sessions','INSERT,UPDATE,DELETE')
+  AND NOT has_table_privilege(format('ws_%s_runtime_login', :'workspace_key'),'public.test_attempts','INSERT,UPDATE,DELETE')
+  AND NOT has_table_privilege(format('ws_%s_runtime_login', :'workspace_key'),'public.test_responses','INSERT,UPDATE,DELETE')
+  AND NOT has_table_privilege(format('ws_%s_runtime_login', :'workspace_key'),'public.exam_results','INSERT,UPDATE,DELETE')
+  AND NOT has_table_privilege(format('ws_%s_runtime_login', :'workspace_key'),'public.reviews','INSERT,UPDATE,DELETE')
+  AND NOT has_table_privilege(format('ws_%s_runtime_login', :'workspace_key'),'public.class_session_participants','INSERT,UPDATE,DELETE'));
+SELECT g15_expect_error('G17-14 Runtime cannot insert StudySession source facts',
+  $q$INSERT INTO study_sessions DEFAULT VALUES$q$,'42501');
+SELECT g15_expect_error('G17-15 Runtime cannot insert TestAttempt source facts',
+  $q$INSERT INTO test_attempts DEFAULT VALUES$q$,'42501');
+SELECT g15_expect_error('G17-16 Runtime cannot insert TestResponse source facts',
+  $q$INSERT INTO test_responses DEFAULT VALUES$q$,'42501');
+SELECT g15_expect_error('G17-17 Runtime cannot insert ExamResult source facts',
+  $q$INSERT INTO exam_results DEFAULT VALUES$q$,'42501');
+SELECT g15_expect_error('G17-18 Runtime cannot insert ClassSessionAttendance source facts',
+  $q$INSERT INTO class_session_participants DEFAULT VALUES$q$,'42501');
+SELECT g15_expect_error('G17-19 Runtime cannot update StudySession source facts',
+  $q$UPDATE study_sessions SET actual_minutes=actual_minutes WHERE false$q$,'42501');
+SELECT g15_expect_error('G17-20 Runtime cannot update TestAttempt source facts',
+  $q$UPDATE test_attempts SET state=state WHERE false$q$,'42501');
+SELECT g15_expect_error('G17-21 Runtime cannot update ExamResult source facts',
+  $q$UPDATE exam_results SET score=score WHERE false$q$,'42501');
+SELECT g15_expect_error('G17-22 Runtime cannot update ClassSessionAttendance source facts',
+  $q$UPDATE class_session_participants SET attendance=attendance WHERE false$q$,'42501');
 COMMIT;
 RESET SESSION AUTHORIZATION;
 
