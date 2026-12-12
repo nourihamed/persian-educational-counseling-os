@@ -3,7 +3,7 @@
 **Date:** 2026-12-12  
 **Branch:** implementation/phase2-supervisor-remediation-2026-12-04  
 **PR:** #15 (Open / Draft / Unmerged)  
-**Status:** Inventory and decision preparation; no new grant changes authorized  
+**Status:** Current inventory and decision preparation; selective fail-closed/least-privilege changes recorded below  
 **Severity:** HIGH / OPEN  
 **Data boundary:** D-014 synthetic-only
 
@@ -15,7 +15,7 @@ The Workspace role bootstrap initially grants table-level SELECT, INSERT and UPD
 - study_sessions, test_attempts, test_responses, exam_results, class_session_participants;
 - reviews, daily_routines, progress_snapshots, risk_assessments.
 
-That leaves 19 original broad-grant targets requiring per-table/per-column authority review. The inventory below is derived from the exact bootstrap grant at workspace_roles_setup_draft.sql and subsequent explicit revokes. It is not a statement that every remaining operation is intended, safe or fully authorized.
+That leaves 19 original grant targets requiring per-table/per-column authority review. Two follow-up changes have since narrowed this surface: `student_plan_versions` UPDATE is limited to `status,published_at`, and `student_topic_mastery` is read-only to application identities pending Phase 16. The inventory below distinguishes the original grant from the current effective Runtime write surface. It is not a statement that any remaining operation is intended, safe or fully authorized.
 
 The initial blanket grant does not include DELETE. Later SQL may further narrow particular columns or protect state transitions with triggers/RLS. Those guards do not replace an explicit operation/actor authority contract.
 
@@ -26,11 +26,11 @@ The initial blanket grant does not include DELETE. Later SQL may further narrow 
 | program_templates | INSERT + UPDATE | No complete per-operation actor/tenant authority matrix independently verified | Unresolved; candidate read-only to Runtime, Platform-managed command path |
 | program_versions | INSERT + UPDATE | Versioned domain object; exact author/publisher separation not fully proven | Unresolved; candidate draft-write/publish command separation |
 | student_plans | INSERT + UPDATE | Student-plan domain; PlanItem is separately normalized and command-guarded | Unresolved; counselor authority and versioning boundary required |
-| student_plan_versions | UPDATE table-level; INSERT narrowed after broad grant to explicit columns | Runtime INSERT revoked then re-granted only on an explicit column list; table-level UPDATE still needs review | Unresolved; review each remaining UPDATE column and require version command |
+| student_plan_versions | INSERT on explicit columns; UPDATE(`status`,`published_at`) only | Base role bootstrap revokes table-level UPDATE immediately after the broad grant; PlanItem extension also revokes other version-column UPDATE. Exact-head CI #1325 passed. | UPDATE surface contained; Runtime INSERT actor/command authority remains unresolved |
 | subjects | INSERT + UPDATE | Curriculum reference data; no complete Runtime write authority found | Candidate read-only to Runtime |
 | chapters | INSERT + UPDATE | Curriculum reference data | Candidate read-only to Runtime |
 | topics | INSERT + UPDATE | Curriculum reference data | Candidate read-only to Runtime |
-| student_topic_mastery | INSERT + UPDATE | Mastery interpretation deferred to Phase 16; no approved direct Runtime write contract | Candidate read-only; computed/command path only after Phase 16 |
+| student_topic_mastery | SELECT only; Runtime/Worker/Exporter/Function Owner DML revoked | Phase 2 fail-closed freeze; CI #1325 checks table-level and per-column Runtime/Runtime-login DML denial | Keep read-only until Phase 16 approves provenance, calculation version, recomputation and authorized writer |
 | test_definitions | INSERT + UPDATE | Test authoring lifecycle exists, but exact counselor/platform authority and publish workflow need matrix | Unresolved; typed authoring commands and immutable publication |
 | test_definition_versions | INSERT + UPDATE | Published-version guards and WS-ROLE-15/17 tests exist; no DELETE grant | Preserve existing guard; verify actor, draft-only edits and publication authority |
 | test_definition_version_questions | INSERT + UPDATE | WS-ROLE-17 proves a published version rejects mutation by trigger; no DELETE grant | Preserve guard; verify draft-version actor authority and immutable publish |
@@ -47,13 +47,13 @@ The initial blanket grant does not include DELETE. Later SQL may further narrow 
 
 1. **RLS is not a complete write-authority contract.** RLS limits rows, but it does not by itself establish which role may change which column or transition.
 2. **Triggers are not a substitute for authorization.** Test Definition publication guards and file ownership guards protect specific invariants, not every operation.
-3. **Column-level grants matter.** student_plan_versions has a later Runtime INSERT revoke and explicit-column INSERT grant, but the original table-level UPDATE remains unless separately revoked.
+3. **Column-level grants matter.** student_plan_versions now has explicit-column INSERT and UPDATE limited to `status,published_at`; the original table-level UPDATE was revoked in the base role bootstrap. Runtime INSERT actor/command authority remains unresolved.
 4. **No blanket delete authority is present in the initial Runtime grant.** This does not mean UPDATE/INSERT are safe.
 5. **Application Runtime, Worker, Exporter, Function Owner, table owner and synthetic test identities are distinct.** Do not conflate a NOLOGIN synthetic identity with a production application role.
 
 ## 4. Recommended remediation sequence
 
-A. **Expanded in CI:** `workspace_role_privilege_tests.sql` now asserts that all 11 protected Activity/Assignment, Progress source, Review, DailyRoutine, ProgressSnapshot and RiskAssessment tables have no table-level INSERT/UPDATE/DELETE and no column-level INSERT/UPDATE privilege for Runtime, Runtime login, Worker, Worker login, Exporter, Exporter login or Function Owner. It also emits catalog-driven effective table-level and column-only write privileges for each of those seven identities across public base/partitioned tables. This includes inherited login-role privileges and is diagnostic/containment evidence only, not an allowlist; review of the remaining 19 Runtime targets is still required.
+A. **Expanded in CI:** `workspace_role_privilege_tests.sql` asserts that the 11 protected Activity/Assignment, Progress source, Review, DailyRoutine, ProgressSnapshot and RiskAssessment tables have no table-level INSERT/UPDATE/DELETE and no column-level INSERT/UPDATE privilege for seven application identities. A separate Phase 16 mastery assertion denies Runtime/Runtime-login table and column DML while preserving SELECT. A PlanVersion assertion allows only `status,published_at` UPDATE and rejects every other column. Catalog-driven effective privilege diagnostics remain in CI. These checks are synthetic containment evidence, not a complete allowlist; review of remaining targets is still required.
 
 B. For each of the 19 tables, approve an operation matrix with: business actor, tenant/student scope, allowed columns, transition constraints, correction/reversal behavior, audit event, idempotency, and whether writes belong to Runtime, Worker or a dedicated command owner.
 
@@ -65,7 +65,7 @@ E. Only then change the remaining grants. Do not remove all 19 blindly: some exi
 
 ## 5. Current gate
 
-**RUNTIME-WRITE-01 remains HIGH / OPEN.** The 11-table fail-closed overlay is verified by PostgreSQL 16 CI, but the remaining 19 broad-grant targets have not yet received a complete approved per-table/per-column authority matrix.
+**RUNTIME-WRITE-01 remains HIGH / OPEN.** The 11-table fail-closed overlay, Phase 16 mastery write freeze and PlanVersion UPDATE restriction are verified by PostgreSQL 16 CI. The remaining targets still lack complete approved per-table/per-column authority contracts; PlanVersion INSERT authority also remains unresolved.
 
 No additional grant change is made by this document. It does not authorize production writes, keys, migration, deployment or real student/customer data. Phase 2 NOT READY; Phase 3 NOT AUTHORIZED; PR #15 Open/Draft/Unmerged.
 
@@ -81,7 +81,7 @@ This is a test-strengthening change only; no database grants were changed. Actio
 
 A supervisor review of the exact role bootstrap, schema and plan-item guards produced `docs/phase2/RUNTIME_WRITE_01_PER_TABLE_AUTHORITY_DECISION_MATRIX_2026-12-12.md`. It covers all 19 remaining Runtime broad-grant targets with candidate command owners, column/transition boundaries, scope checks, audit/idempotency requirements and acceptance tests. It is explicitly a proposal, not PO or Platform Security approval; no SQL grants changed.
 
-This review identified four HIGH design/authorization concerns requiring remediation before the relevant grants can be accepted: (1) Worker has table-level UPDATE on `in_app_notifications`, while the schema exposes `read_at` but no distinct delivery-state fields, so Worker can mutate recipient/student/payload/recipient-read fields; (2) Runtime still has table-level UPDATE on `student_plan_versions` despite the later narrow INSERT list, leaving draft mutable columns broader than a reviewed command contract; (3) platform-reference curriculum ownership is not enforced by the broad Runtime grants/parent FKs alone; and (4) counselor notes/private file metadata require verified-principal and sensitive-data command boundaries. Class ownership/scheduling is also under-specified (MEDIUM).
+This review identified three HIGH design/authorization concerns still requiring remediation: (1) Worker has table-level UPDATE on `in_app_notifications`, while the schema exposes `read_at` but no distinct delivery-state fields, so Worker can mutate recipient/student/payload/recipient-read fields; (2) platform-reference curriculum ownership is not enforced by the broad Runtime grants/parent FKs alone; and (3) counselor notes/private file metadata require verified-principal and sensitive-data command boundaries. Class ownership/scheduling is also under-specified (MEDIUM). The former PlanVersion table-level UPDATE concern is resolved in the synthetic draft (see follow-up below); its INSERT actor/command authority remains unresolved.
 
 The preceding exact-head CI for documentation/code head `cc5c5e59c8d3b9103867d269771cd24f8a6878d5` passed as Actions run #1296 (34/34 steps). The new authority matrix is a later documentation commit and requires its own exact-head CI. RUNTIME-WRITE-01 remains HIGH/OPEN; Phase 2 NOT READY; Phase 3 NOT AUTHORIZED; D-014 synthetic-only.
 
@@ -96,3 +96,12 @@ GitHub Actions run #1312 passed on functional code commit `1ca2f3b851ddda6051902
 ## 2026-12-12 — Phase 2 mastery write freeze
 
 The base role bootstrap now revokes INSERT/UPDATE/DELETE on `student_topic_mastery` from Runtime, Worker, Exporter and Function Owner while preserving Runtime SELECT. Mastery score/confidence are treated as derived educational interpretations until Phase 16 defines source assessment, provenance, calculation version and recomputation. CI role tests assert table-level and per-column write denial for Runtime and Runtime login. This is a Phase 2 synthetic-draft containment boundary, not a Phase 16 product decision; writes remain disabled until the Phase 16 model and authorized command are approved.
+
+
+## 2026-12-12 — Current-state reconciliation after selective containment
+
+This section supersedes earlier snapshot wording above where it conflicts with later implementation evidence:
+
+- `student_plan_versions`: Runtime INSERT remains explicitly column-scoped; Runtime UPDATE is now limited to `status,published_at` by a base-bootstrap block that runs even when PlanItem is not installed. Run #1325 passed exact-head CI.
+- `student_topic_mastery`: Runtime/Worker/Exporter/Function Owner INSERT/UPDATE/DELETE are revoked; Runtime SELECT remains. Run #1325 passed table and per-column denial assertions for Runtime and Runtime login. Phase 16 must approve any future writer.
+- The original count of 19 refers to the original broad-grant inventory, not 19 currently identical broad grants. RUNTIME-WRITE-01 remains HIGH/OPEN because the other targets and PlanVersion INSERT authority still lack complete approved command/actor/column contracts.
