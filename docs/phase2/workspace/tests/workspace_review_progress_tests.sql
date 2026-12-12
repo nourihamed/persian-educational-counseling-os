@@ -55,6 +55,26 @@ INSERT INTO activities(activity_id,student_id,activity_kind,title,state)
 VALUES ('a4400000-0000-0000-0000-000000000002','e4000000-0000-0000-0000-000000000001',
         'custom','G15 idempotency-scope fixture','planned');
 
+-- Legacy Review fixtures prove "missed" is derived from the stored due instant and never persisted.
+INSERT INTO reviews(review_id,student_id,topic_id,scheduled_at,state)
+VALUES
+ ('a4420000-0000-0000-0000-000000000002','e4000000-0000-0000-0000-000000000001',
+  'a4320000-0000-0000-0000-000000000001',statement_timestamp()-interval '1 minute','scheduled'),
+ ('a4420000-0000-0000-0000-000000000003','e4000000-0000-0000-0000-000000000001',
+  'a4320000-0000-0000-0000-000000000001',statement_timestamp()+interval '1 day','scheduled');
+SELECT g15_assert('G15-19 overdue legacy Review is projected as missed without changing persisted state',
+  (SELECT persisted_state='scheduled' AND effective_state='missed'
+     FROM review_effective_status WHERE review_id='a4420000-0000-0000-0000-000000000002')
+  AND (SELECT state='scheduled' FROM reviews WHERE review_id='a4420000-0000-0000-0000-000000000002'));
+SELECT g15_assert('G15-20 future legacy Review remains scheduled in the read model',
+  (SELECT persisted_state='scheduled' AND effective_state='scheduled'
+     FROM review_effective_status WHERE review_id='a4420000-0000-0000-0000-000000000003'));
+SELECT g15_expect_error('G15-21 missed is not a persistable Review state',
+  $q$INSERT INTO reviews(review_id,student_id,topic_id,scheduled_at,state)
+     VALUES(gen_random_uuid(),'e4000000-0000-0000-0000-000000000001',
+       'a4320000-0000-0000-0000-000000000001',statement_timestamp(),'missed')$q$,
+  '23514');
+
 -- G-15: multiple independently-started series for one original Activity; offsets are captured per series.
 SET SESSION AUTHORIZATION :"domain_role";
 SELECT start_review_series('d9100000-0000-0000-0000-000000000001',
