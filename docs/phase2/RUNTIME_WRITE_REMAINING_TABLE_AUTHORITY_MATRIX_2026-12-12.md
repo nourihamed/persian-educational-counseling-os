@@ -120,3 +120,8 @@ GitHub Actions run #1335 passed on code/test commit `11cb249f15f50d786ab445b47c0
 ## 2026-12-12 — Preference and file-object write freezes
 
 `notification_preferences` and `private_file_objects` are now SELECT-only to Runtime/Worker/Exporter/Function Owner application identities. Preferences lack a verified self-principal policy; file objects lack an approved ingestion/scanning/key-management writer. Role tests assert table-level and per-column DML denial. File reads/downloads remain subject to separate Platform Security approval; this write freeze does not approve read paths.
+
+
+## 2026-12-12 — Preference and file-object write-freeze CI result
+
+GitHub Actions run #1348 passed on exact head `9408829e181434451ac471ed842b768df8a5f211` (34/34 workflow steps, no failures). This includes Runtime/Worker/Exporter/Function Owner DML revocation on `notification_preferences` and `private_file_objects`, per-column role assertions, and the disposable transfer-freeze test harness's temporary Runtime UPDATE grant used only to reach the row trigger. The normal bootstrap remains read-only for application identities; the temporary grant exists only in `workspace_freeze_test` and is not part of production or normal role setup.
