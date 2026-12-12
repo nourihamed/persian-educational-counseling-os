@@ -137,6 +137,19 @@ SELECT format('REVOKE ALL PRIVILEGES ON ALL SEQUENCES IN SCHEMA public FROM %I,%
 
 -- Backend runtime may operate only inside this Workspace. Object-level counselor/manager/guardian
 -- authorization remains mandatory in the API; these grants are not a substitute for RBAC.
+-- RUNTIME-WRITE-01: PlanVersion publication is column-scoped even when the optional PlanItem
+-- extension is not installed. This table exists in the base schema, so this boundary must not be hidden
+-- behind the later PlanItem DO block's early return.
+DO $plan_version_acl$
+DECLARE rt text := 'ws_'||current_setting('app.workspace_key')||'_runtime';
+BEGIN
+  IF to_regclass('public.student_plan_versions') IS NULL THEN
+    RETURN;
+  END IF;
+  EXECUTE format('REVOKE UPDATE ON TABLE student_plan_versions FROM %I',rt);
+  EXECUTE format('GRANT UPDATE(status,published_at) ON TABLE student_plan_versions TO %I',rt);
+END $plan_version_acl$;
+
 SELECT format(
   'GRANT SELECT,INSERT,UPDATE ON TABLE %s TO %I',
   'program_templates,program_versions,student_plans,student_plan_versions,subjects,chapters,topics,student_topic_mastery,activities,study_sessions,test_definitions,test_definition_versions,test_definition_version_questions,test_attempts,test_responses,exams,exam_results,classes,class_sessions,class_participants,class_session_participants,assignments,reviews,daily_routines,progress_snapshots,risk_assessments,counselor_notes,private_file_objects,notification_preferences,in_app_notifications',
@@ -653,12 +666,10 @@ BEGIN
   -- The initial domain grant includes table-level UPDATE. Narrow it to the only two fields used by the
   -- tested draft->published transition; every content, ownership, approval and identity field is immutable
   -- through the Runtime database role. The trigger remains the state-machine guard, not the column ACL.
-  EXECUTE format('REVOKE UPDATE ON TABLE student_plan_versions FROM %I', rt);
   EXECUTE format('REVOKE UPDATE (plan_version_id, plan_id, version_no, source_program_version_id, input_snapshot, '
                  'rule_version, plan_content, content_model, approved_by_membership_id, created_at, '
                  'supersedes_plan_version_id, change_reason, created_by_membership_id) '
                  'ON TABLE student_plan_versions FROM %I', rt);
-  EXECUTE format('GRANT UPDATE(status,published_at) ON TABLE student_plan_versions TO %I', rt);
 
   -- synthetic writer: exactly what writing items and transitions needs, and nothing else
   EXECUTE format('GRANT SELECT, INSERT ON TABLE plan_items, plan_item_status_events TO %I', wr);
