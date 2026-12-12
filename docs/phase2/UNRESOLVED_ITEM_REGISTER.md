@@ -823,3 +823,32 @@ Static source review is recorded in `G17_LIFECYCLE_INDEPENDENT_SOURCE_REVIEW_202
 - **G17-H04 — HIGH / OPEN:** Assignment/Activity event ledger and atomic commands remain absent from the reviewed schema; approved transition policy is not implementation.
 
 Required closure: approved trusted command boundary, verified principal-to-actor equality, explicit Archive/Reactivation authority and object scope, revocation-safe checks, source actor provenance design, all-five-family RLS/provenance tests, append-only event ledger and exact-head PostgreSQL 16 acceptance evidence. No fresh database execution was performed for this static review.
+
+
+---
+
+## 2026-12-12 — G-17 provenance, lifecycle replay authorization and RF-01 read-path inventory
+
+### G17-M01 — five-family source provenance review
+
+The source/view review is recorded in `G17_PROGRESS_PROVENANCE_FIVE_FAMILY_ACCEPTANCE_MATRIX_2026-12-12.md` (commit `ae44e9981333ae1ad5a3629a4150f04b4b9ecf64`). All five Progress branches (StudySession, TestAttempt, ExamResult, Review and ClassSessionAttendance) currently emit NULL for `source_actor_membership_id`. Existing Activity/TestDefinition creator fields, timestamps and database-role metadata do not establish the business actor for the represented fact. The NULL behavior is the correct non-inference fallback for historical unknown provenance.
+
+The new acceptance matrix specifies common and per-family positive, negative, same-Workspace/student, revocation, replay, correction/retention and direct/indirect RLS cases. These are proposed requirements, not executed tests. Exact-head PostgreSQL 16 Actions run #1192 (ID `48983844961`) passed on the document commit; it does not execute the full proposed matrix. **G17-M01 remains MEDIUM / OPEN.**
+
+### LIFECYCLE-ACTOR-01 — authorization before replay
+
+The static follow-up is recorded in `LIFECYCLE_AUTHORIZATION_REPLAY_ORDERING_FOLLOWUP_2026-12-12.md` (commit `c6950cd9b2f864229f458de74d60f0dec820f5c0`). Lifecycle commands still accept caller-supplied actor UUIDs without equality to verified principal context. Archive lacks responsible-counselor enforcement; Reactivation's requesting-actor authority remains unresolved/fail-closed. Both command bodies resolve and return an idempotent replay before actor authorization. Any future enabled command must authenticate and authorize the current caller and target before disclosing a prior result. Idempotency is not authorization.
+
+Existing Runtime/Worker/Exporter ACL denial and NOLOGIN synthetic-only containment remain in force. LCP-08/LCP-09 do not prove principal equality, business authorization, or successful authorized replay. No current Runtime exploit is claimed. **LIFECYCLE-ACTOR-01 remains CRITICAL / OPEN / BLOCKING.** No production grant or lifecycle enablement.
+
+### RF-01 — protected read-path inventory
+
+The inventory is recorded in `RF01_PROTECTED_READ_PATH_INVENTORY_2026-12-12.md` (commit `fbcbe2de0ad699f13402a3378dd74c1818f0658e`). It maps 18 read surfaces and 16 proposed test IDs, separating Workspace-local RLS/assignment checks and transfer write freeze from authoritative Control Plane ownership/read fencing. API/service, object storage, signed URL, queue, cache/index/replica, support and some operational paths remain NOT VERIFIED where current source evidence was unavailable. Proposed tests are not executable evidence.
+
+Product Owner Option A remains the approved direction. Platform Security still owns the versioned authority/consistency/read-serialization, principal/proof binding, full mediation, fail-closed, audit and operational design. No protocol, crypto, trust topology, grant, SQL or deployment is approved. **RF-01 remains CRITICAL / OPEN / BLOCKING.**
+
+### Project-state reconciliation
+
+`PROJECT_STATE.md` now records the three deliverables, exact evidence boundaries and current gates at commit `bf97e38b7cc1580d12fb7d5b5c2b1d4f1fef5856`. The two later documentation commits (`c6950cd...` and `fbcbe2d...`) have no CI success claim. The successful run #1192 is exact to `ae44e998...` only.
+
+**Gate:** Phase 2 NOT READY; Phase 3 NOT AUTHORIZED; PR #15 Open/Draft/Unmerged; D-014 synthetic-only. No real data, production keys/grants, migration, deployment or Runtime/Worker/Exporter production read/write enablement.
