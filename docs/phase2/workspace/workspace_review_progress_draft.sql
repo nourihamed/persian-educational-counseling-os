@@ -1,7 +1,7 @@
 -- G-15 / G-17 Phase 2 domain hardening.
 -- Synthetic only (D-014). Load after workspace_roles_setup_draft.sql and after the
 -- workspace_counselor_rls_draft.sql so the new read view inherits FORCE RLS through its sources.
--- No runtime write path is created. Review execution authority and mastery scale remain PO-open.
+-- No production runtime write path is created. Review start policy is PO-approved but remains synthetic-only pending trusted actor binding; execution/correction and mastery writes remain blocked.
 
 \set ON_ERROR_STOP on
 SET app.workspace_key = :'workspace_key';
