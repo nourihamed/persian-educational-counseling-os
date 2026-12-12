@@ -1743,3 +1743,10 @@ Finding recorded in `docs/phase2/G17_H05_RUNTIME_LIFECYCLE_DIRECT_WRITE_FINDING_
 Actions run #1199 (ID `48985358942`) completed SUCCESS on exact PR #15 head `bef484b3b4ab2876921cae25bc5429d4809d592f`; the single PostgreSQL draft-test job and all 34 returned steps succeeded. This verifies the existing wired draft workflow only; it does not execute the newly proposed G17-H05 direct-state-write negative tests or close G17-H05/LIFECYCLE-ACTOR-01/G17-H04/RF-01. The finding document was committed after this run, so run #1199 is not exact-head CI for that new document.
 
 **Gate:** Phase 2 NOT READY; Phase 3 NOT AUTHORIZED; PR #15 Open/Draft/Unmerged; D-014 synthetic-only. No production writes, keys/grants, migration, deployment or real data.
+
+
+### 2026-12-12 — G17-H05 least-privilege acceptance matrix
+
+Added `docs/phase2/G17_H05_RUNTIME_LIFECYCLE_HARDENING_TEST_MATRIX_2026-12-12.md` at commit `2d1fbf8d34eca82f1a4a46d2cb3d29fd284aba2b`. The matrix clarifies that `activities` and `assignments` are included in the dynamic student-scoped catalog: RLS and the transfer barrier restrict which student row is reachable, but do not prevent an authorized Runtime principal from changing lifecycle state on a row it may access. It defines a least-privilege target and 24 proposed database acceptance tests covering effective column privileges, direct UPDATE denial, alternate function/view paths, role graph, append-only events, approved edges, actor binding, idempotency/revocation, concurrency, atomicity and transfer cutover. These are proposals, not implemented/executed test IDs. Due-date edit authority remains unresolved; no due-date write is assumed legitimate.
+
+CI #1202 (run ID `48987177965`) succeeded on parent commit `17e2a1c7a4c9565365286e64473d2908286bcbcf` (34/34 steps). It is not exact-head CI for the new matrix document. No SQL, API, grants or migrations changed. G17-H05 HIGH/OPEN; LIFECYCLE-ACTOR-01 CRITICAL/OPEN/BLOCKING; G17-H04 HIGH/OPEN; Phase 2 NOT READY; Phase 3 NOT AUTHORIZED; D-014 synthetic-only.
