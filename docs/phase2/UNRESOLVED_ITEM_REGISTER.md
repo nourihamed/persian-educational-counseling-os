@@ -852,3 +852,16 @@ Product Owner Option A remains the approved direction. Platform Security still o
 `PROJECT_STATE.md` now records the three deliverables, exact evidence boundaries and current gates at commit `bf97e38b7cc1580d12fb7d5b5c2b1d4f1fef5856`. The two later documentation commits (`c6950cd...` and `fbcbe2d...`) have no CI success claim. The successful run #1192 is exact to `ae44e998...` only.
 
 **Gate:** Phase 2 NOT READY; Phase 3 NOT AUTHORIZED; PR #15 Open/Draft/Unmerged; D-014 synthetic-only. No real data, production keys/grants, migration, deployment or Runtime/Worker/Exporter production read/write enablement.
+
+
+---
+
+## 2026-12-12 — G17-H04 Assignment/Activity event-ledger blueprint
+
+Added `G17_ASSIGNMENT_ACTIVITY_EVENT_LEDGER_DESIGN_BLUEPRINT_2026-12-12.md` at commit `94e1e9081bd0412a9ebdcdb7c192e5417b039d61`. It compares the existing PlanItem append-only event pattern with the missing Assignment/Activity event ledger and records typed event integrity, verified business actor vs technical executor separation, atomic command ordering, replay-after-authorization, concurrency/RLS/transfer-barrier tests, and open policy inputs. It does not import PlanItem's separate reason, correction, terminal or actor rules into G-17.
+
+The blueprint deliberately leaves event-derived status vs atomic current-state projection as alternatives for technical evaluation. Reason vocabulary, correction/reversal, review semantics, due-date edit authority/effective time, historical backfill and trusted principal boundary remain unresolved. No schema, SQL, API, grant, migration or write path was implemented. The 24 G17-EVT acceptance IDs are proposed, not executed tests.
+
+**Disposition:** G17-H04 remains HIGH / OPEN. LIFECYCLE-ACTOR-01 remains CRITICAL / OPEN / BLOCKING. RF-01 remains CRITICAL / OPEN / BLOCKING. Phase 2 NOT READY; Phase 3 NOT AUTHORIZED; PR #15 Open/Draft/Unmerged; D-014 synthetic-only.
+
+**CI boundary:** Actions run #1196 (ID `48985203815`) for the earlier state/register reconciliation commit `acc44a3...` was still in progress at last poll; no failures had been observed, but it was not complete and does not include blueprint commit `94e1e908...`. No CI success is claimed for the blueprint or subsequent state/register commits.
