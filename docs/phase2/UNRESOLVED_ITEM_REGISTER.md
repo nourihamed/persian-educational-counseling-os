@@ -973,3 +973,12 @@ The prior RUNTIME-WRITE-01 entries are historical snapshots and must be read wit
 **G17-H05 status clarification:** the direct Runtime Activity/Assignment lifecycle DML gap is CLOSED only within the synthetic draft role boundary after the exact-head CI run #1275 on PR head `1e2d4c2f5b308701d085e120be723b82c3b91ce5`. Older statements that H05 remains open predate this narrow closure. G17-H04 remains HIGH/OPEN; LIFECYCLE-ACTOR-01 and RF-01 remain CRITICAL/OPEN/BLOCKING. No production lifecycle command or protected-read path is enabled.
 
 The expanded all-identity assertions and diagnostic passed in GitHub Actions run #1280 on commit `c0d76f9179b63850e01c71d5913f472a06509669` (34/34 workflow steps, no failures). Subsequent documentation-only reconciliations record this evidence. They do not close RUNTIME-WRITE-01. Phase 2 NOT READY; Phase 3 NOT AUTHORIZED; PR #15 Open/Draft/Unmerged; D-014 synthetic-only.
+
+
+## 2026-12-12 — Protected-table column-grant assertion follow-up
+
+A second-pass review found that table-level effective privilege checks alone could miss surviving column-only INSERT/UPDATE grants on a protected table. The test now checks every column of each of the 11 protected tables for all seven identities (Runtime, Runtime login, Worker, Worker login, Exporter, Exporter login, Function Owner), in addition to table-level INSERT/UPDATE/DELETE.
+
+This changes tests only; no grants were changed. The preceding all-identity table-level audit passed in Actions run #1280 on `c0d76f9179b63850e01c71d5913f472a06509669`. The new column-level assertions are pending exact-code-head CI run #1286 on `872f747d05907cdad9880f025d25cd4b214a7b84`. Do not describe the new column-level assertions as passed until #1286 or a later exact-head run succeeds.
+
+RUNTIME-WRITE-01 remains HIGH/OPEN for the 19 remaining Runtime grant targets. RF-01 and LIFECYCLE-ACTOR-01 remain CRITICAL/OPEN/BLOCKING; G17-H04 HIGH/OPEN; G17-M01 MEDIUM/OPEN; G-16 design-only. D-014 synthetic-only; Phase 2 NOT READY; Phase 3 NOT AUTHORIZED.
