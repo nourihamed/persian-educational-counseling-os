@@ -972,4 +972,4 @@ The prior RUNTIME-WRITE-01 entries are historical snapshots and must be read wit
 
 **G17-H05 status clarification:** the direct Runtime Activity/Assignment lifecycle DML gap is CLOSED only within the synthetic draft role boundary after the exact-head CI run #1275 on PR head `1e2d4c2f5b308701d085e120be723b82c3b91ce5`. Older statements that H05 remains open predate this narrow closure. G17-H04 remains HIGH/OPEN; LIFECYCLE-ACTOR-01 and RF-01 remain CRITICAL/OPEN/BLOCKING. No production lifecycle command or protected-read path is enabled.
 
-The expanded all-identity assertions and diagnostic are new changes and remain pending exact-head CI. They do not close RUNTIME-WRITE-01. Phase 2 NOT READY; Phase 3 NOT AUTHORIZED; PR #15 Open/Draft/Unmerged; D-014 synthetic-only.
+The expanded all-identity assertions and diagnostic passed in GitHub Actions run #1280 on commit `c0d76f9179b63850e01c71d5913f472a06509669` (34/34 workflow steps, no failures). Subsequent documentation-only reconciliations record this evidence. They do not close RUNTIME-WRITE-01. Phase 2 NOT READY; Phase 3 NOT AUTHORIZED; PR #15 Open/Draft/Unmerged; D-014 synthetic-only.
