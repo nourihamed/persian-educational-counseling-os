@@ -828,7 +828,7 @@ CREATE TABLE reviews (
   -- retain the Workspace timezone; no midnight/DST instant is invented while that policy remains open.
   scheduled_at timestamptz,
   cadence_days integer CHECK (cadence_days IS NULL OR cadence_days>0),
-  state text NOT NULL CHECK (state IN ('scheduled','completed','missed','cancelled')),
+  state text NOT NULL CHECK (state IN ('scheduled','completed','cancelled')),
   completed_at timestamptz,
   review_series_id uuid,
   cadence_offset_days integer CHECK (cadence_offset_days IS NULL OR cadence_offset_days>0),
