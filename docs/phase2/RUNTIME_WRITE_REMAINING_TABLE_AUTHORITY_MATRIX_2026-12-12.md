@@ -110,3 +110,8 @@ This section supersedes earlier snapshot wording above where it conflicts with l
 ## 2026-12-12 — Notification write freeze
 
 The current role bootstrap revokes INSERT/UPDATE/DELETE on `in_app_notifications` from Runtime, Worker, Exporter and Function Owner; Worker receives SELECT only. The table currently has `read_at` but no separate delivery-state fields, so this is a fail-closed containment boundary pending a typed notification command and Platform Security-approved recipient binding. Role tests assert table and column DML denial for Runtime/Worker identities. Exact-head CI for this change is pending.
+
+
+## 2026-12-12 — Notification write freeze exact-head verification
+
+GitHub Actions run #1335 passed on code/test commit `11cb249f15f50d786ab445b47c060b1f23097796` (34/34 workflow steps, no failures). It verifies Runtime/Worker SELECT-only notification access, table-level and per-column DML denial, and the updated WS-ROLE-10 / WS-ISO-09 test expectations. The earlier failure was an obsolete test expecting Worker UPDATE to reach RLS; it has been corrected to assert privilege denial. No notification write grant was restored. Exact-head CI is still required for the documentation-only reconciliation that follows this code/test commit.
