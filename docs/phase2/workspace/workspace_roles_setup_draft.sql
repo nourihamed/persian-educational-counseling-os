@@ -654,6 +654,10 @@ BEGIN
   -- tested draft->published transition; every content, ownership, approval and identity field is immutable
   -- through the Runtime database role. The trigger remains the state-machine guard, not the column ACL.
   EXECUTE format('REVOKE UPDATE ON TABLE student_plan_versions FROM %I', rt);
+  EXECUTE format('REVOKE UPDATE (plan_version_id, plan_id, version_no, source_program_version_id, input_snapshot, '
+                 'rule_version, plan_content, content_model, approved_by_membership_id, created_at, '
+                 'supersedes_plan_version_id, change_reason, created_by_membership_id) '
+                 'ON TABLE student_plan_versions FROM %I', rt);
   EXECUTE format('GRANT UPDATE(status,published_at) ON TABLE student_plan_versions TO %I', rt);
 
   -- synthetic writer: exactly what writing items and transitions needs, and nothing else
