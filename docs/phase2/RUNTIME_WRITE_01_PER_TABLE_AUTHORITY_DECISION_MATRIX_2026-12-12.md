@@ -122,3 +122,8 @@ The base role bootstrap now revokes INSERT/UPDATE/DELETE on `student_topic_maste
 ## 8. Implementation follow-up — notification write freeze
 
 Runtime and Worker are now SELECT-only on `in_app_notifications`; application DML is revoked pending a typed creation/recipient command and explicit delivery-state columns. The schema currently has `read_at` but no delivery metadata, so Worker must not mutate recipient-owned read state or immutable notification payload. Regression coverage checks table-level and column-level denial for Runtime/Runtime login/Worker/Worker login and confirms Runtime/Worker SELECT remains. Exact-head CI is pending for the commit containing this change.
+
+
+## 2026-12-12 — Notification write freeze exact-head verification
+
+GitHub Actions run #1335 passed on code/test commit `11cb249f15f50d786ab445b47c060b1f23097796` (34/34 workflow steps, no failures). It verifies Runtime/Worker SELECT-only notification access, table-level and per-column DML denial, and the updated WS-ROLE-10 / WS-ISO-09 test expectations. The earlier failure was an obsolete test expecting Worker UPDATE to reach RLS; it has been corrected to assert privilege denial. No notification write grant was restored. Exact-head CI is still required for the documentation-only reconciliation that follows this code/test commit.
