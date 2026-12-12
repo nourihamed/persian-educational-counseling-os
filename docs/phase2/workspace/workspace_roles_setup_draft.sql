@@ -142,6 +142,22 @@ SELECT format(
   'program_templates,program_versions,student_plans,student_plan_versions,subjects,chapters,topics,student_topic_mastery,activities,study_sessions,test_definitions,test_definition_versions,test_definition_version_questions,test_attempts,test_responses,exams,exam_results,classes,class_sessions,class_participants,class_session_participants,assignments,reviews,daily_routines,progress_snapshots,risk_assessments,counselor_notes,private_file_objects,notification_preferences,in_app_notifications',
   'ws_'||current_setting('app.workspace_key')||'_runtime') \gexec
 
+-- PHASE16-MASTERY-WRITE-01: mastery_score/confidence are derived educational interpretations.
+-- Phase 2 preserves read access but does not permit direct Runtime edits before Phase 16 defines provenance,
+-- calculation version, assessment sources and recomputation rules.
+DO $mastery_acl$
+DECLARE
+  rt text := 'ws_'||current_setting('app.workspace_key')||'_runtime';
+  wk text := 'ws_'||current_setting('app.workspace_key')||'_worker';
+  ex text := 'ws_'||current_setting('app.workspace_key')||'_exporter';
+  fo text := 'ws_'||current_setting('app.workspace_key')||'_function_owner';
+BEGIN
+  IF to_regclass('public.student_topic_mastery') IS NULL THEN
+    RETURN;
+  END IF;
+  EXECUTE format('REVOKE INSERT,UPDATE,DELETE ON TABLE student_topic_mastery FROM %I,%I,%I,%I',rt,wk,ex,fo);
+END $mastery_acl$;
+
 -- RUNTIME-WRITE-01: PlanVersion publication is column-scoped even when the optional PlanItem
 -- extension is not installed. This table exists in the base schema, so this boundary must not be hidden
 -- behind the later PlanItem DO block's early return.
