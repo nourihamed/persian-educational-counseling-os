@@ -1728,3 +1728,18 @@ This was a documentation consistency correction, not new implementation or fresh
 ## 2026-12-12 — Register status alignment: WS-MIG-01
 
 A status cross-check between the Markdown register and its JSON twin found one mismatch: `WS-MIG-01` was marked OPEN in the Markdown summary table but DEFERRED in the machine-readable record. The underlying decision is Option B: migration framework work is not a Phase 2 exit deliverable, but Alembic and migration-safety proof are mandatory before any Phase 3 runtime/schema deployment. The Markdown summary row was aligned to DEFERRED with the explicit Phase 3 entry-gate condition in commit `5fd636f509627373c202f0ad5e2699ec96651a14`. This does not authorize Phase 3 or runtime work.
+
+
+---
+
+## 2026-12-12 — G17-H05 Runtime direct lifecycle-write gap
+
+Static review at PR #15 head `bef484b3b4ab2876921cae25bc5429d4809d592f` found a concrete privilege gap. `workspace_roles_setup_draft.sql` lines 139–143 grants table-level `SELECT,INSERT,UPDATE` on both `activities` and `assignments` to the general Runtime role. Their `state` columns hold the G-17 lifecycle state. The reviewed schema has no Assignment/Activity lifecycle event tables or state-transition guards; the Activity immutability trigger protects only student_id and activity_kind. This leaves a direct DB UPDATE path that can bypass the approved actor/from/to matrix and event history, subject to row-level scope policies. It is not proof of an exposed HTTP endpoint or deployed exploit.
+
+Finding recorded in `docs/phase2/G17_H05_RUNTIME_LIFECYCLE_DIRECT_WRITE_FINDING_2026-12-12.md` at commit `e415ae88831ba719ddfcd765623c153ae47261b0`. G17-H05 is HIGH/OPEN and strengthens the existing LIFECYCLE-ACTOR-01 CRITICAL/BLOCKING and G17-H04 HIGH/OPEN blockers. Required remediation includes removing broad Runtime UPDATE for lifecycle-bearing columns, mapping legitimate non-lifecycle writes, trusted command/principal boundary, immutable events, and direct DB negative tests. No SQL/grants/schema/API were changed.
+
+### Exact-head CI
+
+Actions run #1199 (ID `48985358942`) completed SUCCESS on exact PR #15 head `bef484b3b4ab2876921cae25bc5429d4809d592f`; the single PostgreSQL draft-test job and all 34 returned steps succeeded. This verifies the existing wired draft workflow only; it does not execute the newly proposed G17-H05 direct-state-write negative tests or close G17-H05/LIFECYCLE-ACTOR-01/G17-H04/RF-01. The finding document was committed after this run, so run #1199 is not exact-head CI for that new document.
+
+**Gate:** Phase 2 NOT READY; Phase 3 NOT AUTHORIZED; PR #15 Open/Draft/Unmerged; D-014 synthetic-only. No production writes, keys/grants, migration, deployment or real data.
