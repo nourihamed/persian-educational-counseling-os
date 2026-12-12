@@ -18,10 +18,10 @@ This record supersedes the earlier “Decision required — recommendations are 
 
 | Item | Approved direction | Conditions / boundary |
 |---|---|---|
-| G15-PO-01 Review Series start | Option A — responsible counselor only; mandatory non-empty reason code; student view-only in MVP | No student/workspace-wide start authority. |
+| G15-PO-01 Review Series start | Option A — responsible counselor only; mandatory non-empty reason code; student view-only in MVP | Draft schema now stores a normalized non-empty reason token (lowercase slug); the token is part of the idempotency fingerprint. This is not a controlled vocabulary and does not identify/authorize a human actor. Production start remains blocked pending trusted-principal binding. |
 | G15-PO-02 execution status | Option C — `scheduled`, `completed`, `cancelled`; missed is derived read-only | Persisted `reviews.state` excludes `missed`. Series rows become missed after their immutable local due date has ended; legacy rows use their stored absolute `scheduled_at` instant. A derived missed condition is never a human-recorded execution event. |
 | G15-PO-03 corrections | Option A as the target model — append-only correction events; immutable original; responsible counselor correction with mandatory reason/reference; cancellation event; rescheduling revision preserving history | Until event infrastructure and trusted actor boundary are approved and available, retain Option C as the implementation safety boundary: no correction/rescheduling writes; cancellation only before execution by responsible counselor with reason. |
-| G15-PO-04 local time/DST | Option A — UTC instant plus immutable IANA timezone and local-date snapshot; cadence based on Series start local date; generated history does not shift after timezone edits | Exact DST gap/fold resolution remains a technical/Platform Security prerequisite and must not be guessed. |
+| G15-PO-04 local time/DST | Option A — UTC instant plus immutable IANA timezone and local-date snapshot; cadence based on Series start local date; generated history does not shift after timezone edits | For the current date-only G-15 model, DST gap/fold resolution is not applicable: no local wall-clock input is converted to an instant. Any future time-of-day feature requires a separate PO/Platform Security decision. |
 | G15-PO-05 offsets/versioning | Option A — no universal hard-coded default; counselor selects from validated, versioned template; immutable Series snapshot | No implicit [1,3,7] default. |
 | G15-PO-06 mastery | Option C — defer interpreted mastery scale to Phase 16 | Existing result vocabulary is not converted into mastery. |
 
@@ -52,7 +52,7 @@ This is Product Owner policy approval only. It does **not**:
 
 1. Reconcile both decision briefs, `PROJECT_STATE.md` and `UNRESOLVED_ITEM_REGISTER.md` to show these PO decisions as approved, while preserving technical/security blockers.
 2. Convert approved policy into explicit contracts and executable draft tests only where safe and sufficiently specified.
-3. Keep all unapproved per-family authority, DST gap/fold resolution and trusted-principal/security work fail-closed pending the relevant approvals.
+3. Keep all unapproved per-family authority, future time-of-day DST gap/fold policy and trusted-principal/security work fail-closed pending the relevant approvals.
 4. Independently review exact-head CI before claiming test evidence.
 
 **Gate remains:** Phase 2 NOT READY; Phase 3 NOT AUTHORIZED; PR #15 Open/Draft/Unmerged; D-014 synthetic-only.
