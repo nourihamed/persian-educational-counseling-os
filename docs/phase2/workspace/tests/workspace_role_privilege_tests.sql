@@ -203,7 +203,10 @@ BEGIN
     RAISE EXCEPTION 'FAIL WS-ROLE-09 runtime table privileges are too broad or incomplete';
   END IF;
 
-  IF NOT has_table_privilege(worker_role,'public.in_app_notifications','UPDATE')
+  IF NOT has_table_privilege(worker_role,'public.in_app_notifications','SELECT')
+     OR has_table_privilege(worker_role,'public.in_app_notifications','INSERT')
+     OR has_table_privilege(worker_role,'public.in_app_notifications','UPDATE')
+     OR has_table_privilege(worker_role,'public.in_app_notifications','DELETE')
      OR has_table_privilege(worker_role,'public.students','SELECT')
      OR has_table_privilege(exporter_role,'public.students','SELECT') THEN
     RAISE EXCEPTION 'FAIL WS-ROLE-10 worker/exporter privileges exceed their scopes';
