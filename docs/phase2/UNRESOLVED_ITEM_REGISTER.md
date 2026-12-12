@@ -865,3 +865,14 @@ The blueprint deliberately leaves event-derived status vs atomic current-state p
 **Disposition:** G17-H04 remains HIGH / OPEN. LIFECYCLE-ACTOR-01 remains CRITICAL / OPEN / BLOCKING. RF-01 remains CRITICAL / OPEN / BLOCKING. Phase 2 NOT READY; Phase 3 NOT AUTHORIZED; PR #15 Open/Draft/Unmerged; D-014 synthetic-only.
 
 **CI boundary:** Actions run #1196 (ID `48985203815`) for the earlier state/register reconciliation commit `acc44a3...` was still in progress at last poll; no failures had been observed, but it was not complete and does not include blueprint commit `94e1e908...`. No CI success is claimed for the blueprint or subsequent state/register commits.
+
+
+---
+
+## 2026-12-12 — G17-H05 Runtime direct lifecycle-write gap
+
+**G17-H05 — HIGH / OPEN.** Static review of `workspace_roles_setup_draft.sql` lines 139–143 found that the general Runtime role receives table-level `SELECT,INSERT,UPDATE` on `activities` and `assignments`, including their lifecycle `state` columns. The reviewed schema contains no Assignment/Activity append-only lifecycle event ledger or state-transition guard; Activity's immutability trigger only protects student_id and activity_kind. Therefore a Runtime DB session can directly update a scoped row's lifecycle state without the Product Owner-approved actor/from/to matrix or immutable event record. RLS can restrict row scope but does not enforce column/transition policy. API behavior and production reachability were not verified; no deployed exploit is claimed.
+
+Evidence and remediation are documented in `G17_H05_RUNTIME_LIFECYCLE_DIRECT_WRITE_FINDING_2026-12-12.md` (commit `e415ae88831ba719ddfcd765623c153ae47261b0`). Required: remove broad Runtime UPDATE for lifecycle columns while preserving only explicitly justified non-lifecycle writes; enumerate all effective role grants; implement a Platform-Security-approved trusted command boundary; append immutable typed events atomically; and add direct Runtime UPDATE denial, transition, actor, revocation, replay, concurrency, rollback, RLS and transfer-barrier tests.
+
+This finding is related to, but does not replace, **LIFECYCLE-ACTOR-01 — CRITICAL / OPEN / BLOCKING** and **G17-H04 — HIGH / OPEN**. No SQL, schema, API or grants were changed. Do not enable lifecycle writes pending closure. Phase 2 NOT READY; Phase 3 NOT AUTHORIZED; D-014 synthetic-only.
