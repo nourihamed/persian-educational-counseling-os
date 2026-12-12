@@ -82,3 +82,11 @@ These grants exist only in the ephemeral test databases created by CI. They do n
 ## 8. Non-authorization
 
 No production lifecycle/source-fact write path, trusted principal protocol, cryptographic key, migration, deployment, real student/customer data or Phase 3 is authorized. PR #15 must remain Open / Draft / Unmerged. Phase 2 remains NOT READY until all independent exit blockers pass review.
+## 2026-12-12 — Exact-head verification update
+
+GitHub Actions run #1271 passed on code commit `bf7bc128cad4f1a08ab66d898ecb72b1106fa658`. The PostgreSQL 16 workflow passed the G-15/G-17 draft schema regression, role privilege assertions, direct source-fact DML denial, WS-ISO-01 isolated RLS tests, transfer-freeze and both in-flight barrier race modes, plus the remaining wired Phase 2 suites.
+
+The candidate per-family actor distinctions above are not an approved authority matrix. The approved policy baseline is enforced by denying application DML on the five source families; actor provenance remains NULL where source evidence is absent.
+
+The only temporary DML grants used to exercise transfer-freeze and RLS in dedicated disposable test databases are described in Section 6. They do not alter the Workspace role bootstrap.
+

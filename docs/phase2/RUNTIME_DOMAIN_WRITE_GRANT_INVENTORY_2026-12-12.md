@@ -92,3 +92,25 @@ The identifiers above are proposals only. They are not current executable tests 
 No SQL, schema, API, grant, migration, production key, deployment or real student/customer data was changed or authorized by this review. This is a static review artifact only.
 
 PR #15 remains Open / Draft / Unmerged. Phase 2 remains **NOT READY**. Phase 3 remains **NOT AUTHORIZED**. D-014 remains synthetic-only.
+## 2026-12-12 — Effective privilege remediation delta
+
+The original inventory remains a historical record of the broad table-level Runtime grant. The current draft bootstrap now adds an explicit deny-by-default overlay. INSERT/UPDATE/DELETE are revoked from PUBLIC, Runtime, Worker, Exporter and Function Owner on:
+
+| Tables | Reason |
+|---|---|
+| `activities`, `assignments` | G-17 lifecycle transitions require a verified-principal command/event boundary; no direct table DML or due-date exception is approved. |
+| `study_sessions`, `test_attempts`, `test_responses`, `exam_results`, `class_session_participants` | Five Progress source families remain read-only until per-family authority/provenance/correction contracts and trusted principal commands are approved. |
+| `reviews` | G-15 execution/correction authority is not production-enabled; generated history remains immutable. |
+| `daily_routines` | G-16 remains design-only pending Platform Security and trusted-principal approvals. |
+| `progress_snapshots`, `risk_assessments` | Progress remains a typed read-only projection; manual Risk Assessment writes are deferred to Phase 16. |
+
+SELECT grants needed by scoped reads/projections remain subject to the existing RLS and security-invoker boundaries.
+
+**Verification:** Actions run #1271 passed on code commit `bf7bc128cad4f1a08ab66d898ecb72b1106fa658`. Effective Runtime and Runtime-login privilege assertions passed; G17 direct DML tests passed.
+
+**Test-only exception:** the disposable transfer-freeze race DB temporarily grants minimal Runtime DML on StudySession/ClassSessionAttendance to test the row-lock barrier; the disposable WS-ISO DB temporarily grants StudySession INSERT/UPDATE to test RLS. These grants are applied only in those ephemeral test DBs. The ordinary Workspace bootstrap still denies DML.
+
+**Still open — RUNTIME-WRITE-01 HIGH:** broad initial Runtime grants outside the 11-table deny list remain to be reconciled against a complete per-table/per-column authority matrix. This update does not claim all Runtime grants are least-privilege. Do not remove or add other write privileges without an approved authority contract and regression coverage.
+
+No production keys, migrations, deployment or real data. Phase 2 NOT READY; Phase 3 NOT AUTHORIZED; D-014 synthetic-only.
+

@@ -84,3 +84,15 @@ These remain blocked/fail-closed. No new Product Owner decision is inferred.
 G17-H05 remains HIGH/OPEN until the direct Runtime state-write path is removed and the negative DB tests pass on the final integrated bootstrap. LIFECYCLE-ACTOR-01 remains CRITICAL/OPEN/BLOCKING until trusted actor binding and authorization are approved and proven. G17-H04 remains HIGH/OPEN until the event/projection command design is implemented and tested.
 
 No SQL, schema, API, grants, keys, migration, deployment or production data were changed or authorized. Phase 2 NOT READY; Phase 3 NOT AUTHORIZED; PR #15 Open/Draft/Unmerged.
+## 2026-12-12 — Implementation and verification update
+
+The direct Runtime lifecycle DML gap identified by G17-H05 has been closed within the synthetic draft database role boundary:
+- Role bootstrap revokes INSERT/UPDATE/DELETE for Runtime, Worker, Exporter and Function Owner on Activities and Assignments.
+- Effective privilege assertions cover Runtime and Runtime login.
+- G17 direct INSERT/UPDATE denial tests pass in the PostgreSQL 16 workflow.
+- Workspace transfer-freeze tests and both in-flight transaction barrier race modes pass after isolating their required temporary grants to disposable test databases.
+
+**Status:** G17-H05 direct Runtime lifecycle DML gap = **CLOSED (draft DB role boundary only)**, verified by Actions run #1271 on code commit `bf7bc128cad4f1a08ab66d898ecb72b1106fa658`.
+
+This closure does not provide an approved lifecycle command path. G17-H04 remains HIGH/OPEN until the immutable event ledger and atomic verified-principal command path are implemented and reviewed. LIFECYCLE-ACTOR-01 remains CRITICAL/OPEN/BLOCKING. No production write authorization is implied.
+

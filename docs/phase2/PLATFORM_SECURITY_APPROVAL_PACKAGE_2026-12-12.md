@@ -105,3 +105,18 @@ A verbal or informal “looks good” is not sufficient to authorize production 
 **LIFECYCLE-ACTOR-01: CRITICAL / OPEN / BLOCKING.**  
 **G-16 transfer security co-approval: OPEN / BLOCKING.**  
 **Phase 2: NOT READY. Phase 3: NOT AUTHORIZED.**
+## 2026-12-12 — Security posture update after G-17 hardening
+
+The Workspace role bootstrap now revokes direct application DML on the 11 tables listed in `RUNTIME_DOMAIN_WRITE_GRANT_INVENTORY_2026-12-12.md`. This is a fail-closed containment improvement, not a substitute for Platform Security approval.
+
+GitHub Actions run #1271 passed on code commit `bf7bc128cad4f1a08ab66d898ecb72b1106fa658`, including the PostgreSQL 16 draft schema and privilege tests, WS-ISO-01 test-only principal/RLS suite, transfer-freeze and both in-flight barrier race modes.
+
+Still required from Platform Security:
+- RF-01 authoritative Control Plane ownership/generation proof bound to each protected read, verifier trust topology, crypto/key lifecycle, mTLS/CA, DB API and operational failure behavior.
+- WS-ISO-01 production verifier/key lifecycle and trust deployment approval; production remains disabled.
+- LIFECYCLE-ACTOR-01 verified actor binding, authorization-before-replay and responsible-counselor authority.
+- G-16 transfer/read-fence co-approval and trusted principal boundaries.
+- Review of remaining broad Runtime grants outside the 11-table deny list.
+
+D-014 synthetic-only. No production keys/certificates, migrations, deployment or real student/customer data are authorized. Phase 2 NOT READY; Phase 3 NOT AUTHORIZED.
+

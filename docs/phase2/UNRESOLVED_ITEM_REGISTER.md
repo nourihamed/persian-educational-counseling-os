@@ -944,3 +944,15 @@ Both documents are decision briefs, not approvals or implementation authorizatio
 - This approval supersedes the “decision required” status in the two decision briefs, but does not close independent technical/security findings or authorize implementation beyond existing safe draft/test boundaries.
 - RF-01, WS-ISO-01, LIFECYCLE-ACTOR-01, G17-H04/H05, RUNTIME-WRITE-01 and Platform Security approvals remain open. D-014 synthetic-only; Phase 2 NOT READY; Phase 3 NOT AUTHORIZED.
 
+## 2026-12-12 — Exact-head G-15/G-17 implementation verification
+
+Product Owner approval of the G-15/G-17 policy packages remains recorded in `PRODUCT_OWNER_APPROVAL_G15_G17_2026-12-12.md`.
+
+- G-15 draft now requires/stores a normalized non-empty Review Series reason code and binds it into idempotency. Persisted Review state excludes `missed`; `review_effective_status` derives it read-only. Date-only timezone/DST interpretation is documented in `G15_TIMEZONE_DST_SEMANTICS_DECISION_2026-12-12.md`.
+- G-17 source-family and Activity/Assignment application DML is denied by the Workspace role bootstrap; G-16 DailyRoutine, Progress snapshots and manual Risk Assessment writes are also denied. SELECT remains governed by existing RLS/security-invoker controls.
+- GitHub Actions run #1271 passed on code commit `bf7bc128cad4f1a08ab66d898ecb72b1106fa658`, including PostgreSQL 16 draft schema tests, G-15/G-17 regression tests, Workspace role privilege/cross-database tests, WS-ISO-01 test-only RLS, transfer freeze and both in-flight barrier modes.
+- **G17-H05 direct Runtime lifecycle DML gap: CLOSED in the synthetic draft role boundary only.** This does not close G17-H04's event ledger, and does not authorize production writes.
+- **G17-H04 HIGH/OPEN; G17-M01 MEDIUM/OPEN; RUNTIME-WRITE-01 HIGH/OPEN; LIFECYCLE-ACTOR-01 CRITICAL/OPEN/BLOCKING; RF-01 CRITICAL/OPEN/BLOCKING.** G-16 remains design-only pending Platform Security.
+- Two disposable test databases temporarily grant only the DML needed to exercise transfer-freeze and RLS behavior; these test-only grants do not exist in the normal Workspace role bootstrap.
+- D-014 synthetic-only. Phase 2 NOT READY; Phase 3 NOT AUTHORIZED; PR #15 Open/Draft/Unmerged.
+

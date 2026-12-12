@@ -1801,3 +1801,31 @@ The Product Owner explicitly approved the recommended option package in `G15_REM
 - No SQL/schema/API/grants/runtime behavior, migration, deployment or production keys changed as part of this decision record. D-014 synthetic-only remains.
 - RF-01, WS-ISO-01, LIFECYCLE-ACTOR-01, G17-H04/H05, RUNTIME-WRITE-01 and Platform Security dependencies remain open. Phase 2 NOT READY; Phase 3 NOT AUTHORIZED; PR #15 Open/Draft/Unmerged.
 
+## 2026-12-12 — G-15/G-17 policy implementation and exact-head verification
+
+**Product Owner policy:** G-15 and G-17 recommended policy packages approved 2026-12-12. Authoritative decision: `docs/phase2/PRODUCT_OWNER_APPROVAL_G15_G17_2026-12-12.md`.
+
+### Implemented in Phase 2 draft SQL and tests
+- G-15 Review Series requires a normalized non-empty start reason code; the code is stored and included in the idempotency fingerprint. Human responsible-counselor authorization remains synthetic-only pending trusted-principal binding.
+- Persisted Review state is now only `scheduled`, `completed`, `cancelled`. A security-invoker `review_effective_status` view derives `missed` read-only: Series rows after their immutable local due date; legacy rows after their absolute `scheduled_at` instant.
+- Current G-15 scheduling is date-only. UTC instant -> immutable IANA timezone/local-date snapshot and calendar-day offsets are deterministic; no local wall-clock-to-instant conversion exists. DST gap/fold policy is not applicable to this MVP. Future time-of-day scheduling requires a separate PO/Platform Security decision.
+- Workspace role bootstrap revokes INSERT/UPDATE/DELETE from application roles on 11 fail-closed tables: `activities`, `assignments`, `study_sessions`, `test_attempts`, `test_responses`, `exam_results`, `class_session_participants`, `reviews`, `daily_routines`, `progress_snapshots`, `risk_assessments`. Required SELECT access remains subject to existing RLS/security-invoker boundaries.
+- G-16 DailyRoutine remains design-only and receives no Runtime DML. G-17 five-family source facts and Activity/Assignment lifecycle rows remain read-only to application identities until authority matrices and trusted-principal commands are approved.
+- Disposable CI databases use explicitly documented test-only grants to exercise transfer-freeze locking and WS-ISO row-level security independently of normal Runtime ACL denial. Those grants do not modify the Workspace bootstrap.
+
+### Exact-head evidence
+- GitHub Actions run **#1271**: SUCCESS on code commit `bf7bc128cad4f1a08ab66d898ecb72b1106fa658`.
+- PostgreSQL 16 workflow passed, including Workspace draft schema regression, G-15/G-17 tests, WS-ISO-01 test-only principal/RLS tests, transfer-freeze tests and both in-flight barrier race modes, PlanItem tests, governance, activation/archive/credit, role/cross-database tests and clock discipline.
+- Secret/key-material repository check and unresolved-register consistency check also passed. These checks are not evidence of production verifier readiness.
+
+### Finding status
+- **G17-H05:** direct Runtime Activity/Assignment lifecycle DML gap closed in the synthetic draft role boundary and tested. This is a narrow closure only; it does not close G17-H04 or authorize a production command path.
+- **G17-H04:** HIGH / OPEN — immutable lifecycle event ledger and atomic verified-principal command path remain unimplemented.
+- **G17-M01:** MEDIUM / OPEN — per-family provenance role mapping and source evidence remain unresolved; unknown actors remain NULL.
+- **RUNTIME-WRITE-01:** HIGH / OPEN — broad Runtime grants outside the 11 explicitly fail-closed tables still require a complete per-table/per-column authority matrix.
+- **LIFECYCLE-ACTOR-01:** CRITICAL / OPEN / BLOCKING.
+- **RF-01:** CRITICAL / OPEN / BLOCKING.
+- **G-16:** DESIGN ONLY; Platform Security co-approval and trusted principal/read-fence prerequisites remain open.
+
+**Gate remains:** Phase 2 NOT READY; Phase 3 NOT AUTHORIZED; PR #15 Open/Draft/Unmerged; D-014 synthetic-only. No production keys, migration, deployment, real data or production Runtime/Worker/Exporter writes were enabled.
+
