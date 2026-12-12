@@ -170,6 +170,10 @@ jobs:
             psql -X -v ON_ERROR_STOP=1 -d workspace_freeze_test -f $W/$f.sql
           done
           psql -X -v ON_ERROR_STOP=1 -v workspace_key=$K -d workspace_freeze_test -f $W/workspace_roles_setup_draft.sql
+          # Test-only grant in this disposable database: the normal Runtime role is read-only for file
+          # objects. Temporarily grant UPDATE so the transfer-freeze suite can reach the row trigger and
+          # prove the ownership barrier rather than stopping at the intended table privilege denial.
+          psql -X -v ON_ERROR_STOP=1 -d workspace_freeze_test -c "GRANT UPDATE ON public.private_file_objects TO ws_${K}_runtime"
           psql -X -v ON_ERROR_STOP=1 -v workspace_key=$K -d workspace_freeze_test -f $W/tests/workspace_transfer_freeze_tests.sql
         env:
           PGHOST: localhost
