@@ -1,8 +1,8 @@
 # G17-H05 — Runtime Lifecycle Write Hardening and Acceptance Test Matrix
 
 **Date:** 2026-12-12  
-**Status:** TEST/DESIGN CONTRACT ONLY — NOT IMPLEMENTED  
-**Related findings:** G17-H05 HIGH/OPEN; LIFECYCLE-ACTOR-01 CRITICAL/OPEN; G17-H04 HIGH/OPEN  
+**Status:** IMPLEMENTED AND VERIFIED — SYNTHETIC DRAFT DB ROLE BOUNDARY ONLY  
+**Related findings:** G17-H05 direct Runtime lifecycle DML gap CLOSED within synthetic draft DB role boundary; LIFECYCLE-ACTOR-01 CRITICAL/OPEN/BLOCKING; G17-H04 HIGH/OPEN  
 **Reviewed PR head:** `17e2a1c7a4c9565365286e64473d2908286bcbcf`  
 **Data boundary:** D-014 synthetic-only.
 
@@ -96,3 +96,17 @@ The direct Runtime lifecycle DML gap identified by G17-H05 has been closed withi
 
 This closure does not provide an approved lifecycle command path. G17-H04 remains HIGH/OPEN until the immutable event ledger and atomic verified-principal command path are implemented and reviewed. LIFECYCLE-ACTOR-01 remains CRITICAL/OPEN/BLOCKING. No production write authorization is implied.
 
+
+
+## 6. Exact-head status reconciliation — 2026-12-12
+
+The original sections above describe the design-time finding and acceptance contract. The later implementation update in this document supersedes the original header status for the narrow database privilege boundary.
+
+- Workspace bootstrap revokes INSERT/UPDATE/DELETE on Activities and Assignments from Runtime, Worker, Exporter and Function Owner.
+- The effective privilege CI audit now covers Runtime, Runtime login, Worker, Worker login, Exporter, Exporter login and Function Owner.
+- CI asserts that all 11 protected source/lifecycle tables are non-writable by those seven identities and reports table-level plus column-only effective write privileges.
+- GitHub Actions run #1280 completed SUCCESS on commit `c0d76f9179b63850e01c71d5913f472a06509669`; the PostgreSQL 16 job completed all 34 steps without failure.
+
+**Current finding disposition:** G17-H05 direct Runtime Activity/Assignment DML gap = CLOSED within the synthetic draft database role boundary only. The broader G17 lifecycle command architecture remains blocked: G17-H04 HIGH/OPEN and LIFECYCLE-ACTOR-01 CRITICAL/OPEN/BLOCKING. The 24-test matrix above remains a mixture of implemented privilege checks and proposed command/event acceptance tests; it must not be represented as 24 implemented tests.
+
+No production actor binding, event ledger, lifecycle command, grant expansion, migration, deployment or real data is authorized. D-014 synthetic-only; Phase 2 NOT READY; Phase 3 NOT AUTHORIZED.
