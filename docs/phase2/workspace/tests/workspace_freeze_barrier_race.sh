@@ -56,6 +56,15 @@ INFLIGHT='a9700000-0000-0000-0000-000000000001'
 
 echo "=== in-flight transaction barrier, mode=$MODE ==="
 
+# Test-only exception in this disposable race database: the normal Workspace role bootstrap now
+# denies Runtime DML on G-17 source-fact tables. Temporarily grant the minimum DML needed here so
+# the transfer barrier can still be tested against a writer that already has table permission.
+# The separate role-privilege suite asserts these grants are absent from the real draft bootstrap.
+psql -X -v ON_ERROR_STOP=1 -q -d "$DB" <<SQL
+GRANT INSERT ON public.study_sessions TO "$RUNTIME";
+GRANT INSERT,UPDATE ON public.class_session_participants TO "$RUNTIME";
+SQL
+
 psql -X -v ON_ERROR_STOP=1 -q -d "$DB" <<SQL || { echo "FAIL WS-FRZ-BARRIER fixture setup"; exit 2; }
 -- Scratch coordination table. It carries neither student_id nor enrollment_id, so it is outside the
 -- write barrier's coverage by construction and cannot mask the behaviour under test.
