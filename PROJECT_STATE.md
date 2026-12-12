@@ -1854,6 +1854,6 @@ This change does not add or remove any grant. Exact-head PostgreSQL 16 CI subseq
 
 A second-pass review found that table-level effective privilege checks alone could miss surviving column-only INSERT/UPDATE grants on a protected table. The test now checks every column of each of the 11 protected tables for all seven identities (Runtime, Runtime login, Worker, Worker login, Exporter, Exporter login, Function Owner), in addition to table-level INSERT/UPDATE/DELETE.
 
-This changes tests only; no grants were changed. The preceding all-identity table-level audit passed in Actions run #1280 on `c0d76f9179b63850e01c71d5913f472a06509669`. The new column-level assertions are pending exact-code-head CI run #1286 on `872f747d05907cdad9880f025d25cd4b214a7b84`. Do not describe the new column-level assertions as passed until #1286 or a later exact-head run succeeds.
+This changes tests only; no grants were changed. The preceding all-identity table-level audit passed in Actions run #1280 on `c0d76f9179b63850e01c71d5913f472a06509669`. The new column-level assertions passed exact-code-head CI run #1286 on `872f747d05907cdad9880f025d25cd4b214a7b84` (34/34 workflow steps, no failures). Exact-head CI is still required for the later documentation-only reconciliation.
 
 RUNTIME-WRITE-01 remains HIGH/OPEN for the 19 remaining Runtime grant targets. RF-01 and LIFECYCLE-ACTOR-01 remain CRITICAL/OPEN/BLOCKING; G17-H04 HIGH/OPEN; G17-M01 MEDIUM/OPEN; G-16 design-only. D-014 synthetic-only; Phase 2 NOT READY; Phase 3 NOT AUTHORIZED.
