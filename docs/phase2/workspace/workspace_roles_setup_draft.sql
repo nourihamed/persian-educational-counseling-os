@@ -142,6 +142,15 @@ SELECT format(
   'program_templates,program_versions,student_plans,student_plan_versions,subjects,chapters,topics,student_topic_mastery,activities,study_sessions,test_definitions,test_definition_versions,test_definition_version_questions,test_attempts,test_responses,exams,exam_results,classes,class_sessions,class_participants,class_session_participants,assignments,reviews,daily_routines,progress_snapshots,risk_assessments,counselor_notes,private_file_objects,notification_preferences,in_app_notifications',
   'ws_'||current_setting('app.workspace_key')||'_runtime') \gexec
 
+-- No verified recipient/creator command or delivery-state columns exist yet. Keep notifications
+-- readable but non-writable to all application identities until the notification command and schema
+-- separate immutable recipient/payload, worker delivery metadata and recipient read-state.
+SELECT format('REVOKE INSERT,UPDATE,DELETE ON TABLE in_app_notifications FROM %I,%I,%I,%I',
+  'ws_'||current_setting('app.workspace_key')||'_runtime',
+  'ws_'||current_setting('app.workspace_key')||'_worker',
+  'ws_'||current_setting('app.workspace_key')||'_exporter',
+  'ws_'||current_setting('app.workspace_key')||'_function_owner') \gexec
+
 -- PHASE16-MASTERY-WRITE-01: mastery_score/confidence are derived educational interpretations.
 -- Phase 2 preserves read access but does not permit direct Runtime edits before Phase 16 defines provenance,
 -- calculation version, assessment sources and recomputation rules.
@@ -210,7 +219,7 @@ SELECT format('REVOKE ALL ON FUNCTION append_workspace_governance_event(uuid,tex
   'ws_'||current_setting('app.workspace_key')||'_function_owner') \gexec
 
 -- Workers can process only in-app notification delivery state; no student-domain table access.
-SELECT format('GRANT SELECT,UPDATE ON TABLE in_app_notifications TO %I',
+SELECT format('GRANT SELECT ON TABLE in_app_notifications TO %I',
   'ws_'||current_setting('app.workspace_key')||'_worker') \gexec
 SELECT format('GRANT SELECT ON TABLE notification_preferences TO %I',
   'ws_'||current_setting('app.workspace_key')||'_worker') \gexec
