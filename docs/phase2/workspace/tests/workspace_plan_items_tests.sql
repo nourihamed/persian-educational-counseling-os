@@ -19,6 +19,7 @@ SET app.workspace_key = :'workspace_key';
 SELECT format('ws_%s_runtime', :'workspace_key') AS runtime_role \gset
 SELECT format('ws_%s_synth_plan_writer', :'workspace_key') AS writer_role \gset
 SELECT format('ws_%s_plan_migrator', :'workspace_key') AS migrator_role \gset
+SELECT format('ws_%s_table_owner', :'workspace_key') AS table_owner_role \gset
 
 CREATE OR REPLACE FUNCTION pln_err(label text, stmt text, want_state text, want_msg text DEFAULT '')
 RETURNS void LANGUAGE plpgsql AS $t$
@@ -320,10 +321,17 @@ SELECT pln_err('PLN-28 F-02: the RUNTIME cannot create a legacy_json version —
   VALUES (gen_random_uuid(),'a4500000-0000-0000-0000-000000000002',2,'{}','legacy','{"x":1}','draft','legacy_json')$q$,'42501','permission denied');
 SELECT pln_true('PLN-28b F-02: every version the runtime creates is normalized',
   (SELECT content_model FROM student_plan_versions WHERE plan_version_id='a4510000-0000-0000-0000-000000000011')='normalized');
-SELECT pln_err('PLN-29 a version''s content model and supersession are fixed at creation', $q$UPDATE student_plan_versions SET change_reason='rewritten' WHERE plan_version_id='a4510000-0000-0000-0000-000000000011'$q$,'23514','fixed at creation');
+SELECT pln_err('PLN-29 Runtime cannot rewrite immutable change_reason (column privilege boundary)', $q$UPDATE student_plan_versions SET change_reason='rewritten' WHERE plan_version_id='a4510000-0000-0000-0000-000000000011'$q$,'42501','permission denied');
 SELECT pln_true('PLN-29b the published v1 and its six-plus items are unchanged by v2',
   (SELECT count(*) FROM plan_items WHERE plan_version_id='a4510000-0000-0000-0000-000000000001') = 7);
 COMMIT;
+RESET SESSION AUTHORIZATION;
+-- Exercise the row trigger independently of Runtime ACLs: table ownership does not disable ordinary triggers.
+SET SESSION AUTHORIZATION :"table_owner_role";
+SELECT pln_err('PLN-29c table owner still cannot rewrite immutable change_reason (trigger boundary)',
+  $q$UPDATE student_plan_versions SET change_reason='rewritten' WHERE plan_version_id='a4510000-0000-0000-0000-000000000011'$q$,
+  '23514','fixed at creation');
+RESET SESSION AUTHORIZATION;
 
 -- ======================================================================================================
 -- STATUS TRANSITIONS — append-only, ordered, attributable, with a reason
