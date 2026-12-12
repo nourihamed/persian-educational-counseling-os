@@ -199,6 +199,20 @@ BEGIN
   v_offsets := ARRAY(SELECT x FROM unnest(p_cadence_offsets) AS t(x) ORDER BY x);
   SELECT student_id INTO v_student FROM public.activities WHERE activity_id=p_original_activity_id;
   IF NOT FOUND THEN RAISE EXCEPTION 'original Activity not found' USING ERRCODE='no_data_found'; END IF;
+  -- Resolve an existing idempotency key against the immutable request inputs BEFORE reading
+  -- the current Workspace timezone. Timezone is a server-derived snapshot, not part of a retry's
+  -- mutable request: a Workspace timezone change must not invalidate replay of an earlier Series.
+  SELECT * INTO v_existing FROM public.review_series
+   WHERE original_activity_id=p_original_activity_id AND idempotency_key=p_idempotency_key;
+  IF FOUND THEN
+    IF v_existing.student_id IS DISTINCT FROM v_student
+       OR v_existing.cadence_offsets IS DISTINCT FROM v_offsets THEN
+      RAISE EXCEPTION 'Review Series idempotency key was reused with a different payload'
+        USING ERRCODE='unique_violation';
+    END IF;
+    RETURN v_existing.review_series_id;
+  END IF;
+  -- Only a genuinely new Series captures the then-current Workspace timezone snapshot.
   SELECT timezone_name INTO v_tz FROM public.workspace_profile WHERE singleton=true;
   IF v_tz IS NULL OR NOT EXISTS (SELECT 1 FROM pg_catalog.pg_timezone_names z WHERE z.name=v_tz) THEN
     RAISE EXCEPTION 'Workspace timezone is not configured; Review Series start is refused'
@@ -206,15 +220,6 @@ BEGIN
   END IF;
   v_fp := sha256(convert_to(concat_ws('|',p_original_activity_id::text,v_student::text,
                                        v_tz,array_to_string(v_offsets,',')),'UTF8'));
-  SELECT * INTO v_existing FROM public.review_series
-   WHERE original_activity_id=p_original_activity_id AND idempotency_key=p_idempotency_key;
-  IF FOUND THEN
-    IF v_existing.payload_fingerprint IS DISTINCT FROM v_fp THEN
-      RAISE EXCEPTION 'Review Series idempotency key was reused with a different payload'
-        USING ERRCODE='unique_violation';
-    END IF;
-    RETURN v_existing.review_series_id;
-  END IF;
   BEGIN
     INSERT INTO public.review_series(review_series_id,student_id,original_activity_id,start_local_date,
       timezone_name,cadence_offsets,idempotency_key,payload_fingerprint,created_by_db_role)
