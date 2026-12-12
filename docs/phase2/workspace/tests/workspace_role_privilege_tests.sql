@@ -295,3 +295,59 @@ BEGIN
   IF NOT ok THEN RAISE EXCEPTION 'FAIL WS-ROLE-17 runtime role changed published question membership'; END IF;
   RAISE NOTICE 'PASS WS-ROLE-17 runtime role holds the grant but cannot change published question membership';
 END $pub$;
+
+
+-- RUNTIME-WRITE-01 diagnostic: emit the effective table-level and column-level Runtime write surface.
+-- This is an inventory report, not an authorization approval. It makes remaining broad grants visible
+-- in CI so the per-table/per-column authority matrix can be completed without guessing.
+DO $runtime_write_matrix$
+DECLARE
+  runtime_role text := 'ws_'||current_setting('app.workspace_key')||'_runtime';
+  t record;
+  c record;
+BEGIN
+  FOR t IN
+    SELECT cl.oid, ns.nspname, cl.relname
+      FROM pg_class cl JOIN pg_namespace ns ON ns.oid=cl.relnamespace
+     WHERE ns.nspname='public' AND cl.relkind IN ('r','p')
+     ORDER BY cl.relname
+  LOOP
+    IF has_table_privilege(runtime_role,t.oid,'INSERT')
+       OR has_table_privilege(runtime_role,t.oid,'UPDATE')
+       OR has_table_privilege(runtime_role,t.oid,'DELETE')
+       OR has_table_privilege(runtime_role,t.oid,'TRUNCATE')
+       OR has_table_privilege(runtime_role,t.oid,'REFERENCES')
+       OR has_table_privilege(runtime_role,t.oid,'TRIGGER') THEN
+      RAISE NOTICE 'RUNTIME_TABLE_WRITE_MATRIX table=%.% INSERT=% UPDATE=% DELETE=% TRUNCATE=% REFERENCES=% TRIGGER=%',
+        t.nspname,t.relname,
+        has_table_privilege(runtime_role,t.oid,'INSERT'),
+        has_table_privilege(runtime_role,t.oid,'UPDATE'),
+        has_table_privilege(runtime_role,t.oid,'DELETE'),
+        has_table_privilege(runtime_role,t.oid,'TRUNCATE'),
+        has_table_privilege(runtime_role,t.oid,'REFERENCES'),
+        has_table_privilege(runtime_role,t.oid,'TRIGGER');
+    END IF;
+  END LOOP;
+
+  FOR c IN
+    SELECT ns.nspname,cl.relname,a.attname,cl.oid
+      FROM pg_attribute a
+      JOIN pg_class cl ON cl.oid=a.attrelid
+      JOIN pg_namespace ns ON ns.oid=cl.relnamespace
+     WHERE ns.nspname='public' AND cl.relkind IN ('r','p')
+       AND a.attnum>0 AND NOT a.attisdropped
+       AND (
+         (NOT has_table_privilege(runtime_role,cl.oid,'INSERT')
+           AND has_column_privilege(runtime_role,cl.oid,a.attname,'INSERT'))
+         OR
+         (NOT has_table_privilege(runtime_role,cl.oid,'UPDATE')
+           AND has_column_privilege(runtime_role,cl.oid,a.attname,'UPDATE'))
+       )
+     ORDER BY cl.relname,a.attnum
+  LOOP
+    RAISE NOTICE 'RUNTIME_COLUMN_WRITE_MATRIX table=%.% column=% INSERT=% UPDATE=%',
+      c.nspname,c.relname,c.attname,
+      has_column_privilege(runtime_role,c.oid,c.attname,'INSERT'),
+      has_column_privilege(runtime_role,c.oid,c.attname,'UPDATE');
+  END LOOP;
+END $runtime_write_matrix$;
