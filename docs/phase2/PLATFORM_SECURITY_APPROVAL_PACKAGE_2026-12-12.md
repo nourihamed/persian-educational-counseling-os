@@ -130,7 +130,7 @@ The remaining 19 Runtime write targets are enumerated in `RUNTIME_WRITE_REMAININ
 
 The PostgreSQL 16 privilege test has been expanded beyond the initial Runtime-only inventory. On the synthetic draft role graph it now:
 
-- asserts that the 11 protected Activity/Assignment, Progress source, Review, DailyRoutine, ProgressSnapshot and RiskAssessment tables have no INSERT/UPDATE/DELETE privilege for Runtime, Runtime login, Worker, Worker login, Exporter, Exporter login or Function Owner;
+- asserts that the 11 protected Activity/Assignment, Progress source, Review, DailyRoutine, ProgressSnapshot and RiskAssessment tables have no table-level INSERT/UPDATE/DELETE and no column-level INSERT/UPDATE privilege for Runtime, Runtime login, Worker, Worker login, Exporter, Exporter login or Function Owner;
 - emits effective table-level and column-only write privilege diagnostics for those seven identities across public base/partitioned tables, including inherited login-role privileges.
 
 GitHub Actions run #1280 completed SUCCESS on commit `c0d76f9179b63850e01c71d5913f472a06509669` (34/34 workflow steps, no failures). This proves only the wired synthetic draft database-role assertions and diagnostic. It does not approve any production role, trust protocol, command owner, or the 19 remaining Runtime grant targets.
@@ -138,3 +138,10 @@ GitHub Actions run #1280 completed SUCCESS on commit `c0d76f9179b63850e01c71d591
 The latest documentation reconciliation is on PR head `1aba1308aa857b7ff306d1e906b571ba5bc36d37`; exact-head CI run #1284 is in progress. This section does not alter the approval boundaries in Sections 2–4.
 
 **No approval has been granted by this evidence.** RF-01 and LIFECYCLE-ACTOR-01 remain CRITICAL/OPEN/BLOCKING; G-16 transfer security co-approval remains OPEN/BLOCKING; RUNTIME-WRITE-01 remains HIGH/OPEN. PR #15 Open/Draft/Unmerged; D-014 synthetic-only; Phase 2 NOT READY; Phase 3 NOT AUTHORIZED.
+
+
+## 2026-12-12 — Column-level fail-closed assertion added
+
+A second-pass QA review identified that table-level privilege assertions alone would not fail on a surviving column-only INSERT/UPDATE grant. The PostgreSQL 16 privilege test now explicitly checks every column on each of the 11 protected tables for all seven application identities, in addition to table-level INSERT/UPDATE/DELETE. The check is fail-closed and reports the exact protected table/column/identity on failure.
+
+This is a test-strengthening change only; no database grants were changed. Actions run #1280 passed the preceding table-level/all-identity diagnostic version. The new column-level assertion is pending exact-head CI run #1286 on commit `872f747d05907cdad9880f025d25cd4b214a7b84`. Until that run succeeds, do not claim the new column-level assertion has passed. RUNTIME-WRITE-01 remains HIGH/OPEN; Phase 2 NOT READY; Phase 3 NOT AUTHORIZED; D-014 synthetic-only.
