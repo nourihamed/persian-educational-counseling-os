@@ -384,6 +384,10 @@ BEGIN
   -- the verified-principal command/event-ledger path is approved and implemented, fail closed for
   -- Runtime, Worker and Exporter. Keep the existing Runtime SELECT grant from the base role setup.
   EXECUTE format('REVOKE INSERT,UPDATE,DELETE ON TABLE activities,assignments FROM PUBLIC,%I,%I,%I',rt,wk,ex);
+  -- G17's five Progress source families are read-only to application identities until each family has
+  -- an approved actor/authority/correction contract and a trusted-principal command path. Preserve
+  -- SELECT for scoped reads and the security-invoker Progress projection; no direct source-fact DML.
+  EXECUTE format('REVOKE INSERT,UPDATE,DELETE ON TABLE study_sessions,test_attempts,test_responses,exam_results,class_session_participants FROM PUBLIC,%I,%I,%I',rt,wk,ex);
   EXECUTE format('GRANT SELECT ON TABLE review_series,review_generation_commands,review_effective_status,progress_base_facts TO %I',rt);
   EXECUTE format('GRANT SELECT ON TABLE progress_base_facts TO %I',dw);
   EXECUTE format('REVOKE ALL ON FUNCTION start_review_series(uuid,uuid,integer[],text), generate_review_for_offset(uuid,integer,text) FROM PUBLIC,%I,%I,%I',rt,wk,ex);
