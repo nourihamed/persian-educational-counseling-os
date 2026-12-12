@@ -37,6 +37,7 @@ DECLARE
   n integer;
   bad text;
   plan_column text;
+  mastery_column text;
 BEGIN
   IF k !~ '^[0-9a-f]{32}$' OR other_k !~ '^[0-9a-f]{32}$' OR other_k=k THEN
     RAISE EXCEPTION 'FAIL WS-ROLE-00 invalid or non-distinct workspace role keys';
@@ -270,6 +271,30 @@ BEGIN
     IF has_column_privilege(runtime_role,'public.student_plan_versions',plan_column,'UPDATE')
        OR has_column_privilege(runtime_login,'public.student_plan_versions',plan_column,'UPDATE') THEN
       RAISE EXCEPTION 'FAIL RUNTIME-WRITE-01 Runtime may UPDATE forbidden PlanVersion column %',plan_column;
+    END IF;
+  END LOOP;
+
+  -- PHASE16-MASTERY-WRITE-01: mastery is a derived interpretation and is read-only in Phase 2.
+  IF NOT has_table_privilege(runtime_role,'public.student_topic_mastery','SELECT')
+     OR NOT has_table_privilege(runtime_login,'public.student_topic_mastery','SELECT')
+     OR has_table_privilege(runtime_role,'public.student_topic_mastery','INSERT')
+     OR has_table_privilege(runtime_role,'public.student_topic_mastery','UPDATE')
+     OR has_table_privilege(runtime_role,'public.student_topic_mastery','DELETE')
+     OR has_table_privilege(runtime_login,'public.student_topic_mastery','INSERT')
+     OR has_table_privilege(runtime_login,'public.student_topic_mastery','UPDATE')
+     OR has_table_privilege(runtime_login,'public.student_topic_mastery','DELETE') THEN
+    RAISE EXCEPTION 'FAIL PHASE16-MASTERY-WRITE-01 Runtime must SELECT mastery but cannot perform table DML';
+  END IF;
+  FOR mastery_column IN
+    SELECT a.attname FROM pg_attribute a
+     WHERE a.attrelid='public.student_topic_mastery'::regclass
+       AND a.attnum>0 AND NOT a.attisdropped
+  LOOP
+    IF has_column_privilege(runtime_role,'public.student_topic_mastery',mastery_column,'INSERT')
+       OR has_column_privilege(runtime_role,'public.student_topic_mastery',mastery_column,'UPDATE')
+       OR has_column_privilege(runtime_login,'public.student_topic_mastery',mastery_column,'INSERT')
+       OR has_column_privilege(runtime_login,'public.student_topic_mastery',mastery_column,'UPDATE') THEN
+      RAISE EXCEPTION 'FAIL PHASE16-MASTERY-WRITE-01 Runtime retains column DML on student_topic_mastery.%',mastery_column;
     END IF;
   END LOOP;
 
