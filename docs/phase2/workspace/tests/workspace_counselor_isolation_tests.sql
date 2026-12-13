@@ -140,7 +140,7 @@ VALUES ('a5980000-0000-0000-0000-000000000001','a5970000-0000-0000-0000-00000000
 INSERT INTO class_session_participants(class_session_id,class_id,student_id,attendance)
 VALUES
  ('a5980000-0000-0000-0000-000000000001','a5970000-0000-0000-0000-000000000001','e5000000-0000-0000-0000-0000000000a1','expected'),
- ('a5980000-0000-0000-0000-000000000001','a5970000-0000-0000-0000-0000000000b1','expected');
+ ('a5980000-0000-0000-0000-000000000001','a5970000-0000-0000-0000-000000000001','e5000000-0000-0000-0000-0000000000b1','expected');
 
 INSERT INTO private_file_objects(file_id,student_id,object_key,storage_provider,content_type,byte_size,
                                  sha256,encryption_key_version,state,uploaded_by_membership_id) VALUES
