@@ -109,6 +109,21 @@ SELECT iso_true('ISO-RLS-01b ... and DOES read own student a1''s session (30 min
   (SELECT actual_minutes FROM study_sessions WHERE study_session_id = 'a5300000-0000-0000-0000-0000000000a1') = 30);
 SELECT iso_true('ISO-RLS-01c ... and not a2''s, whose assignment was ended (live revocation)',
   NOT EXISTS (SELECT 1 FROM study_sessions WHERE study_session_id = 'a5300000-0000-0000-0000-0000000000a2'));
+
+-- G17 behavioral isolation: all five Progress source families must expose A's row and hide B's row
+-- under A's verified principal, using direct source-table reads (not the aggregate view).
+SELECT iso_true('G17-RLS-A test_attempts exposes A and hides B',
+  EXISTS (SELECT 1 FROM test_attempts WHERE attempt_id='a5930000-0000-0000-0000-0000000000a1')
+  AND NOT EXISTS (SELECT 1 FROM test_attempts WHERE attempt_id='a5930000-0000-0000-0000-0000000000b1'));
+SELECT iso_true('G17-RLS-A exam_results exposes A and hides B',
+  EXISTS (SELECT 1 FROM exam_results WHERE exam_result_id='a5950000-0000-0000-0000-0000000000a1')
+  AND NOT EXISTS (SELECT 1 FROM exam_results WHERE exam_result_id='a5950000-0000-0000-0000-0000000000b1'));
+SELECT iso_true('G17-RLS-A reviews exposes A and hides B',
+  EXISTS (SELECT 1 FROM reviews WHERE review_id='a5960000-0000-0000-0000-0000000000a1')
+  AND NOT EXISTS (SELECT 1 FROM reviews WHERE review_id='a5960000-0000-0000-0000-0000000000b1'));
+SELECT iso_true('G17-RLS-A class_session_participants exposes A and hides B',
+  EXISTS (SELECT 1 FROM class_session_participants WHERE class_session_id='a5980000-0000-0000-0000-000000000001' AND student_id='e5000000-0000-0000-0000-0000000000a1')
+  AND NOT EXISTS (SELECT 1 FROM class_session_participants WHERE class_session_id='a5980000-0000-0000-0000-000000000001' AND student_id='e5000000-0000-0000-0000-0000000000b1'));
 SELECT iso_true('ISO-RLS-02 (was ISO-GAP-02) A reads own private note, and not B''s',
   (SELECT array_agg(counselor_note_id ORDER BY counselor_note_id::text) FROM counselor_notes WHERE visibility='private_to_author')
    = ARRAY['a5800000-0000-0000-0000-0000000000a1'::uuid]);
@@ -170,6 +185,20 @@ BEGIN;
 SELECT establish_principal(:'B_a', :'B_s');
 SELECT iso_true('ISO-RLS-01d B reads B''s session (999) and nothing of A''s',
   (SELECT array_agg(actual_minutes) FROM study_sessions) = ARRAY[999]);
+
+-- Reciprocal G17 behavioral isolation under B's verified principal.
+SELECT iso_true('G17-RLS-B test_attempts exposes B and hides A',
+  EXISTS (SELECT 1 FROM test_attempts WHERE attempt_id='a5930000-0000-0000-0000-0000000000b1')
+  AND NOT EXISTS (SELECT 1 FROM test_attempts WHERE attempt_id='a5930000-0000-0000-0000-0000000000a1'));
+SELECT iso_true('G17-RLS-B exam_results exposes B and hides A',
+  EXISTS (SELECT 1 FROM exam_results WHERE exam_result_id='a5950000-0000-0000-0000-0000000000b1')
+  AND NOT EXISTS (SELECT 1 FROM exam_results WHERE exam_result_id='a5950000-0000-0000-0000-0000000000a1'));
+SELECT iso_true('G17-RLS-B reviews exposes B and hides A',
+  EXISTS (SELECT 1 FROM reviews WHERE review_id='a5960000-0000-0000-0000-0000000000b1')
+  AND NOT EXISTS (SELECT 1 FROM reviews WHERE review_id='a5960000-0000-0000-0000-0000000000a1'));
+SELECT iso_true('G17-RLS-B class_session_participants exposes B and hides A',
+  EXISTS (SELECT 1 FROM class_session_participants WHERE class_session_id='a5980000-0000-0000-0000-000000000001' AND student_id='e5000000-0000-0000-0000-0000000000b1')
+  AND NOT EXISTS (SELECT 1 FROM class_session_participants WHERE class_session_id='a5980000-0000-0000-0000-000000000001' AND student_id='e5000000-0000-0000-0000-0000000000a1'));
 COMMIT;
 RESET SESSION AUTHORIZATION;
 
