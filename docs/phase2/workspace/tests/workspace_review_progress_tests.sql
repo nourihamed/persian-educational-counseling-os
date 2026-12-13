@@ -303,4 +303,23 @@ SELECT g15_assert('G17-25 the five Progress branches each bind to a distinct app
        'UNION ALL') AS branch(sql)
     WHERE branch.sql ~* 'FROM[[:space:]]+(public[.])?(study_sessions|test_attempts|exam_results|reviews|class_session_participants)([[:space:]]|$)'));
 
+-- G17-26 binds the positional final projection checked by G17-24 to the named actor column.
+-- This prevents a NULL in some unrelated final UUID output from being mistaken for actor provenance.
+SELECT g15_assert('G17-26 Progress actor provenance output is the final UUID column by catalog metadata',
+  EXISTS (
+    SELECT 1
+      FROM pg_attribute a
+      JOIN pg_type t ON t.oid=a.atttypid
+     WHERE a.attrelid='public.progress_base_facts'::regclass
+       AND a.attnum>0 AND NOT a.attisdropped
+       AND a.attname='source_actor_membership_id'
+       AND t.typname='uuid'
+       AND a.attnum=(
+         SELECT max(a2.attnum)
+           FROM pg_attribute a2
+          WHERE a2.attrelid='public.progress_base_facts'::regclass
+            AND a2.attnum>0 AND NOT a2.attisdropped
+       )
+  ));
+
 DO $done$ BEGIN RAISE NOTICE '=== G-15 / G-17 DOMAIN TESTS COMPLETED (synthetic only) ==='; END $done$;
