@@ -93,6 +93,46 @@ INSERT INTO study_sessions(study_session_id,student_id,started_at,actual_minutes
  ('a5300000-0000-0000-0000-0000000000a1','e5000000-0000-0000-0000-0000000000a1',clock_timestamp(),30),
  ('a5300000-0000-0000-0000-0000000000a2','e5000000-0000-0000-0000-0000000000a2',clock_timestamp(),45),
  ('a5300000-0000-0000-0000-0000000000b1','e5000000-0000-0000-0000-0000000000b1',clock_timestamp(),999);
+
+-- G17 behavioral isolation fixtures: each Progress source family has one row for counselor A's student
+-- and one for counselor B's student. All identifiers and data are synthetic (D-014).
+INSERT INTO subjects(subject_id,subject_key,title,grade_key,source_kind,source_ref,status)
+VALUES ('a5900000-0000-0000-0000-000000000001','iso-g17-math','Synthetic G17 Mathematics','grade_10','workspace_custom',NULL,'active');
+INSERT INTO test_definitions(test_id,title,subject_id,test_kind,scoring_policy_snapshot,created_by_membership_id)
+VALUES ('a5910000-0000-0000-0000-000000000001','Synthetic G17 test',
+        'a5900000-0000-0000-0000-000000000001','educational','{"negative_marking":true}','b5000000-0000-0000-0000-00000000000a');
+INSERT INTO test_definition_versions(version_id,test_id,version_no,status,question_count,scoring_policy_snapshot)
+VALUES ('a5920000-0000-0000-0000-000000000001','a5910000-0000-0000-0000-000000000001',1,'draft',10,'{}');
+INSERT INTO test_attempts(attempt_id,test_id,definition_version_id,student_id,started_at,question_count,scoring_policy_snapshot)
+VALUES
+ ('a5930000-0000-0000-0000-0000000000a1','a5910000-0000-0000-0000-000000000001','a5920000-0000-0000-0000-000000000001','e5000000-0000-0000-0000-0000000000a1',clock_timestamp(),10,'{}'),
+ ('a5930000-0000-0000-0000-0000000000b1','a5910000-0000-0000-0000-000000000001','a5920000-0000-0000-0000-000000000001','e5000000-0000-0000-0000-0000000000b1',clock_timestamp(),10,'{}');
+INSERT INTO exams(exam_id,student_id,title,exam_at,scoring_policy_snapshot)
+VALUES
+ ('a5940000-0000-0000-0000-0000000000a1','e5000000-0000-0000-0000-0000000000a1','Synthetic A exam',clock_timestamp(),'{}'),
+ ('a5940000-0000-0000-0000-0000000000b1','e5000000-0000-0000-0000-0000000000b1','Synthetic B exam',clock_timestamp(),'{}');
+INSERT INTO exam_results(exam_result_id,exam_id,student_id,correct_count,wrong_count,blank_count,scoring_policy_snapshot)
+VALUES
+ ('a5950000-0000-0000-0000-0000000000a1','a5940000-0000-0000-0000-0000000000a1','e5000000-0000-0000-0000-0000000000a1',5,1,4,'{}'),
+ ('a5950000-0000-0000-0000-0000000000b1','a5940000-0000-0000-0000-0000000000b1','e5000000-0000-0000-0000-0000000000b1',6,1,3,'{}');
+INSERT INTO reviews(review_id,student_id,scheduled_at,state)
+VALUES
+ ('a5960000-0000-0000-0000-0000000000a1','e5000000-0000-0000-0000-0000000000a1',clock_timestamp()+interval '1 day','scheduled'),
+ ('a5960000-0000-0000-0000-0000000000b1','e5000000-0000-0000-0000-0000000000b1',clock_timestamp()+interval '1 day','scheduled');
+INSERT INTO classes(class_id,class_kind,title)
+VALUES ('a5970000-0000-0000-0000-000000000001','online','Synthetic G17 class');
+INSERT INTO class_participants(class_id,student_id,state)
+VALUES
+ ('a5970000-0000-0000-0000-000000000001','e5000000-0000-0000-0000-0000000000a1','enrolled'),
+ ('a5970000-0000-0000-0000-000000000001','e5000000-0000-0000-0000-0000000000b1','enrolled');
+INSERT INTO class_sessions(class_session_id,class_id,starts_at,ends_at,timezone_name)
+VALUES ('a5980000-0000-0000-0000-000000000001','a5970000-0000-0000-0000-000000000001',
+        clock_timestamp()+interval '2 days',clock_timestamp()+interval '2 days 1 hour','UTC');
+INSERT INTO class_session_participants(class_session_id,class_id,student_id,attendance)
+VALUES
+ ('a5980000-0000-0000-0000-000000000001','a5970000-0000-0000-0000-000000000001','e5000000-0000-0000-0000-0000000000a1','expected'),
+ ('a5980000-0000-0000-0000-000000000001','a5970000-0000-0000-0000-0000000000b1','expected');
+
 INSERT INTO private_file_objects(file_id,student_id,object_key,storage_provider,content_type,byte_size,
                                  sha256,encryption_key_version,state,uploaded_by_membership_id) VALUES
  ('a5400000-0000-0000-0000-0000000000b1','e5000000-0000-0000-0000-0000000000b1','workspace/iso/b1','synthetic',
