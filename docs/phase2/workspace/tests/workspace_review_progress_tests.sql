@@ -301,5 +301,5 @@ SELECT g15_assert('G17-25 the five Progress branches remain bound to the approve
      FROM regexp_split_to_table(
        pg_get_viewdef('public.progress_base_facts'::regclass,true),
        'UNION ALL') AS branch(sql)
-    WHERE branch.sql ~* 'FROM[[:space:]]+(public\\.)?(study_sessions|test_attempts|exam_results|reviews|class_session_participants)([[:space:]]|$)'));
+    WHERE branch.sql ~* 'FROM[[:space:]]+(public[.])?(study_sessions|test_attempts|exam_results|reviews|class_session_participants)([[:space:]]|$)'));
 
