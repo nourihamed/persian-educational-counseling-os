@@ -1932,3 +1932,14 @@ GitHub Actions run #1348 passed on exact head `9408829e181434451ac471ed842b768df
 ## 2026-12-12 — Documentation exact-head CI result
 
 GitHub Actions run #1353 passed on exact documentation head `9acf1b9f942fa800306565fadf2f78c411f45e72` (34/34 workflow steps, no failures). This confirms the current state/security/authority reconciliation after the notification, preferences and file-object write freezes. The disposable transfer-freeze test harness's temporary UPDATE grant remains limited to `workspace_freeze_test`; normal role bootstrap continues to deny application DML on private file objects.
+
+
+## 2026-12-13 — G-17 five-family projection assertions: exact-head CI verified
+
+- Test-only commit: `a91f9be49e54c3f7737ba608a5a7c03051b47be2` (portable source-table regex in `docs/phase2/workspace/tests/workspace_review_progress_tests.sql`). No production SQL, schema, API, grants, runtime behavior, migrations or deployment changed.
+- Exact-head PostgreSQL 16 GitHub Actions run #1361 (ID `49147533167`) completed **SUCCESS** on this commit. The `postgres-draft-tests` job completed all 34/34 steps; no failed steps.
+- G17-23 asserts that `public.progress_base_facts` contains exactly five `UNION ALL` source branches. G17-24 asserts each branch explicitly projects `NULL::uuid` for `source_actor_membership_id`, preventing unsupported human-actor inference. G17-25 asserts that the five branches bind to the expected source tables: `study_sessions`, `test_attempts`, `exam_results`, `reviews` and `class_session_participants`.
+- Evidence boundary: these are structural/catalog-level regression assertions. They do not implement or prove event-level human actor provenance, trusted principal binding, complete RLS behavior for all five families, or the G17-H04 append-only Assignment/Activity event ledger. G17-M01 remains MEDIUM/OPEN and G17-H04 remains HIGH/OPEN.
+- G-15 clarification: the current approved MVP is calendar-date-only. It captures a UTC instant and immutable IANA timezone/local-date snapshot but does not accept local wall-clock input; therefore DST gap/fold resolution is not applicable to this MVP. Any future time-of-day scheduling requires a separate PO and Platform Security/architecture decision. G15-M03 remains CLOSED only within the tested timezone-stable same-key replay scope; G-15 overall remains OPEN/BLOCKING for other authority/event/correction requirements.
+- PR #15 remains Open/Draft/Unmerged; no merge, rebase, retarget, force-push or `main` modification was performed. D-014 synthetic-only remains mandatory. RF-01, LIFECYCLE-ACTOR-01 and WS-ISO-01 remain CRITICAL/OPEN/BLOCKING; RUNTIME-WRITE-01 remains HIGH/OPEN; G-16 remains DESIGN ONLY / NOT APPROVED; G-26 migration evidence remains a mandatory Phase 3 entry gate.
+- **Gate:** Phase 2 **NOT READY**. Phase 3 **NOT AUTHORIZED**. Green exact-head CI is not production authorization or independent phase approval.
