@@ -279,7 +279,6 @@ SELECT g15_assert('G17-05 typed Progress view exposes structured source fields, 
       AND source_actor_membership_id IS NULL));
 RESET SESSION AUTHORIZATION;
 
-DO $done$ BEGIN RAISE NOTICE '=== G-15 / G-17 DOMAIN TESTS COMPLETED (synthetic only) ==='; END $done$;
 
 -- G-17 provenance fail-closed contract across every source family.
 -- These catalog-level checks complement row fixtures: no source actor may be inferred
@@ -304,3 +303,4 @@ SELECT g15_assert('G17-25 the five Progress branches each bind to a distinct app
        'UNION ALL') AS branch(sql)
     WHERE branch.sql ~* 'FROM[[:space:]]+(public[.])?(study_sessions|test_attempts|exam_results|reviews|class_session_participants)([[:space:]]|$)'));
 
+DO $done$ BEGIN RAISE NOTICE '=== G-15 / G-17 DOMAIN TESTS COMPLETED (synthetic only) ==='; END $done$;
