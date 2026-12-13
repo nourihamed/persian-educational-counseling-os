@@ -280,3 +280,26 @@ SELECT g15_assert('G17-05 typed Progress view exposes structured source fields, 
 RESET SESSION AUTHORIZATION;
 
 DO $done$ BEGIN RAISE NOTICE '=== G-15 / G-17 DOMAIN TESTS COMPLETED (synthetic only) ==='; END $done$;
+
+-- G-17 provenance fail-closed contract across every source family.
+-- These catalog-level checks complement row fixtures: no source actor may be inferred
+-- until the corresponding event stores a verified business principal.
+SELECT g15_assert('G17-23 Progress projection contains exactly five typed source branches',
+  (SELECT count(*)=5
+     FROM regexp_split_to_table(
+       pg_get_viewdef('public.progress_base_facts'::regclass,true),
+       'UNION ALL') AS branch(sql)));
+SELECT g15_assert('G17-24 all five Progress source branches end with an explicitly NULL actor projection',
+  (SELECT count(*)=5
+     FROM regexp_split_to_table(
+       pg_get_viewdef('public.progress_base_facts'::regclass,true),
+       'UNION ALL') AS branch(sql)
+    WHERE regexp_replace(branch.sql, '[[:space:]]+', ' ', 'g')
+      ~ ', NULL::uuid( AS source_actor_membership_id)? FROM'));
+SELECT g15_assert('G17-25 the five Progress branches remain bound to the approved source tables',
+  (SELECT count(*)=5
+     FROM regexp_split_to_table(
+       pg_get_viewdef('public.progress_base_facts'::regclass,true),
+       'UNION ALL') AS branch(sql)
+    WHERE branch.sql ~* 'FROM[[:space:]]+(public\\.)?(study_sessions|test_attempts|exam_results|reviews|class_session_participants)([[:space:]]|$)'));
+
