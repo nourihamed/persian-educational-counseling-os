@@ -1943,3 +1943,15 @@ GitHub Actions run #1353 passed on exact documentation head `9acf1b9f942fa800306
 - G-15 clarification: the current approved MVP is calendar-date-only. It captures a UTC instant and immutable IANA timezone/local-date snapshot but does not accept local wall-clock input; therefore DST gap/fold resolution is not applicable to this MVP. Any future time-of-day scheduling requires a separate PO and Platform Security/architecture decision. G15-M03 remains CLOSED only within the tested timezone-stable same-key replay scope; G-15 overall remains OPEN/BLOCKING for other authority/event/correction requirements.
 - PR #15 remains Open/Draft/Unmerged; no merge, rebase, retarget, force-push or `main` modification was performed. D-014 synthetic-only remains mandatory. RF-01, LIFECYCLE-ACTOR-01 and WS-ISO-01 remain CRITICAL/OPEN/BLOCKING; RUNTIME-WRITE-01 remains HIGH/OPEN; G-16 remains DESIGN ONLY / NOT APPROVED; G-26 migration evidence remains a mandatory Phase 3 entry gate.
 - **Gate:** Phase 2 **NOT READY**. Phase 3 **NOT AUTHORIZED**. Green exact-head CI is not production authorization or independent phase approval.
+
+
+## 2026-12-13 — G-17 five-family projection assertions: distinct-source hardening and CI reconciliation
+
+- Follow-up independent review found that the initial G17-25 assertion could pass if five branches repeated one or more approved source tables. The assertion was strengthened to require **five distinct approved source tables** across the five UNION ALL branches.
+- Test-only commit: `9c5a044d7a446c6c204f98ff339f20b94d202bd8`, changing only `docs/phase2/workspace/tests/workspace_review_progress_tests.sql`. No production SQL, schema, API, grants, runtime behavior, migrations or deployment changed.
+- Exact-head PostgreSQL 16 Actions run #1363 (ID `49148114403`) completed **SUCCESS**, with all 34/34 workflow steps passing.
+- The preceding Project State reconciliation commit `2e2d5e6272a3532716e1a7a0ebf2668ca23d1509` was verified by Actions run #1362 (ID `49148089471`), also **SUCCESS**, 34/34 steps.
+- G17-23/24/25 remain structural assertions only: five branches exist, each explicitly leaves `source_actor_membership_id` NULL, and each maps to a distinct expected source family. They do not prove verified human actor provenance, event-level attribution, five-family RLS behavior, or the G17-H04 append-only lifecycle ledger.
+- G17-M01 remains MEDIUM/OPEN; G17-H04 remains HIGH/OPEN. RF-01, LIFECYCLE-ACTOR-01 and WS-ISO-01 remain CRITICAL/OPEN/BLOCKING; RUNTIME-WRITE-01 remains HIGH/OPEN; G-16 remains DESIGN ONLY / NOT APPROVED; G-26 migration evidence remains a mandatory Phase 3 entry gate.
+- PR #15 remains Open/Draft/Unmerged. No merge, rebase, retarget, force-push or `main` modification was performed. D-014 synthetic-only remains mandatory.
+- **Gate:** Phase 2 **NOT READY**. Phase 3 **NOT AUTHORIZED**. Green CI does not authorize production operations or independently approve the phase.
