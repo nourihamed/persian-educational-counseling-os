@@ -296,8 +296,9 @@ SELECT g15_assert('G17-24 all five Progress source branches end with an explicit
        'UNION ALL') AS branch(sql)
     WHERE regexp_replace(branch.sql, '[[:space:]]+', ' ', 'g')
       ~ ', NULL::uuid( AS source_actor_membership_id)? FROM'));
-SELECT g15_assert('G17-25 the five Progress branches remain bound to the approved source tables',
-  (SELECT count(*)=5
+SELECT g15_assert('G17-25 the five Progress branches each bind to a distinct approved source table',
+  (SELECT count(DISTINCT (regexp_match(branch.sql,
+       'FROM[[:space:]]+(public[.])?(study_sessions|test_attempts|exam_results|reviews|class_session_participants)([[:space:]]|$)', 'i'))[2])=5
      FROM regexp_split_to_table(
        pg_get_viewdef('public.progress_base_facts'::regclass,true),
        'UNION ALL') AS branch(sql)
