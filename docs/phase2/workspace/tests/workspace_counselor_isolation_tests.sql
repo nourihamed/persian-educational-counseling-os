@@ -101,8 +101,17 @@ VALUES ('a5900000-0000-0000-0000-000000000001','iso-g17-math','Synthetic G17 Mat
 INSERT INTO test_definitions(test_id,title,subject_id,test_kind,scoring_policy_snapshot,created_by_membership_id)
 VALUES ('a5910000-0000-0000-0000-000000000001','Synthetic G17 test',
         'a5900000-0000-0000-0000-000000000001','educational','{"negative_marking":true}','b5000000-0000-0000-0000-00000000000a');
-INSERT INTO test_definition_versions(version_id,test_id,version_no,status,question_count,scoring_policy_snapshot,published_at)
-VALUES ('a5920000-0000-0000-0000-000000000001','a5910000-0000-0000-0000-000000000001',1,'published',10,'{}',clock_timestamp());
+-- The database guard requires a draft-first lifecycle and a complete, ordered question set
+-- before publication. Keep the fixture faithful to that contract rather than bypassing it.
+INSERT INTO test_definition_versions(version_id,test_id,version_no,status,question_count,scoring_policy_snapshot)
+VALUES ('a5920000-0000-0000-0000-000000000001','a5910000-0000-0000-0000-000000000001',1,'draft',10,'{}');
+INSERT INTO test_definition_version_questions(version_question_id,version_id,question_no,item_ref)
+SELECT ('a5920000-0000-0000-0000-' || lpad(n::text,12,'0'))::uuid,
+       'a5920000-0000-0000-0000-000000000001', n, 'synthetic-g17-item-' || n::text
+FROM generate_series(1,10) AS n;
+UPDATE test_definition_versions
+SET status='published', published_at=clock_timestamp()
+WHERE version_id='a5920000-0000-0000-0000-000000000001';
 INSERT INTO test_attempts(attempt_id,test_id,definition_version_id,student_id,started_at,question_count,scoring_policy_snapshot)
 VALUES
  ('a5930000-0000-0000-0000-0000000000a1','a5910000-0000-0000-0000-000000000001','a5920000-0000-0000-0000-000000000001','e5000000-0000-0000-0000-0000000000a1',clock_timestamp(),10,'{}'),
