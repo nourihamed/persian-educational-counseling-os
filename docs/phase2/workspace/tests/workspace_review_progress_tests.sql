@@ -322,4 +322,30 @@ SELECT g15_assert('G17-26 Progress actor provenance output is the final UUID col
        )
   ));
 
+
+-- G17-27 ensures every Progress source family is inside the student-scoped inventory
+-- and receives the mandatory forced restrictive counselor/principal RLS policy.
+SELECT g15_assert('G17-27 all five Progress source families are registered and forced behind counselor RLS',
+  (SELECT count(*)=5
+     FROM (VALUES
+       ('study_sessions'::text),
+       ('test_attempts'::text),
+       ('exam_results'::text),
+       ('reviews'::text),
+       ('class_session_participants'::text)
+     ) AS expected(table_name)
+     JOIN public.student_scoped_tables scoped USING (table_name)
+     JOIN pg_class c ON c.oid=('public.'||expected.table_name)::regclass
+     JOIN pg_namespace n ON n.oid=c.relnamespace AND n.nspname='public'
+    WHERE c.relrowsecurity
+      AND c.relforcerowsecurity
+      AND EXISTS (
+        SELECT 1 FROM pg_policy p
+         WHERE p.polrelid=c.oid
+           AND p.polname='iso_counselor_scope'
+           AND NOT p.polpermissive
+           AND p.polcmd='*'
+      )
+  ));
+
 DO $done$ BEGIN RAISE NOTICE '=== G-15 / G-17 DOMAIN TESTS COMPLETED (synthetic only) ==='; END $done$;
