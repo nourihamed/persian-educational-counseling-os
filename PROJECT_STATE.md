@@ -1955,3 +1955,15 @@ GitHub Actions run #1353 passed on exact documentation head `9acf1b9f942fa800306
 - G17-M01 remains MEDIUM/OPEN; G17-H04 remains HIGH/OPEN. RF-01, LIFECYCLE-ACTOR-01 and WS-ISO-01 remain CRITICAL/OPEN/BLOCKING; RUNTIME-WRITE-01 remains HIGH/OPEN; G-16 remains DESIGN ONLY / NOT APPROVED; G-26 migration evidence remains a mandatory Phase 3 entry gate.
 - PR #15 remains Open/Draft/Unmerged. No merge, rebase, retarget, force-push or `main` modification was performed. D-014 synthetic-only remains mandatory.
 - **Gate:** Phase 2 **NOT READY**. Phase 3 **NOT AUTHORIZED**. Green CI does not authorize production operations or independently approve the phase.
+
+
+## 2026-12-14 — G17-26 actor projection target assertion: exact-head CI verified
+
+- Independent review found that G17-24 checked the final `NULL::uuid` projection in each source branch but did not independently bind that final expression to the intended actor column.
+- Added G17-26 to `docs/phase2/workspace/tests/workspace_review_progress_tests.sql`. The catalog assertion verifies that `public.progress_base_facts.source_actor_membership_id` exists, is UUID-typed, and is the final output column of the view. Together with G17-24, this binds the per-branch NULL projection to the named actor field.
+- Test-only commit: `4fc04a33d7e07808dedaa48024f4508836215fd5`. No production SQL, schema, API, grants, runtime behavior, migrations or deployment changed.
+- Exact-head PostgreSQL 16 GitHub Actions run #1366 (ID `49150526775`) completed **SUCCESS** on this commit. Job `postgres-draft-tests` completed all 34/34 steps; no failures.
+- Evidence boundary: G17-26 is a structural catalog assertion. It does not establish trusted human actor provenance, event-level attribution, five-family RLS, or the G17-H04 append-only lifecycle ledger. G17-M01 remains MEDIUM/OPEN and G17-H04 remains HIGH/OPEN.
+- RF-01, LIFECYCLE-ACTOR-01 and WS-ISO-01 remain CRITICAL/OPEN/BLOCKING; RUNTIME-WRITE-01 remains HIGH/OPEN; G-16 remains DESIGN ONLY / NOT APPROVED; G-26 migration evidence remains a mandatory Phase 3 entry gate.
+- PR #15 remains Open/Draft/Unmerged. No merge, rebase, retarget, force-push or `main` modification was performed. D-014 synthetic-only remains mandatory.
+- **Gate:** Phase 2 **NOT READY**. Phase 3 **NOT AUTHORIZED**. Green exact-head CI is not production authorization or independent phase approval.
