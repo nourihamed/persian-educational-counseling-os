@@ -1405,3 +1405,64 @@ The first run after the role change, Actions #709 on 91a0cd1, failed at step 10 
 - G-15 Review Series decisions are recorded in docs/phase2/PO_DECISION_G15_REVIEW_SERIES_2026-12-03.md and DECISION_LOG.md. Approved semantics are now reflected in REVIEW_DOMAIN_G15_PROPOSAL.md; schema and duplicate-generation implementation remain Phase 2 blockers.
 - G-17 Option A approval from 2026-11-22 is recorded in docs/phase2/PO_DECISION_G17_PROGRESS_RISK_BOUNDARY_2026-12-03.md. Phase 2 typed Progress facts are required; Phase 16 owns formulas and the Risk Engine. Mastery scale and manual risk observation permission remain open; Risk Assessment writes stay fail-closed.
 - These records resolve only the named Product Owner decisions. They do not close implementation findings or change the Phase 2 NOT READY / Phase 3 NOT AUTHORIZED gate.
+
+
+---
+
+# SUPERVISOR REVIEW ADDENDUM — G17 Five-Family RLS Regression Review (2026-12-15)
+
+## Scope reviewed
+
+Reviewed the current implementation branch head `4702dff469b535b0b5f49b3a6c9c54574b01930b`, the five-family synthetic isolation fixtures/assertions, the role privilege test harness, the G-17 unresolved register, the G-16 design status, the G-26 migration acceptance contract, the RF-01 Platform Security decision matrix, and the lifecycle trusted-command decision brief.
+
+## Passed — bounded synthetic evidence
+
+- Direct SELECT isolation assertions cover all five Progress source families: `study_sessions`, `test_attempts`, `exam_results`, `reviews`, and `class_session_participants`. The test establishes verified synthetic counselor A/B principals and checks own-row visibility plus reciprocal cross-counselor hiding.
+- The no-principal case asserts no rows are visible in those five families.
+- Application-role table/column DML privilege checks cover the four newly added source families. The StudySession test-only grant is confined to the disposable isolation harness and is not part of normal role bootstrap.
+- The Test Definition Version fixture follows its actual guarded lifecycle: create draft, insert the complete ordered question set, then publish. The fixture does not bypass the publication guard.
+- Exact code/test commit `4507d3e3c811cfd0bf9e359856043b926f52214d` passed Actions run #1376 / ID `49328381770`, 34/34 steps.
+- Documentation reconciliation commit `4702dff469b535b0b5f49b3a6c9c54574b01930b` passed exact-head Actions run #1377 / ID `49329944755`, 34/34 steps.
+
+## Findings — still open
+
+### CRITICAL
+
+- **RF-01 — OPEN / BLOCKING:** the PO selected online authoritative Control Plane ownership checks, but Platform Security has not approved the serialization, exact-read proof binding, full read mediation, outage/failover behavior, or deterministic cutover/read race evidence. Synthetic RLS tests do not establish this property.
+- **LIFECYCLE-ACTOR-01 — OPEN / BLOCKING:** production trusted actor binding and responsible-counselor object authorization are not established. Lifecycle command execution remains synthetic-only; no caller-supplied actor identifier may be treated as proof.
+- **WS-ISO-01 production verifier — OPEN / BLOCKING:** test-only HMAC/principal establishment does not approve production algorithm, issuer registry, key lifecycle, transport identity, revocation freshness or deployment separation.
+
+### HIGH
+
+- **RUNTIME-WRITE-01 — OPEN:** the 11-table fail-closed overlay and selected PlanVersion/notification/preference/file/mastery/lifecycle write restrictions have evidence, but the remaining table/column authority matrix is not fully approved or implemented. The catalog diagnostics are not a substitute for per-operation actor contracts.
+- **G17-H04 — OPEN:** immutable Assignment/Activity lifecycle event ledger and atomic verified-principal command path remain absent.
+- **G-26 / WS-MIG-01 — OPEN, mandatory Phase 3 entry gate:** repository tree has no Alembic configuration or revision chain. SQL draft load order and migration fixtures are not a migration system. Clean install, supported-baseline upgrade, concurrency serialization, interruption/recovery, role separation, RLS/grant preservation and lock-impact evidence remain absent.
+- **G-16 — DESIGN ONLY / NOT APPROVED:** the current design remains separate from the implementation branch and depends on unresolved Platform Security, transfer, configuration and ownership-generation controls. No SQL, API, migration or runtime write path is approved.
+
+### MEDIUM
+
+- **G17-M01 — OPEN:** source actor/provenance is not complete across all five source families. Unknown actor must remain NULL; no inferred actor or backfill is acceptable.
+- **M-05 / M-06:** duplicate raw JSON key rejection and shared SQL/Python canonicalization vectors remain technical debt unless separately closed by evidence.
+
+## Independent architecture assessment
+
+The new five-family assertions materially improve behavioral RLS coverage, but they prove only the tested PostgreSQL draft paths and synthetic principals. They do not prove API/service object authorization, production identity authenticity, views/functions/search/report/export/file/notification/worker read mediation, or ownership cutover serialization. The no-principal test is a useful fail-closed regression but is not a substitute for testing the full production connection and pool lifecycle.
+
+The G-26 migration gap must not be hidden by treating CI SQL load order as a migration chain. Introducing migrations before the schema/security baseline and required owners are stable would create upgrade risk; however, G-26 must be completed before Phase 3 entry.
+
+## Required changes / next work
+
+1. Continue synthetic-only RUNTIME-WRITE-01 least-privilege review without changing unresolved business authority or enabling writes.
+2. Add/retain executable negative privilege tests for each approved write freeze and verify effective grants after the complete role bootstrap, including inherited memberships, PUBLIC and column-level grants.
+3. Keep G17-H04 event/command writes disabled until Platform Security approves the trusted command boundary and all unresolved G-17 policies remain fail-closed.
+4. Obtain the RF-01 and lifecycle trusted-command design/approval packages from Platform Security; independently review before implementation.
+5. Prepare G-26 migration implementation only after the schema baseline and role/security ownership are stable; require clean-install, upgrade, failure/recovery and lock-impact evidence.
+6. Reconcile this review with the canonical unresolved register and project state only after exact-head CI.
+
+## Recommendation
+
+Continue Phase 2 remediation on the implementation branch only. Do not merge PR #15, do not modify `main`, do not enable production writes/keys/migrations or real student data, and do not start Phase 3.
+
+## Gate Status
+
+**Phase 2: NOT READY. Phase 3: NOT AUTHORIZED. D-014: synthetic-only.** Green exact-head CI confirms the scoped regression suite, not production readiness or Phase 2 approval.
