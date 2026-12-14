@@ -509,6 +509,19 @@ BEGIN
     RAISE EXCEPTION 'FAIL RUNTIME-WRITE-01 PUBLIC retains column-level INSERT/UPDATE privilege on a public table';
   END IF;
 
+  -- Sequence ACLs are a separate write surface (USAGE/UPDATE can permit nextval/setval).
+  IF EXISTS (
+    SELECT 1
+      FROM pg_class seq
+      JOIN pg_namespace ns ON ns.oid=seq.relnamespace
+      CROSS JOIN LATERAL aclexplode(COALESCE(seq.relacl,acldefault('S',seq.relowner))) acl
+     WHERE ns.nspname='public' AND seq.relkind='S'
+       AND acl.grantee=0
+       AND acl.privilege_type IN ('USAGE','UPDATE')
+  ) THEN
+    RAISE EXCEPTION 'FAIL RUNTIME-WRITE-01 PUBLIC retains USAGE/UPDATE privilege on a public sequence';
+  END IF;
+
   -- Assert that the eleven policy-protected source/lifecycle tables remain non-writable
   -- by all ordinary application roles, not just the Runtime group role.
   FOREACH identity_name IN ARRAY ARRAY[
