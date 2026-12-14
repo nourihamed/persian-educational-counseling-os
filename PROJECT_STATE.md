@@ -1980,3 +1980,13 @@ GitHub Actions run #1353 passed on exact documentation head `9acf1b9f942fa800306
 - Evidence boundary: this closes the current synthetic five-family SELECT RLS regression coverage and verifies the narrow test harness ACL contract only. It does not establish production principal authenticity, complete runtime least privilege, event-level human actor provenance, G17-H04 lifecycle ledger, RF-01 online ownership/read fencing or lifecycle command authorization. RUNTIME-WRITE-01 remains HIGH/OPEN; G17-H04 HIGH/OPEN; G17-M01 MEDIUM/OPEN; RF-01, LIFECYCLE-ACTOR-01 and WS-ISO-01 remain CRITICAL/OPEN/BLOCKING. G-16 remains DESIGN ONLY / NOT APPROVED. G-26 migration/upgrade/recovery evidence remains a mandatory Phase 3 entry gate.
 - PR #15 remains Open/Draft/Unmerged and targets `supervisor/phase2-independent-review-2026-12-03`; no merge, rebase, retarget, force-push or `main` modification was performed. D-014 synthetic-only remains mandatory.
 - **Gate:** Phase 2 **NOT READY**. Phase 3 **NOT AUTHORIZED**. Green exact-head CI is not production authorization or independent phase approval.
+
+
+## 2026-12-15 — Independent G17 five-family RLS review and exact-head CI
+
+- Added the independent Supervisor review addendum in `SUPERVISOR_REVIEW.md` at commit `0b701489de133c4c1e888b7f373700fd72d4e300`.
+- Exact-head GitHub Actions run #1378 (ID `49390330953`) completed **SUCCESS** on that exact commit; job `postgres-draft-tests` completed all 34/34 workflow steps with no failures.
+- The review confirms the bounded synthetic five-family Progress SELECT isolation coverage and the associated narrow test-harness privilege assertions. It does not prove production identity authenticity, full read mediation, trusted actor provenance, ownership cutover serialization, or lifecycle command authorization.
+- Open blockers remain: RF-01, LIFECYCLE-ACTOR-01 and WS-ISO-01 production verifier are CRITICAL/OPEN/BLOCKING; RUNTIME-WRITE-01 and G17-H04 are HIGH/OPEN; G-16 remains DESIGN ONLY / NOT APPROVED; G-26 migration/upgrade/recovery evidence remains a mandatory Phase 3 entry gate; G17-M01 remains MEDIUM/OPEN.
+- PR #15 remains Open/Draft/Unmerged, with base `supervisor/phase2-independent-review-2026-12-03`. No merge, retarget, rebase, force-push or `main` modification was performed. D-014 remains synthetic-only.
+- **Gate:** Phase 2 **NOT READY**. Phase 3 **NOT AUTHORIZED**. The successful run verifies only the exact-head regression suite and does not approve production use or close the independent blockers.
