@@ -1,0 +1,85 @@
+# RUNTIME-WRITE-01 — Effective Grant Review (2026-12-15)
+
+## Purpose and evidence
+
+This review records the effective table/column DML emitted by the disposable PostgreSQL 16 role-privilege CI harness. Evidence source: GitHub Actions run #1380 (run ID `49394550821`), job `postgres-draft-tests`, executed against commit `3b06a358f08b6f2b2201f4b1eba51874efe1ee42`. The job completed successfully (34/34 steps).
+
+The harness instantiated two synthetic Workspace keys. The effective grant matrix was identical for both. The following inventory is the observed effective privilege surface, not an approved authority allowlist and not a production deployment assessment.
+
+## Runtime effective DML
+
+The `runtime_group` and inherited `runtime_login` identities each reported the following table-level grants in both synthetic Workspaces:
+
+| Table | INSERT | UPDATE | DELETE | TRUNCATE |
+|---|---:|---:|---:|---:|
+| `audit_events` | yes | no | no | no |
+| `chapters` | yes | yes | no | no |
+| `class_participants` | yes | yes | no | no |
+| `class_sessions` | yes | yes | no | no |
+| `classes` | yes | yes | no | no |
+| `counselor_notes` | yes | yes | no | no |
+| `enrollments` | yes | no | no | no |
+| `exams` | yes | yes | no | no |
+| `program_templates` | yes | yes | no | no |
+| `program_versions` | yes | yes | no | no |
+| `student_plan_versions` | yes | no | no | no |
+| `student_plans` | yes | yes | no | no |
+| `students` | yes | no | no | no |
+| `subjects` | yes | yes | no | no |
+| `test_definition_version_questions` | yes | yes | no | no |
+| `test_definition_versions` | yes | yes | no | no |
+| `test_definitions` | yes | yes | no | no |
+| `topics` | yes | yes | no | no |
+
+The diagnostic also reported these column-level UPDATE grants (which remain relevant even when table-level UPDATE is absent):
+
+- `student_plan_versions.status`
+- `student_plan_versions.published_at`
+- `students.display_name`
+
+The column-level matrix also reports INSERT on those columns because the corresponding table-level INSERT privilege is present. This does not imply separate column INSERT grants.
+
+The Runtime group and its LOGIN member had matching effective grants, as expected from the role membership bootstrap. The Worker and Exporter group/login identities emitted no effective table/column DML rows in this run. Their no-write state is limited to the public-table catalog scope and identities actually enumerated by this diagnostic.
+
+## Function-owner boundary
+
+The separate NOLOGIN `function_owner` identity emitted write privileges for the activation/credit command path, including INSERT on `activation_command_log`, `audit_events`, `capacity_events`, `credit_transactions`, and `student_entitlements), plus column-scoped UPDATE/INSERT on command/ledger and capacity-related tables. These privileges are not Runtime grants and must be reviewed together with every SECURITY DEFINER function owned by this role, its EXECUTE grants, fixed search_path, and caller/tenant/actor validation. The current matrix is a visibility diagnostic, not proof that the definer boundary is safe.
+
+## Review findings
+
+### HIGH — authority allowlist not yet established
+
+The bootstrap intentionally grants Runtime a broad set of INSERT/UPDATE rights, then revokes selected protected domains and narrows a few columns. The successful test proves the resulting effective catalog grants for the enumerated roles; it does not prove that every remaining write is required by an approved command contract, nor that each write is mediated by object-level authorization, tenant scope, verified actor binding, audit provenance, and transaction rules.
+
+Before closing RUNTIME-WRITE-01, each remaining Runtime write surface must map to:
+1. an approved domain command and responsible actor;
+2. object-level and tenant-level authorization enforcement;
+3. immutable/auditable provenance where required;
+4. atomicity/idempotency and concurrency behavior;
+5. a positive test for the intended operation and negative tests for unauthorized actor/tenant/object cases;
+6. an explicit table/column grant allowlist with a regression assertion that fails on any unreviewed privilege expansion.
+
+Do not remove current grants solely from this inventory: some may support existing approved flows, and their removal could break integrity paths. Do not expand grants while the authority map is incomplete.
+
+### MEDIUM — diagnostic coverage boundaries
+
+- The observed Runtime matrix covers table-level INSERT/UPDATE/DELETE/TRUNCATE/REFERENCES/TRIGGER and column-level INSERT/UPDATE for public tables; it is not a full inventory of schema privileges, sequence privileges, function EXECUTE, role attributes, role membership graph, database privileges, temporary objects, or external service credentials.
+- A separate test-only PUBLIC ACL assertion was added for public table/column writes in commit `3b06a358f08b6f2b2201f4b1eba51874efe1ee42`, and passed exact-head run #1380. A further assertion for PUBLIC sequence USAGE/UPDATE was added later in commit `1d352450c90ba4ec3129637014e1a5641423d6c3`; its exact-head CI result must be verified before treating that assertion as accepted evidence.
+- The diagnostic includes `function_owner` for visibility but does not enumerate every NOLOGIN owner, transfer, migration, synthetic writer, or control-plane identity. Privileged identities must be reviewed under their own narrowly scoped contracts, not folded into the Runtime allowlist.
+
+## Required follow-up
+
+1. Build the per-command Runtime authority map for all 18 observed tables and three column-level UPDATE fields.
+2. Trace each grant to API/service call paths and the relevant RLS, triggers, constraints, and audit events.
+3. Review all SECURITY DEFINER functions and effective EXECUTE privileges for `function_owner`; verify no untrusted caller can use it as a confused deputy.
+4. Extend the effective privilege inventory to sequence, function, schema, database, role membership, and all Workspace-scoped identities.
+5. Add a machine-enforced allowlist only after the authority mapping is reviewed; unexpected grant changes must fail CI.
+6. Keep Runtime writes to G-16/G-17 blocked wherever verified-principal/event-ledger prerequisites are absent.
+
+## Status
+
+- RUNTIME-WRITE-01: **HIGH / OPEN**.
+- This document is a test-evidence inventory and review artifact only. It changes no grants, schema, runtime behavior, or production access.
+- RF-01, LIFECYCLE-ACTOR-01, and WS-ISO-01 production verifier remain CRITICAL / OPEN / BLOCKING.
+- G17-H04 remains HIGH / OPEN. G-16 remains DESIGN ONLY / NOT APPROVED. G-26 migration/upgrade/recovery evidence remains a mandatory Phase 3 entry gate.
+- D-014 synthetic-only. PR #15 remains Draft and unmerged. Phase 2 NOT READY; Phase 3 NOT AUTHORIZED.
