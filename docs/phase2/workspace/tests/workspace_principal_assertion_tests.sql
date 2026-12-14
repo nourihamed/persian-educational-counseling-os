@@ -167,6 +167,17 @@ SELECT iso_true('ISO-RLS-03 (was ISO-GAP-03) row-level security is ENABLED and F
      FROM student_scoped_tables t JOIN pg_class c ON c.oid = ('public.'||t.table_name)::regclass)
   AND (SELECT count(*) FROM student_scoped_tables) = 34);
 
+-- G17 write boundary: these five source families remain read-only to all application login identities.
+-- Assert effective ACLs, not merely role-name membership; each login inherits its service role.
+SELECT iso_true('G17-WRITE-ACL all five Progress source families deny INSERT/UPDATE/DELETE to runtime, worker and exporter logins',
+  NOT EXISTS (
+    SELECT 1
+    FROM (VALUES ('study_sessions'),('test_attempts'),('exam_results'),('reviews'),('class_session_participants')) AS t(table_name)
+    CROSS JOIN (VALUES (:'runtime_login'),(:'worker_login'),(:'exporter_login')) AS r(role_name)
+    CROSS JOIN (VALUES ('INSERT'),('UPDATE'),('DELETE')) AS p(privilege)
+    WHERE has_table_privilege(r.role_name, 'public.'||t.table_name, p.privilege)
+  ));
+
 -- Co-assigned counselor C: reaches a1 but not A's private note
 SELECT a, s FROM p_mk('counselor', :'MC') \gset C_
 SET SESSION AUTHORIZATION :"runtime_login";
@@ -209,6 +220,12 @@ SET SESSION AUTHORIZATION :"runtime_login";
 SELECT iso_true('ISO-RLS-07 with NO principal the runtime sees no student, session, note or file',
   NOT EXISTS (SELECT 1 FROM students) AND NOT EXISTS (SELECT 1 FROM study_sessions)
   AND NOT EXISTS (SELECT 1 FROM counselor_notes) AND NOT EXISTS (SELECT 1 FROM private_file_objects));
+SELECT iso_true('G17-RLS-NO-PRINCIPAL no identity sees none of the five Progress source families',
+  NOT EXISTS (SELECT 1 FROM study_sessions)
+  AND NOT EXISTS (SELECT 1 FROM test_attempts)
+  AND NOT EXISTS (SELECT 1 FROM exam_results)
+  AND NOT EXISTS (SELECT 1 FROM reviews)
+  AND NOT EXISTS (SELECT 1 FROM class_session_participants));
 SELECT p_err('ISO-RLS-07b with NO principal the runtime cannot write',
   format($q$INSERT INTO study_sessions(study_session_id,student_id,started_at,actual_minutes) VALUES (gen_random_uuid(),%L,clock_timestamp(),1)$q$, :'SA1'),
   '42501', 'row-level security');
