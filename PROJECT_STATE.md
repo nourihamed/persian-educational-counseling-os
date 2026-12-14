@@ -1990,3 +1990,15 @@ GitHub Actions run #1353 passed on exact documentation head `9acf1b9f942fa800306
 - Open blockers remain: RF-01, LIFECYCLE-ACTOR-01 and WS-ISO-01 production verifier are CRITICAL/OPEN/BLOCKING; RUNTIME-WRITE-01 and G17-H04 are HIGH/OPEN; G-16 remains DESIGN ONLY / NOT APPROVED; G-26 migration/upgrade/recovery evidence remains a mandatory Phase 3 entry gate; G17-M01 remains MEDIUM/OPEN.
 - PR #15 remains Open/Draft/Unmerged, with base `supervisor/phase2-independent-review-2026-12-03`. No merge, retarget, rebase, force-push or `main` modification was performed. D-014 remains synthetic-only.
 - **Gate:** Phase 2 **NOT READY**. Phase 3 **NOT AUTHORIZED**. The successful run verifies only the exact-head regression suite and does not approve production use or close the independent blockers.
+
+
+## 2026-12-15 — RUNTIME-WRITE-01 PUBLIC ACL assertions: exact-head CI verified
+
+- Added fail-closed catalog assertions to `docs/phase2/workspace/tests/workspace_role_privilege_tests.sql` rejecting PUBLIC table-level INSERT/UPDATE/DELETE/TRUNCATE grants on public tables and PUBLIC column-level INSERT/UPDATE grants on public table columns.
+- The change is test-only. It does not modify any database grants, role memberships, schema, runtime behavior, or production authorization.
+- Exact-head PostgreSQL 16 GitHub Actions run #1380 (ID `49394550821`) completed **SUCCESS** on commit `3b06a358f08b6f2b2201f4b1eba51874efe1ee42`; job `postgres-draft-tests` completed all 34/34 steps with no failures.
+- The preceding Project State reconciliation commit `30974de7e84f1af24b9c752abf02a39182425735` passed exact-head Actions run #1379 (ID `49394473406`), 34/34 steps, no failures.
+- Evidence boundary: these assertions close the PUBLIC table/column ACL check within the current disposable PostgreSQL test harness. They do not prove complete least privilege for every application identity, sequence/function ACL safety, trusted production principal authenticity, RF-01 ownership/read fencing, or lifecycle event authorization. RUNTIME-WRITE-01 remains HIGH/OPEN pending complete authority review and evidence.
+- RF-01, LIFECYCLE-ACTOR-01 and WS-ISO-01 production verifier remain CRITICAL/OPEN/BLOCKING; G17-H04 remains HIGH/OPEN; G-16 remains DESIGN ONLY / NOT APPROVED; G-26 migration/upgrade/recovery evidence remains a mandatory Phase 3 entry gate; G17-M01 remains MEDIUM/OPEN.
+- PR #15 remains Open/Draft/Unmerged, based on `supervisor/phase2-independent-review-2026-12-03`. No merge, rebase, retarget, force-push or `main` modification was performed. D-014 remains synthetic-only.
+- **Gate:** Phase 2 **NOT READY**. Phase 3 **NOT AUTHORIZED**. Green exact-head CI is regression evidence only, not production authorization or independent phase approval.
