@@ -167,22 +167,34 @@ SELECT iso_true('ISO-RLS-03 (was ISO-GAP-03) row-level security is ENABLED and F
      FROM student_scoped_tables t JOIN pg_class c ON c.oid = ('public.'||t.table_name)::regclass)
   AND (SELECT count(*) FROM student_scoped_tables) = 34);
 
--- G17 write boundary: these five source families remain read-only to all application login identities.
--- Diagnostic rows identify any unexpected effective privilege before the hard assertion fails.
+-- G17 write boundary. The baseline role-privilege suite checks all five source families before
+-- this step. This principal/RLS suite deliberately grants Runtime INSERT,UPDATE on study_sessions
+-- (and only there) so it can exercise row-level rejection instead of stopping at the table ACL.
+-- The other four Progress families remain ACL-read-only here; the test-only StudySession exception
+-- is asserted to be exactly INSERT+UPDATE for Runtime and absent for Worker/Exporter.
 SELECT t.table_name, r.role_name, p.privilege
-FROM (VALUES ('study_sessions'),('test_attempts'),('exam_results'),('reviews'),('class_session_participants')) AS t(table_name)
+FROM (VALUES ('test_attempts'),('exam_results'),('reviews'),('class_session_participants')) AS t(table_name)
 CROSS JOIN (VALUES (:'runtime_login'),(:'worker_login'),(:'exporter_login')) AS r(role_name)
 CROSS JOIN (VALUES ('INSERT'),('UPDATE'),('DELETE')) AS p(privilege)
 WHERE has_table_privilege(r.role_name, 'public.'||t.table_name, p.privilege)
 ORDER BY t.table_name, r.role_name, p.privilege;
-SELECT iso_true('G17-WRITE-ACL all five Progress source families deny INSERT/UPDATE/DELETE to runtime, worker and exporter logins',
+SELECT iso_true('G17-WRITE-ACL four non-StudySession Progress families deny INSERT/UPDATE/DELETE to runtime, worker and exporter logins',
   NOT EXISTS (
     SELECT 1
-    FROM (VALUES ('study_sessions'),('test_attempts'),('exam_results'),('reviews'),('class_session_participants')) AS t(table_name)
+    FROM (VALUES ('test_attempts'),('exam_results'),('reviews'),('class_session_participants')) AS t(table_name)
     CROSS JOIN (VALUES (:'runtime_login'),(:'worker_login'),(:'exporter_login')) AS r(role_name)
     CROSS JOIN (VALUES ('INSERT'),('UPDATE'),('DELETE')) AS p(privilege)
     WHERE has_table_privilege(r.role_name, 'public.'||t.table_name, p.privilege)
   ));
+SELECT iso_true('G17-WRITE-ACL StudySession test harness grant is limited to Runtime INSERT+UPDATE',
+  has_table_privilege(:'runtime_role','public.study_sessions','INSERT')
+  AND has_table_privilege(:'runtime_role','public.study_sessions','UPDATE')
+  AND NOT has_table_privilege(:'runtime_role','public.study_sessions','DELETE')
+  AND has_table_privilege(:'runtime_login','public.study_sessions','INSERT')
+  AND has_table_privilege(:'runtime_login','public.study_sessions','UPDATE')
+  AND NOT has_table_privilege(:'runtime_login','public.study_sessions','DELETE')
+  AND NOT has_table_privilege(:'worker_login','public.study_sessions','INSERT,UPDATE,DELETE')
+  AND NOT has_table_privilege(:'exporter_login','public.study_sessions','INSERT,UPDATE,DELETE'));
 
 -- Co-assigned counselor C: reaches a1 but not A's private note
 SELECT a, s FROM p_mk('counselor', :'MC') \gset C_
