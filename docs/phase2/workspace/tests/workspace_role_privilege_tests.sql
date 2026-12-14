@@ -483,6 +483,32 @@ DECLARE
   t record;
   c record;
 BEGIN
+  -- PUBLIC must never retain table-level or column-level write grants on Workspace data.
+  -- REVOKE ALL ON TABLE does not make an explicit column-ACL audit redundant.
+  IF EXISTS (
+    SELECT 1
+      FROM pg_class cl
+      JOIN pg_namespace ns ON ns.oid=cl.relnamespace
+      CROSS JOIN LATERAL aclexplode(COALESCE(cl.relacl,acldefault('r',cl.relowner))) acl
+     WHERE ns.nspname='public' AND cl.relkind IN ('r','p')
+       AND acl.grantee=0
+       AND acl.privilege_type IN ('INSERT','UPDATE','DELETE','TRUNCATE')
+  ) THEN
+    RAISE EXCEPTION 'FAIL RUNTIME-WRITE-01 PUBLIC retains table-level write privilege on a public table';
+  END IF;
+  IF EXISTS (
+    SELECT 1
+      FROM pg_attribute a
+      JOIN pg_class cl ON cl.oid=a.attrelid
+      JOIN pg_namespace ns ON ns.oid=cl.relnamespace
+      CROSS JOIN LATERAL aclexplode(a.attacl) acl
+     WHERE ns.nspname='public' AND cl.relkind IN ('r','p')
+       AND a.attnum>0 AND NOT a.attisdropped
+       AND acl.grantee=0 AND acl.privilege_type IN ('INSERT','UPDATE')
+  ) THEN
+    RAISE EXCEPTION 'FAIL RUNTIME-WRITE-01 PUBLIC retains column-level INSERT/UPDATE privilege on a public table';
+  END IF;
+
   -- Assert that the eleven policy-protected source/lifecycle tables remain non-writable
   -- by all ordinary application roles, not just the Runtime group role.
   FOREACH identity_name IN ARRAY ARRAY[
