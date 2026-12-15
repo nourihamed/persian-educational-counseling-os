@@ -43,7 +43,29 @@ The Runtime group and its LOGIN member had matching effective grants, as expecte
 
 ## Function-owner boundary
 
-The separate NOLOGIN `function_owner` identity emitted write privileges for the activation/credit command path, including INSERT on `activation_command_log`, `audit_events`, `capacity_events`, `credit_transactions`, and `student_entitlements), plus column-scoped UPDATE/INSERT on command/ledger and capacity-related tables. These privileges are not Runtime grants and must be reviewed together with every SECURITY DEFINER function owned by this role, its EXECUTE grants, fixed search_path, and caller/tenant/actor validation. The current matrix is a visibility diagnostic, not proof that the definer boundary is safe.
+The separate NOLOGIN `function_owner` identity emitted the following effective DML in the #1380 catalog diagnostic:
+
+**Table-level INSERT (no table-level UPDATE/DELETE/TRUNCATE):**
+- `activation_command_log`
+- `audit_events`
+- `capacity_events`
+- `credit_transactions`
+- `student_entitlements`
+
+**Column-level UPDATE:**
+- `activation_command_log.idempotency_key`
+- `credit_transactions.transaction_id`
+- `credit_wallets.wallet_id`
+- `enrollments.state`, `enrollments.started_at`
+- `student_entitlements.state`, `reversal_transaction_id`, `reserved_at`, `reconsumed_at`
+- `students.student_id`
+- `workspace_capacity_counters.current_value`, `updated_at`
+
+Column-level INSERT is also reported on the four `student_entitlements` columns and the `activation_command_log.idempotency_key` / `credit_transactions.transaction_id` columns because their tables have INSERT; it is not an independent column grant. The remaining UPDATE columns are narrow lock/transition fields and must be assessed against their immutable triggers and the exact command body. These are not Runtime grants.
+
+**SECURITY DEFINER evidence from the same exact-head CI family:** SEC-01/02/03 passed (no superuser or LOGIN owner; every definer pins search_path); SEC-02b passed (PUBLIC and application roles cannot CREATE in `public`); SEC-07 passed (no unexpected non-trigger SECURITY DEFINER function is executable by PUBLIC). SEC-02c still reports two functions with `public` on their pinned search_path — `append_workspace_governance_event` and `consume_governance_receipt_and_apply`. The test explicitly records these as hardening debt, not a live exploitable hole under the measured no-application-CREATE boundary. Do not silently relabel that notice as remediation.
+
+The Function Owner surface must still be reviewed together with each owned SECURITY DEFINER function, exact EXECUTE grantees, fixed search_path, role-membership graph, and caller/tenant/actor validation. The diagnostic is visibility evidence, not proof that the definer boundary is safe.
 
 ## Review findings
 
@@ -64,7 +86,7 @@ Do not remove current grants solely from this inventory: some may support existi
 ### MEDIUM — diagnostic coverage boundaries
 
 - The observed Runtime matrix covers table-level INSERT/UPDATE/DELETE/TRUNCATE/REFERENCES/TRIGGER and column-level INSERT/UPDATE for public tables; it is not a full inventory of schema privileges, sequence privileges, function EXECUTE, role attributes, role membership graph, database privileges, temporary objects, or external service credentials.
-- A separate test-only PUBLIC ACL assertion was added for public table/column writes in commit `3b06a358f08b6f2b2201f4b1eba51874efe1ee42`, and passed exact-head run #1380. A further assertion for PUBLIC sequence USAGE/UPDATE was added later in commit `1d352450c90ba4ec3129637014e1a5641423d6c3`; its exact-head CI result must be verified before treating that assertion as accepted evidence.
+- Test-only PUBLIC ACL assertions cover public table/column writes (exact-head run #1380) and PUBLIC sequence `USAGE`/`UPDATE` (exact-head run #1382 on commit `1d352450c90ba4ec3129637014e1a5641423d6c3`, SUCCESS 34/34). These assertions do not inventory or approve sequence privileges held by each Workspace service/definer identity.
 - The diagnostic includes `function_owner` for visibility but does not enumerate every NOLOGIN owner, transfer, migration, synthetic writer, or control-plane identity. Privileged identities must be reviewed under their own narrowly scoped contracts, not folded into the Runtime allowlist.
 
 ## Required follow-up
