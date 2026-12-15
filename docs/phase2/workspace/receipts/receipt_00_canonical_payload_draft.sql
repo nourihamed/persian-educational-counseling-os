@@ -15,7 +15,7 @@
 BEGIN;
 
 CREATE FUNCTION receipt_canonical_text_v1(p jsonb) RETURNS text
-LANGUAGE plpgsql IMMUTABLE AS $$
+LANGUAGE plpgsql IMMUTABLE SET search_path = pg_catalog, pg_temp AS $
 DECLARE
   t text;
   s text;
@@ -25,11 +25,11 @@ BEGIN
   END IF;
   t := jsonb_typeof(p);
   IF t = 'object' THEN
-    SELECT '{' || COALESCE(string_agg(to_json(k.key)::text || ':' || receipt_canonical_text_v1(k.value), ',' ORDER BY k.key COLLATE "C"), '') || '}'
+    SELECT '{' || COALESCE(string_agg(to_json(k.key)::text || ':' || public.receipt_canonical_text_v1(k.value), ',' ORDER BY k.key COLLATE "C"), '') || '}'
       INTO s FROM jsonb_each(p) AS k(key, value);
     RETURN s;
   ELSIF t = 'array' THEN
-    SELECT '[' || COALESCE(string_agg(receipt_canonical_text_v1(a.value), ',' ORDER BY a.ord), '') || ']'
+    SELECT '[' || COALESCE(string_agg(public.receipt_canonical_text_v1(a.value), ',' ORDER BY a.ord), '') || ']'
       INTO s FROM jsonb_array_elements(p) WITH ORDINALITY AS a(value, ord);
     RETURN s;
   ELSIF t = 'string' THEN
@@ -51,8 +51,8 @@ END;
 $$;
 
 CREATE FUNCTION receipt_payload_digest_v1(p jsonb) RETURNS bytea
-LANGUAGE sql IMMUTABLE AS $$
-  SELECT sha256(convert_to(receipt_canonical_text_v1(p), 'UTF8'));
+LANGUAGE sql IMMUTABLE SET search_path = pg_catalog, pg_temp AS $
+  SELECT pg_catalog.sha256(pg_catalog.convert_to(public.receipt_canonical_text_v1(p), 'UTF8'));
 $$;
 
 COMMIT;
