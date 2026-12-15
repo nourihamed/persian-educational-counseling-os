@@ -486,6 +486,11 @@ BEGIN
   END IF;
 END; $body$;
 
+-- No destructive-disposition command is implemented or authorized in Phase 2. Keep this SECURITY DEFINER
+-- policy gate private to its NOLOGIN owner; PUBLIC execution would expose entity-existence/legal-hold and
+-- retention-policy state for arbitrary student IDs without an authenticated object-level command.
+REVOKE ALL ON FUNCTION assert_destructive_disposition_allowed(text,uuid,text) FROM PUBLIC;
+
 -- ======================================================================================================
 -- 6. APPEND-ONLY MEANS APPEND-ONLY, INCLUDING TRUNCATE
 -- ======================================================================================================
