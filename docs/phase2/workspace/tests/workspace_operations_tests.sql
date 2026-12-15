@@ -583,8 +583,10 @@ BEGIN
     RAISE EXCEPTION 'FAIL OPS-65 destructive disposition gate must be pinned and private to Function Owner';
   END IF;
   FOREACH r IN ARRAY app_roles LOOP
-    IF has_function_privilege(r,gate_oid,'EXECUTE') THEN
-      RAISE EXCEPTION 'FAIL OPS-65 application role % can inspect arbitrary retention/legal-hold state',r;
+    IF has_function_privilege(r,gate_oid,'EXECUTE')
+       OR pg_has_role(r,fn,'MEMBER')
+       OR pg_has_role(r,fn,'USAGE') THEN
+      RAISE EXCEPTION 'FAIL OPS-65 application role % can inspect protected retention/legal-hold state or assume Function Owner',r;
     END IF;
   END LOOP;
   RAISE NOTICE 'PASS OPS-65 destructive disposition gate is not publicly or application-executable';
