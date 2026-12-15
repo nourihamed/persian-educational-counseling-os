@@ -723,3 +723,112 @@ BEGIN
       has_function_privilege('public',p.oid,'EXECUTE'),COALESCE(v_effective,'none');
   END LOOP;
 END $runtime_privilege_surface$;
+
+
+-- RUNTIME-WRITE-01 non-public schema inventory.
+-- The preceding diagnostic is intentionally scoped to public. This second read-only pass
+-- reports effective Workspace-role access in every other non-system schema in this database,
+-- including extension schemas. It is visibility evidence, not an authority allowlist.
+DO $runtime_nonpublic_surface$
+DECLARE
+  prefix text := 'ws_'||current_setting('app.workspace_key')||'_%';
+  r record;
+  p record;
+  v_effective text;
+BEGIN
+  FOR r IN
+    SELECT ns.nspname,pr.rolname,
+           has_schema_privilege(pr.oid,ns.oid,'USAGE') AS schema_usage,
+           has_schema_privilege(pr.oid,ns.oid,'CREATE') AS schema_create
+      FROM pg_namespace ns CROSS JOIN pg_roles pr
+     WHERE ns.nspname NOT IN ('public','pg_catalog','information_schema')
+       AND ns.nspname NOT LIKE 'pg_%'
+       AND pr.rolname LIKE prefix
+       AND (has_schema_privilege(pr.oid,ns.oid,'USAGE')
+         OR has_schema_privilege(pr.oid,ns.oid,'CREATE'))
+     ORDER BY ns.nspname,pr.rolname
+  LOOP
+    RAISE NOTICE 'WS_NONPUBLIC_SCHEMA_PRIVILEGE schema=% role=% usage=% create=%',
+      r.nspname,r.rolname,r.schema_usage,r.schema_create;
+  END LOOP;
+
+  FOR r IN
+    SELECT ns.nspname,c.relname,pr.rolname,
+           has_table_privilege(pr.oid,c.oid,'SELECT') AS can_select,
+           has_table_privilege(pr.oid,c.oid,'INSERT') AS can_insert,
+           has_table_privilege(pr.oid,c.oid,'UPDATE') AS can_update,
+           has_table_privilege(pr.oid,c.oid,'DELETE') AS can_delete,
+           has_table_privilege(pr.oid,c.oid,'TRUNCATE') AS can_truncate,
+           has_table_privilege(pr.oid,c.oid,'REFERENCES') AS can_reference,
+           has_table_privilege(pr.oid,c.oid,'TRIGGER') AS can_trigger
+      FROM pg_class c
+      JOIN pg_namespace ns ON ns.oid=c.relnamespace
+      CROSS JOIN pg_roles pr
+     WHERE ns.nspname NOT IN ('public','pg_catalog','information_schema')
+       AND ns.nspname NOT LIKE 'pg_%'
+       AND c.relkind IN ('r','p','v','m','f')
+       AND pr.rolname LIKE prefix
+       AND (has_table_privilege(pr.oid,c.oid,'SELECT')
+         OR has_table_privilege(pr.oid,c.oid,'INSERT')
+         OR has_table_privilege(pr.oid,c.oid,'UPDATE')
+         OR has_table_privilege(pr.oid,c.oid,'DELETE')
+         OR has_table_privilege(pr.oid,c.oid,'TRUNCATE')
+         OR has_table_privilege(pr.oid,c.oid,'REFERENCES')
+         OR has_table_privilege(pr.oid,c.oid,'TRIGGER'))
+     ORDER BY ns.nspname,c.relname,pr.rolname
+  LOOP
+    RAISE NOTICE
+      'WS_NONPUBLIC_RELATION_PRIVILEGE relation=%.% role=% select=% insert=% update=% delete=% truncate=% references=% trigger=%',
+      r.nspname,r.relname,r.rolname,r.can_select,r.can_insert,r.can_update,
+      r.can_delete,r.can_truncate,r.can_reference,r.can_trigger;
+  END LOOP;
+
+  FOR r IN
+    SELECT ns.nspname,seq.relname,pr.rolname,
+           has_sequence_privilege(pr.oid,seq.oid,'USAGE') AS can_use,
+           has_sequence_privilege(pr.oid,seq.oid,'SELECT') AS can_select,
+           has_sequence_privilege(pr.oid,seq.oid,'UPDATE') AS can_update
+      FROM pg_class seq
+      JOIN pg_namespace ns ON ns.oid=seq.relnamespace
+      CROSS JOIN pg_roles pr
+     WHERE ns.nspname NOT IN ('public','pg_catalog','information_schema')
+       AND ns.nspname NOT LIKE 'pg_%'
+       AND seq.relkind='S'
+       AND pr.rolname LIKE prefix
+       AND (has_sequence_privilege(pr.oid,seq.oid,'USAGE')
+         OR has_sequence_privilege(pr.oid,seq.oid,'SELECT')
+         OR has_sequence_privilege(pr.oid,seq.oid,'UPDATE'))
+     ORDER BY ns.nspname,seq.relname,pr.rolname
+  LOOP
+    RAISE NOTICE 'WS_NONPUBLIC_SEQUENCE_PRIVILEGE sequence=%.% role=% usage=% select=% update=%',
+      r.nspname,r.relname,r.rolname,r.can_use,r.can_select,r.can_update;
+  END LOOP;
+
+  FOR p IN
+    SELECT f.oid,f.oid::regprocedure::text AS signature,
+           ns.nspname,pg_get_userbyid(f.proowner) AS owner_name,
+           COALESCE(array_to_string(f.proconfig,','),'(default)') AS pinned_config,
+           COALESCE(string_agg(
+             CASE WHEN acl.grantee=0 THEN 'PUBLIC' ELSE acl.grantee::regrole::text END
+               ||':'||acl.privilege_type,
+             ', ' ORDER BY acl.grantee,acl.privilege_type),'none') AS direct_execute_acl
+      FROM pg_proc f
+      JOIN pg_namespace ns ON ns.oid=f.pronamespace
+      LEFT JOIN LATERAL aclexplode(COALESCE(f.proacl,acldefault('f',f.proowner))) acl ON true
+     WHERE ns.nspname NOT IN ('public','pg_catalog','information_schema')
+       AND ns.nspname NOT LIKE 'pg_%'
+       AND f.prosecdef AND f.prokind IN ('f','p')
+     GROUP BY f.oid,f.proowner,f.proconfig,ns.nspname
+     ORDER BY ns.nspname,f.oid::regprocedure::text
+  LOOP
+    SELECT string_agg(pr.rolname,', ' ORDER BY pr.rolname)
+      INTO v_effective
+      FROM pg_roles pr
+     WHERE pr.rolname LIKE prefix
+       AND has_function_privilege(pr.oid,p.oid,'EXECUTE');
+    RAISE NOTICE
+      'WS_NONPUBLIC_SECURITY_DEFINER schema=% function=% owner=% config=% direct_acl=% public_execute=% effective_workspace_roles=%',
+      p.nspname,p.signature,p.owner_name,p.pinned_config,p.direct_execute_acl,
+      has_function_privilege('public',p.oid,'EXECUTE'),COALESCE(v_effective,'none');
+  END LOOP;
+END $runtime_nonpublic_surface$;
