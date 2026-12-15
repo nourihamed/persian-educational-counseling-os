@@ -1,6 +1,6 @@
 # G-26 — Database migration and rollout acceptance contract
 
-**Status:** Supervisor technical acceptance contract — design requirements, not implementation approval.  
+**Status:** Supervisor technical acceptance contract — Alembic selected by Product Owner on 2026-12-15; implementation and acceptance evidence remain outstanding.  
 **Date:** 2026-11-22  
 **Scope:** Safe evolution of the Phase 2 PostgreSQL schema from reviewed drafts into versioned migrations. Production migration remains prohibited until Phase 2 gate and separate operational/security approvals pass.
 
@@ -10,11 +10,11 @@ The Phase 2 SQL files are draft schema/function definitions loaded by CI in a co
 
 ## 2. Required migration architecture
 
-1. Select and pin a migration framework/version (Alembic is the current project preference, not yet approved as an implementation fact).
+1. Use Alembic as the approved migration framework (Product Owner decision 2026-12-15); pin compatible Alembic and SQLAlchemy versions and record the supported Python/PostgreSQL compatibility matrix.
 2. Every migration has a unique immutable revision ID, explicit parent revision(s), deterministic ordering, and a human-readable purpose.
 3. A clean database must be buildable from zero using only the migration chain; no hidden bootstrap SQL or manual preconditions.
 4. An existing supported baseline must upgrade to the target schema with data-preserving transformations.
-5. Migration execution must be serialized; concurrent runners must not apply the same revision twice.
+5. Migration execution must be serialized using a database-level lock or equivalently strong single-runner guarantee; concurrent runners must not apply the same revision twice, and lock acquisition/release behavior must be tested after process failure.
 6. Migration identity/role must be distinct from runtime application roles; no runtime role may create/alter schema or execute migration commands.
 7. Tenant/Workspace ownership, RLS, grants, triggers, constraints, SECURITY DEFINER hardening, and role membership checks must be part of the reproducible migration outcome.
 8. Migration scripts must not contain production secrets, synthetic test keys, or environment-specific credentials.
@@ -36,8 +36,8 @@ The exact deployment topology and downtime policy remain Operations decisions.
 
 - empty database → full migration chain;
 - prior supported baseline → target revision;
-- migration replay/idempotency and duplicate-run locking;
-- interrupted migration and safe resume/recovery;
+- migration replay/idempotency and duplicate-run locking, including two concurrent runners and a process crash while holding the migration lock;
+- interrupted migration and safe resume/recovery, including transactional and non-transactional DDL failure;
 - failure halfway through transactional and non-transactional DDL;
 - upgrade data preservation and invariant validation;
 - forward-fix path for irreversible migrations;
@@ -52,4 +52,4 @@ The exact deployment topology and downtime policy remain Operations decisions.
 
 A successful schema test load does not satisfy this contract. The Developer must provide migration source, a clean-install transcript, upgrade transcript, failure/recovery evidence, role/grant audit, and measured lock/volume results. Operations must approve rollout/backup constraints. Supervisor independently reviews the exact commit.
 
-This contract does not approve Alembic version selection, production rollout, destructive downgrades, provider/hosting choices, or real student data. D-014 remains synthetic-only.
+Alembic framework selection is approved by the Product Owner (2026-12-15); this contract does not approve migration implementation completion, production rollout, destructive downgrades, provider/hosting choices, or real student data. WS-MIG-01 remains a mandatory Phase 3 entry gate and the first Phase 3 task, not a Phase 2 exit deliverable. D-014 remains synthetic-only.
