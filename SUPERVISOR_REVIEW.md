@@ -1532,3 +1532,81 @@ Continue Phase 2 remediation on the existing implementation branch only. Do not 
 
 ## Gate Status
 **Phase 2: NOT READY. Phase 3: NOT AUTHORIZED. D-014: synthetic-only.** Exact-head green CI verifies only the tested synthetic scope, not production readiness or Phase 2 approval.
+
+
+---
+
+# SUPERVISOR REVIEW ADDENDUM — PRIVILEGED FUNCTION EXECUTION BOUNDARIES (2026-12-15)
+
+## Phase
+Phase 2 — Database & Domain Model / Workspace security hardening.
+
+## Scope Reviewed
+- SECURITY DEFINER inventory in Workspace SQL drafts.
+- Transfer write-barrier predicate, ownership resolver, trigger execution identity and effective EXECUTE reachability.
+- Destructive-disposition policy gate and its PUBLIC/application EXECUTE ACL.
+- Role setup, RLS dependency, negative tests and exact-head PostgreSQL 16 CI.
+
+## Summary
+Two non-trigger SECURITY DEFINER helpers were reachable through PUBLIC EXECUTE and exposed protected state for arbitrary IDs. Both exposures have been remediated in the synthetic draft. The transfer write barrier was moved to a dedicated NOLOGIN definer identity so application roles can no longer invoke the status predicate directly while the trigger still evaluates every protected write.
+
+## Passed
+- `student_write_barrier()` is SECURITY DEFINER, owned by the dedicated `freeze_owner`, and pins `search_path=pg_catalog,pg_temp`.
+- `assert_student_not_frozen(uuid)` is private to freeze_owner; `resolve_student_for_barrier(text,uuid)` is private to freeze_owner and function_owner, the latter being required by `iso_principal_may_reach`.
+- Runtime cannot directly call the transfer-state assertion or ownership resolver (FRZ-05b/05c).
+- Existing transfer-barrier behavioral tests continue to reject writes through the trigger, including writes from the Runtime role and SECURITY DEFINER commands.
+- FRZ-ACL-01..03 passed: trigger owner/config, private helper ACLs, and no application-role membership path to freeze_owner.
+- `assert_destructive_disposition_allowed(text,uuid,text)` is private to Function Owner; OPS-65 passed, including denial of direct application execution and indirect Function Owner assumption.
+- Exact-head Actions #1410–#1418 passed, 34/34 each. #1416 log explicitly reports FRZ-ACL-01..03 PASS; #1417 log reports OPS-65 PASS; #1418 includes the no-indirect-owner-assumption check.
+
+## Findings
+
+### CRITICAL
+- No new Critical defect remains open from this narrow remediation. This does not close RF-01, LIFECYCLE-ACTOR-01 or WS-ISO-01, which remain separate Critical blockers.
+
+### HIGH
+- **Transfer-state SECURITY DEFINER oracle — REMEDIATED IN TESTED SYNTHETIC DRAFT:** PUBLIC EXECUTE on `assert_student_not_frozen(uuid)` allowed an application role to probe arbitrary student IDs and distinguish transfer state/case/generation outside RLS. The trigger now executes under freeze_owner; the assertion and resolver are private. Production identity and deployment review remain open.
+- **RUNTIME-WRITE-01 — OPEN:** the 18 table-level Runtime write surfaces and three column-level UPDATE fields remain UNMAPPED / NOT APPROVED. No backend/frontend API/service implementation exists to trace commands and actor authorization.
+
+### MEDIUM
+- **Retention/legal-hold SECURITY DEFINER oracle — REMEDIATED IN TESTED SYNTHETIC DRAFT:** PUBLIC EXECUTE on `assert_destructive_disposition_allowed` could reveal arbitrary entity existence, active legal hold and retention-policy state. No application command is authorized; PUBLIC execution is revoked and OPS-65 verifies the boundary.
+- The full privileged-identity and SECURITY DEFINER inventory is not yet a production-wide audit. The added diagnostics cover synthetic Workspace fixtures and selected non-system schemas only.
+
+## Architecture
+The trigger now runs under a narrowly scoped, non-login owner. Its helper execution is limited to the two trusted owner paths that require it: transfer trigger enforcement and the RLS reachability predicate. This preserves the write barrier without exposing its SECURITY DEFINER status oracle to application roles.
+
+## Database
+No table DML grants were changed. The trigger's definer identity received SELECT only on the direct/indirect ownership-resolution tables, and explicit EXECUTE on the two private helpers. The retention gate has no PUBLIC or application EXECUTE.
+
+## API
+No executable API/service layer exists in this repository snapshot. Therefore this review does not establish command mediation, verified human actor binding or object-level API authorization.
+
+## Security
+The two function-execution exposures are closed only in the tested synthetic SQL draft. Production principal authenticity, Platform Security approval, key lifecycle, privileged deployment separation and the remaining RUNTIME-WRITE-01 authority map remain open.
+
+## Testing
+- Intermediate runs #1406–#1409 failed after PUBLIC was revoked but before the trigger itself was converted to SECURITY DEFINER. The log showed a real permission-denied path; no tests were weakened.
+- The corrected trigger path passed #1410 onward.
+- #1416: FRZ-ACL-01..03 PASS.
+- #1417: OPS-65 PASS.
+- #1418: 34/34 exact-head workflow PASS.
+
+## Documentation
+The exact-head results and the remaining evidence boundary are recorded in this addendum and the updated RUNTIME-WRITE-01 review document.
+
+## Technical Debt
+- RUNTIME-WRITE-01 command/API mediation remains absent.
+- RF-01, LIFECYCLE-ACTOR-01, WS-ISO-01 production verifier, G17-H04, G-16 and G-26 remain open as recorded in PROJECT_STATE.md.
+- The Phase 2 SQL remains a draft test harness, not a production migration or deployment.
+
+## Required Changes
+1. Keep the two helper ACL boundaries and the freeze-owner trigger identity under regression tests; do not re-open PUBLIC EXECUTE.
+2. Complete the remaining per-command Runtime authority map with executable API/service paths before approving any grants.
+3. Obtain Platform Security review of the production principal and privileged-owner trust boundary.
+4. Keep Phase 3 blocked until all Critical/High gate findings and G-26 migration evidence are independently closed.
+
+## Recommendation
+Accept the two narrow function-ACL remediations within the synthetic draft scope. Do not treat them as production approval or as closure of RUNTIME-WRITE-01.
+
+## Gate Status
+**Phase 2 NOT READY. Phase 3 NOT AUTHORIZED. D-014 synthetic-only.**

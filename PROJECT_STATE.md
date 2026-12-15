@@ -2088,3 +2088,43 @@ No failures were reported in these four runs. This verifies the exact tested wor
 **Current repository snapshot caveat:** the top-level summary of this file still contains an older 2026-12-12 snapshot and earlier pending-run wording. This appended reconciliation is the newer exact-head evidence. Future readers must use the dated addenda and actual GitHub refs rather than treating the opening snapshot as the latest state.
 
 **Disposition unchanged:** RUNTIME-WRITE-01 HIGH/OPEN; RF-01, LIFECYCLE-ACTOR-01 and WS-ISO-01 CRITICAL/OPEN/BLOCKING; G17-H04 HIGH/OPEN; G-16 DESIGN ONLY/NOT APPROVED; G-26 migration/upgrade/recovery gate outstanding. Phase 2 NOT READY; Phase 3 NOT AUTHORIZED; D-014 synthetic-only. PR #15 remains Open/Draft/Unmerged on the implementation branch, based on the supervisor review branch; no merge, rebase, retarget, force-push or `main` modification.
+
+
+## Exact-head continuation — privileged SECURITY DEFINER boundary hardening (2026-12-15)
+
+### Findings discovered and disposition
+
+- **HIGH — transfer-state oracle:** `assert_student_not_frozen(uuid)` was a SECURITY DEFINER helper with PUBLIC EXECUTE. An application DB role could pass an arbitrary student UUID and distinguish frozen state, transfer case ID, and source generation through the exception, outside counselor RLS. This was an object-level information disclosure, not a write bypass.
+- **MEDIUM — retention/legal-hold oracle:** `assert_destructive_disposition_allowed(text,uuid,text)` was a SECURITY DEFINER policy gate with default PUBLIC EXECUTE. It could distinguish arbitrary entity existence, active legal hold, and retention-policy state. No destructive-disposition command is implemented or authorized in Phase 2, so no application caller needs this function.
+- No table DML grants were expanded or revoked by this remediation. Only function execution boundaries and the transfer trigger's execution identity were changed.
+
+### Remediation
+
+- `student_write_barrier()` is now SECURITY DEFINER, owned by the dedicated NOLOGIN `freeze_owner`, with `search_path=pg_catalog,pg_temp`.
+- `assert_student_not_frozen(uuid)` and `resolve_student_for_barrier(text,uuid)` have PUBLIC EXECUTE revoked. The assertion helper is executable by `freeze_owner`; the resolver is executable only by `freeze_owner` and `function_owner` (the latter is required by the SECURITY DEFINER RLS predicate `iso_principal_may_reach`).
+- `freeze_owner` receives only the SELECT/EXECUTE needed to resolve direct and indirect student ownership and evaluate the freeze barrier. Runtime/Worker/Exporter and their login roles cannot execute or assume the freeze owner.
+- `assert_destructive_disposition_allowed(text,uuid,text)` now has PUBLIC EXECUTE revoked and remains private to its NOLOGIN Function Owner. Application roles cannot execute or assume that owner.
+- No application command or production authority was added. The existing trigger still blocks Runtime and SECURITY DEFINER command writes while a freeze is active.
+
+### Exact-head GitHub Actions evidence
+
+- Run **#1404** (ID `49621881311`) on `d3ced0df8afa215fdf991f3877cb8761afe3a183`: SUCCESS, 34/34.
+- Run **#1405** (ID `49622090154`) on `c3ffeaa4451d91c1a7dfeda4b1c923408ade3b19`: SUCCESS, 34/34; non-public schema/sequence/function privilege inventory diagnostic added.
+- Intermediate runs **#1406–#1409** failed in the Workspace Saga inbox step with `permission denied for function assert_student_not_frozen`. The exact #1406 log showed the trigger was still executing as the invoker after PUBLIC EXECUTE had been revoked. This was a real integration failure in the partial remediation, not a test issue; no assertion was weakened.
+- Run **#1410** (ID `49622926960`) on `01d4eeff4a4827f6a1e56a94309e3337fb4192db`: SUCCESS, 34/34, after converting the trigger function to pinned SECURITY DEFINER execution.
+- Run **#1411** (ID `49623050532`) on `038fd3318a6446c4a888823af06b20d72ad2fc9f`: SUCCESS, 34/34, after granting the private resolver to `function_owner` for the RLS predicate.
+- Run **#1412** (ID `49623078529`) on `eca08204c912b6f2cf86d1201a4f8f3dc149bebb`: SUCCESS, 34/34; direct Runtime invocation of the barrier assertion and resolver is denied.
+- Run **#1413** (ID `49623104240`) on `5d22176a24ce897a29a4a6ca3fd10bd2fbf5a7e5`: SUCCESS, 34/34.
+- Run **#1414** (ID `49623328850`) on `d854cababcaceee989b7a3dfdf0f77864e2b06d8`: SUCCESS, 34/34, after the retention gate PUBLIC revoke.
+- Run **#1415** (ID `49623364405`) on `6b2bd0dfb17ff98024943cf24a5c5fe63b787d20`: SUCCESS, 34/34.
+- Run **#1416** (ID `49623944720`) on `c68d1e5e96a8c063573534ee1dc7c910eaccd018`: SUCCESS, 34/34. Its log explicitly reports PASS FRZ-ACL-01..03: the trigger is pinned under freeze_owner and helper functions are private from application roles.
+- Run **#1417** (ID `49623957417`) on `14c778b062fd293f3f5f38034689e4f68831ae99`: SUCCESS, 34/34. Its log explicitly reports PASS OPS-65: the destructive-disposition gate is not publicly or application-executable.
+- Run **#1418** (ID `49624038128`) on `8312f0a1079825c4c4de67861bf3dd53223e2d75`: SUCCESS, 34/34, including the additional negative check that application roles cannot indirectly assume Function Owner.
+
+### Evidence boundary and remaining gate
+
+These results close the two identified PUBLIC function-execution exposures within the tested synthetic SQL fixtures. They do not prove production identity authenticity, full API/service mediation, or all privileged-identity paths. The transfer trigger's SECURITY DEFINER owner is a deliberately narrow privileged identity and remains subject to Platform Security review.
+
+RUNTIME-WRITE-01 remains HIGH/OPEN because the 18 table-level Runtime write surfaces and three column-level UPDATE fields remain unmapped to implemented, approved API/service commands. RF-01, LIFECYCLE-ACTOR-01 and WS-ISO-01 production verifier remain CRITICAL/OPEN/BLOCKING; G17-H04 and G-26 remain open; G-16 remains DESIGN ONLY/NOT APPROVED.
+
+**Gate unchanged:** Phase 2 NOT READY; Phase 3 NOT AUTHORIZED; D-014 synthetic-only. PR #15 remains Open/Draft/Unmerged; no merge, rebase, retarget, force-push or `main` modification.

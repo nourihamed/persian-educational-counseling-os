@@ -161,9 +161,10 @@ END; $body$;
 -- The indirect form matters: counselor_assignments, activation_command_log and archive_command_log belong
 -- to a student only through their enrollment. A first version of this barrier scanned for a student_id
 -- column alone and left those three writable during a freeze; test FRZ-18 caught it.
--- The resolution itself, factored out so the barrier can resolve BOTH sides of an UPDATE. Deliberately
--- SECURITY INVOKER: it runs as the writer, exactly as the inline resolution it replaced did, so no writer
--- gains read access it did not already have.
+-- The resolution itself, factored out so the barrier can resolve BOTH sides of an UPDATE. SECURITY INVOKER
+-- means it runs as its immediate caller: the SECURITY DEFINER student_write_barrier runs it as the dedicated
+-- freeze_owner; iso_principal_may_reach runs it as the NOLOGIN function_owner. PUBLIC and application roles
+-- cannot call it directly. Those two trusted owners receive only the SELECT/EXECUTE needed for these paths.
 CREATE FUNCTION resolve_student_for_barrier(p_kind text, p_key uuid) RETURNS uuid
 LANGUAGE plpgsql AS $body$
 DECLARE v_student uuid;

@@ -592,4 +592,4 @@ BEGIN
   RAISE NOTICE 'PASS OPS-65 destructive disposition gate is not publicly or application-executable';
 END $ops_disposition_acl$;
 
-SELECT 'OPERATIONS TESTS COMPLETED (OPS-01..OPS-64: files, notifications, retention, legal hold, truncate)' AS result;
+SELECT 'OPERATIONS TESTS COMPLETED (OPS-01..OPS-65: files, notifications, retention, legal hold, truncate, private disposition gate)' AS result;

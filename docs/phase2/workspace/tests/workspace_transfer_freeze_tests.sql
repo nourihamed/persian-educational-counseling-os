@@ -477,4 +477,4 @@ BEGIN
   RAISE NOTICE 'PASS FRZ-ACL-01..03 trigger is pinned under freeze owner; helper functions are private from application roles';
 END $frz_internal_acl$;
 
-SELECT 'TRANSFER FREEZE AND WRITE BARRIER TESTS COMPLETED (FRZ-01..FRZ-43)' AS result;
+SELECT 'TRANSFER FREEZE AND WRITE BARRIER TESTS COMPLETED (FRZ-01..FRZ-43, FRZ-ACL-01..03)' AS result;

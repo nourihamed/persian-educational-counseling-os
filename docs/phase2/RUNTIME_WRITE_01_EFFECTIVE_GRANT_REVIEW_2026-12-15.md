@@ -133,3 +133,17 @@ The following hardening was applied and verified on commit bdcf1818e4f11bdefdbc2
 - Receipt freshness RC-FRESH-01..04 also passed.
 
 This closes the narrow public search-path hardening debt in the tested receipt/governance functions. It does NOT close RUNTIME-WRITE-01: Function Owner DML mapping, all-identity effective privilege inventory, API command mediation, production verifier trust, and object/tenant/actor authorization remain separate open requirements.
+
+
+## Privileged function EXECUTE hardening — exact-head review (2026-12-15)
+
+Two additional PUBLIC EXECUTE exposures were identified during the all-Workspace SQL review:
+
+1. `assert_student_not_frozen(uuid)` was SECURITY DEFINER and accepted an arbitrary student UUID. A Runtime caller could use its exception to infer transfer state, case ID and source generation outside RLS. PUBLIC EXECUTE is now revoked. The trigger `student_write_barrier()` is SECURITY DEFINER, owned by NOLOGIN `freeze_owner`, and pinned to `pg_catalog,pg_temp`. The trigger owner alone can execute the assertion. The ownership resolver is executable only by `freeze_owner` and `function_owner` because the latter is the owner of the RLS `iso_principal_may_reach` predicate.
+2. `assert_destructive_disposition_allowed(text,uuid,text)` was SECURITY DEFINER with default PUBLIC EXECUTE and could distinguish entity existence, legal-hold state and retention-policy authorization for arbitrary IDs. No destructive-disposition command exists or is authorized in Phase 2; PUBLIC EXECUTE is revoked and no application role receives it.
+
+The transfer helper changes preserve the actual barrier behavior: the trigger executes as freeze_owner, resolves both direct and indirect ownership paths, and refuses writes while frozen. Runtime direct calls to the helper and resolver are denied.
+
+**Exact CI evidence:** #1410–#1418 each completed SUCCESS, 34/34. In particular, #1416 explicitly logged FRZ-ACL-01..03 PASS; #1417 logged OPS-65 PASS; #1418 added and passed the indirect Function Owner membership denial. Intermediate #1406–#1409 failed because PUBLIC EXECUTE had been revoked before the trigger execution identity was converted; the exact logs exposed the missing definer context. This was corrected without weakening tests.
+
+**Disposition:** these two PUBLIC function exposures are closed within the tested synthetic SQL scope only. No table DML grants changed. RUNTIME-WRITE-01 remains HIGH/OPEN: all 18 Runtime table write surfaces and three column-level UPDATE fields remain unmapped to implemented commands. Production principal authenticity and the remaining Critical blockers are unchanged. D-014 synthetic-only.
