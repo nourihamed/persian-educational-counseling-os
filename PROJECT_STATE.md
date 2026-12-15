@@ -2144,3 +2144,26 @@ At the decision baseline, PR #15 head `7e1d18297ff1f1d241db98bdea735e08aba5b714`
 ## 2026-12-15 — G17-H05 exact-head closure boundary
 
 Actions run #1424 passed on exact PR #15 head `85f0197e49245f6d3a4a0a3c1dd132e864834d68` (PostgreSQL draft workflow, 34/34 steps). The current Workspace role bootstrap revokes ordinary application DML on `activities` and `assignments`; the role test checks table-level DML and per-column INSERT/UPDATE across Runtime/Worker/Exporter group and login identities plus Function Owner for the 11 protected tables. G17-H05 is therefore closed **only as synthetic draft database-role containment**. G17-H04's event ledger/authorized command path remains HIGH/OPEN; LIFECYCLE-ACTOR-01 and RF-01 remain CRITICAL/OPEN/BLOCKING; RUNTIME-WRITE-01 remains HIGH/OPEN (18 table-level Runtime write surfaces and three column UPDATE fields remain unmapped to approved commands). No production enablement or grants; D-014 synthetic-only; Phase 2 NOT READY; Phase 3 NOT AUTHORIZED.
+
+
+# CURRENT PROJECT STATE — PHASE 2 (Supervisor reconciliation 2026-12-15; exact-head Actions #1426)
+
+## Verified GitHub delivery state
+- PR #15 is Open / Draft / Unmerged. Head branch: `implementation/phase2-supervisor-remediation-2026-12-04`; base: `supervisor/phase2-independent-review-2026-12-03`. No merge, retarget, rebase, force-push or `main` update was performed.
+- Latest reviewed head before this reconciliation: `f63e6d079e8c798512fa812ee5ebcc3c66aa6d02`.
+- GitHub Actions run #1426 (ID `49628488404`) completed **SUCCESS** on that exact head; the PostgreSQL draft job and all returned workflow steps completed successfully. This verifies only the wired synthetic draft test suite, not production readiness or the open findings below.
+
+## Current independent finding disposition
+- **RF-01 — CRITICAL / OPEN / BLOCKING:** PO direction is online authoritative ownership validation for every protected read. Platform Security protocol approval, principal/proof binding, serialization and complete mediation across API, storage, signed URLs, exports, notifications, workers, caches and support paths remain unverified or unimplemented in this repository.
+- **LIFECYCLE-ACTOR-01 — CRITICAL / OPEN / BLOCKING:** lifecycle actor identity is not yet bound to a verified principal with responsible-counselor/object scope, revocation-safe authorization and authorization-before-replay. Keep lifecycle execution NOLOGIN synthetic-only.
+- **G17-H04 — HIGH / OPEN:** Assignment/Activity append-only event ledger and atomic verified-principal commands remain blueprint-only. Product transition policy is not an implemented event model.
+- **RUNTIME-WRITE-01 — HIGH / OPEN:** the current catalog review records 18 Runtime table-level write surfaces and three column-level UPDATE fields needing per-command actor/object/tenant authorization mapping. Do not remove or expand grants without an evidence-backed command contract and regression coverage.
+- **G17-M01 — MEDIUM / OPEN:** five-family Progress actor provenance is incomplete; unknown actors must remain NULL, not inferred.
+- **G-16 — DESIGN ONLY / NOT APPROVED:** no G-16 schema/API/runtime implementation or executable G-16 acceptance suite; transfer security co-approval and trusted-principal/read-fence dependencies remain open.
+- **WS-MIG-01:** Alembic is selected by PO and recorded in `DECISION_LOG.md`; migration implementation remains deferred and is a mandatory first Phase 3 entry gate, not a Phase 2 completion claim.
+
+## Gate and restrictions
+- **Phase 2: NOT READY. Phase 3: NOT AUTHORIZED. D-014: synthetic-only.**
+- Keep PR #15 Open / Draft / Unmerged; do not merge or update `main`.
+- No production grants, trusted production key/verifier, migration, deployment, lifecycle writes or real student/customer data are authorized.
+- A green exact-head CI run is necessary evidence for the wired draft tests only; it does not close RF-01, LIFECYCLE-ACTOR-01, G17-H04, RUNTIME-WRITE-01, G17-M01 or G-16.
