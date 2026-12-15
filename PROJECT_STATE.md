@@ -2063,3 +2063,12 @@ The measured matrix contains 18 table-level Runtime write surfaces and three col
 **RUNTIME-WRITE-01 remains HIGH / OPEN.** The narrow SECURITY DEFINER search-path debt is closed in the synthetic tested routines, but the Runtime authority map remains unmapped/not approved; API/service command mediation is absent; the complete privileged identity inventory and production principal trust remain open.
 
 **Gate unchanged:** Phase 2 NOT READY; Phase 3 NOT AUTHORIZED; D-014 synthetic-only. PR #15 remains Draft and unmerged; no change to `main`.
+
+## Supervisor review addendum — exact-head reconciliation (2026-12-15)
+
+- Added the independent `SUPERVISOR_REVIEW.md` addendum for RUNTIME-WRITE-01 and SECURITY DEFINER hardening in commit `d9edfed7573cfe193b2624306cfb0c6351828fa5`. It records the current 18 table-level Runtime write surfaces, three column-level UPDATE fields, no executable backend/frontend, the narrow #1398 hardening result, and all remaining blockers. Exact-head Actions run #1402 is in progress.
+- Actions run #1399 (ID `49458541772`) on documentation commit `d9184ab159465ef421bb363f21a183f2e48c5e03` completed SUCCESS, 34/34.
+- Actions run #1400 (ID `49458876175`) on `dd132fa9022bacb640fd4fd1634058a64c2cd856` and #1401 (ID `49458898810`) on `7c37bf3c9a7c9ed1ca005a580c341bf1eb3970e1` remain in progress at last observation; no failed step was reported.
+- Actions run #1402 (ID `49459001555`) tests the Supervisor Review addendum commit `d9edfed7573cfe193b2624306cfb0c6351828fa5`; it is in progress at last observation with no failed step reported.
+
+**Current review gate:** Phase 2 NOT READY; Phase 3 NOT AUTHORIZED; D-014 synthetic-only. PR #15 remains Open/Draft/Unmerged; no change to `main`.
