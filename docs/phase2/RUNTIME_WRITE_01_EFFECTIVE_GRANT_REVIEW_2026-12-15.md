@@ -105,3 +105,20 @@ Do not remove current grants solely from this inventory: some may support existi
 - RF-01, LIFECYCLE-ACTOR-01, and WS-ISO-01 production verifier remain CRITICAL / OPEN / BLOCKING.
 - G17-H04 remains HIGH / OPEN. G-16 remains DESIGN ONLY / NOT APPROVED. G-26 migration/upgrade/recovery evidence remains a mandatory Phase 3 entry gate.
 - D-014 synthetic-only. PR #15 remains Draft and unmerged. Phase 2 NOT READY; Phase 3 NOT AUTHORIZED.
+
+## Extended catalog diagnostic — exact-head run #1386
+
+Commit `88a935a2751c8ba532da859fee410f8dab8c5e77` added a read-only diagnostic to `workspace_role_privilege_tests.sql`. GitHub Actions run #1386 (ID `49457128300`) completed SUCCESS, 34/34. Its job log was inspected, not merely its green status.
+
+Observed for each of the two synthetic Workspaces:
+
+- PUBLIC: no CREATE on schema `public`; no CONNECT, CREATE, or TEMPORARY on the test database.
+- Workspace role attributes: the enumerated Runtime, Worker, Exporter, Function Owner, Governance Owner, Table Owner, and synthetic-executor roles were not superuser, CREATEDB, CREATEROLE, REPLICATION, or BYPASSRLS. Only the expected LOGIN members had LOGIN and CONNECT; group roles and privileged NOLOGIN owners had no LOGIN/CONNECT.
+- Schema CREATE: only the expected Table Owner and Function Owner had CREATE on `public`; other enumerated application/privileged roles did not.
+- Membership graph: only the expected Runtime Login → Runtime, Worker Login → Worker, and Exporter Login → Exporter memberships were emitted; no ADMIN OPTION was present.
+- Public sequences: no sequence privilege rows were emitted for the enumerated Workspace roles. This means no effective USAGE/SELECT/UPDATE was observed for those roles in this harness; it is not a universal proof for unenumerated identities or other schemas.
+- SECURITY DEFINER: the harness emitted two activation functions owned by the NOLOGIN Function Owner and executable only by the synthetic executor, plus `append_workspace_governance_event` owned/executable by the NOLOGIN Governance Owner. PUBLIC EXECUTE was false for all three. Their pinned paths were respectively `pg_catalog, pg_temp` and `pg_catalog, public`.
+
+The same run's SEC-01, SEC-02b, SEC-02c and SEC-07 assertions passed. SEC-02c explicitly retained the hardening notice for `append_workspace_governance_event` and `consume_governance_receipt_and_apply`; the latter is not among the three functions loaded into this particular role-privilege harness, so this diagnostic does not establish its exact effective EXECUTE grantees. SEC-02b confirms PUBLIC and application roles cannot CREATE in `public`, which is why the current notice is not classified as an exploitable shadowing path. The search_path hardening debt remains open.
+
+**Coverage boundary:** this is a catalog snapshot for the roles matching the current Workspace-key prefix, public-schema sequences, and public-schema SECURITY DEFINER routines loaded by the test. It is not a recursive global role-membership audit, does not cover every NOLOGIN identity or non-public schema, does not inventory external credentials, and does not prove service/API command mediation. The pattern used to select Workspace roles is a test harness selector, not a production tenant-discovery mechanism.
