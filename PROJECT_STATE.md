@@ -2128,3 +2128,14 @@ These results close the two identified PUBLIC function-execution exposures withi
 RUNTIME-WRITE-01 remains HIGH/OPEN because the 18 table-level Runtime write surfaces and three column-level UPDATE fields remain unmapped to implemented, approved API/service commands. RF-01, LIFECYCLE-ACTOR-01 and WS-ISO-01 production verifier remain CRITICAL/OPEN/BLOCKING; G17-H04 and G-26 remain open; G-16 remains DESIGN ONLY/NOT APPROVED.
 
 **Gate unchanged:** Phase 2 NOT READY; Phase 3 NOT AUTHORIZED; D-014 synthetic-only. PR #15 remains Open/Draft/Unmerged; no merge, rebase, retarget, force-push or `main` modification.
+
+
+## Product Owner decision — G-26 migration framework (2026-12-15)
+
+The Product Owner approved **Alembic** as the database migration framework for the PostgreSQL/SQLAlchemy stack. The decision is recorded in `DECISION_LOG.md` and reconciled with `docs/phase2/MIGRATION_G26_ACCEPTANCE_CONTRACT.md`.
+
+**Decision boundary:** framework selection is resolved; migration implementation is not. WS-MIG-01 remains a mandatory **first Phase 3 entry task**, not a Phase 2 exit deliverable. This approval does not authorize running migrations, changing schema/roles/grants, deployment, or real data.
+
+G-26 must provide a pinned Alembic/SQLAlchemy compatibility matrix; immutable ordered revisions; clean-install and data-preserving existing-baseline upgrade; database-level serialization against concurrent runners; interruption, DDL-failure and recovery tests; post-migration catalog equivalence for constraints/indexes/triggers/RLS/grants/role membership/SECURITY DEFINER/tenant boundaries; representative lock/table-rewrite/WAL measurements; explicit per-revision downgrade or forward-fix policy; and strict separation from application identities. Exact-head PostgreSQL CI and independent Supervisor review are required. Operations and Platform Security approvals remain separate rollout gates.
+
+At the decision baseline, PR #15 head `7e1d18297ff1f1d241db98bdea735e08aba5b714` had exact-head push Actions run **#1419** completed SUCCESS (34/34). This is pre-documentation-update evidence only; the commits recording this decision require their own exact-head CI. No implementation or production migration is claimed.
