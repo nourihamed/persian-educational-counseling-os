@@ -2002,3 +2002,17 @@ GitHub Actions run #1353 passed on exact documentation head `9acf1b9f942fa800306
 - RF-01, LIFECYCLE-ACTOR-01 and WS-ISO-01 production verifier remain CRITICAL/OPEN/BLOCKING; G17-H04 remains HIGH/OPEN; G-16 remains DESIGN ONLY / NOT APPROVED; G-26 migration/upgrade/recovery evidence remains a mandatory Phase 3 entry gate; G17-M01 remains MEDIUM/OPEN.
 - PR #15 remains Open/Draft/Unmerged, based on `supervisor/phase2-independent-review-2026-12-03`. No merge, rebase, retarget, force-push or `main` modification was performed. D-014 remains synthetic-only.
 - **Gate:** Phase 2 **NOT READY**. Phase 3 **NOT AUTHORIZED**. Green exact-head CI is regression evidence only, not production authorization or independent phase approval.
+
+## Exact-head continuation — 2026-12-15 (RUNTIME-WRITE-01 / PUBLIC ACL)
+
+The following branch commits and GitHub Actions runs were independently checked after the 2026-12-12 snapshot above:
+
+- Commit `9fcd2da0a30869edc02046b9470701968374714d` records the prior PUBLIC table/column ACL regression evidence. Actions run **#1381** (ID `49398561363`) completed **SUCCESS**, 34/34 steps.
+- Commit `1d352450c90ba4ec3129637014e1a5641423d6c3` adds a catalog assertion that PUBLIC has no `USAGE` or `UPDATE` privilege on any public sequence. Actions run **#1382** (ID `49398604614`) completed **SUCCESS**, 34/34 steps.
+- Commit `b02a39bd80413b648c02e0c24300694a47df323a` adds `docs/phase2/RUNTIME_WRITE_01_EFFECTIVE_GRANT_REVIEW_2026-12-15.md`, recording the observed effective Runtime DML matrix from run #1380. Actions run **#1383** (ID `49398780137`) completed **SUCCESS** on this exact commit, 34/34 steps.
+
+The measured matrix contains 18 table-level Runtime write surfaces and three column-level UPDATE fields across two synthetic Workspaces. It is an observed effective-grant inventory, not an approved authority allowlist. The separate `function_owner` write surface and its SECURITY DEFINER functions remain a distinct review boundary. No grant was revoked or expanded by this work.
+
+**RUNTIME-WRITE-01 remains HIGH / OPEN.** Required follow-up remains: per-command mapping of every surviving Runtime write, object/tenant/actor authorization and audit/idempotency evidence, SECURITY DEFINER/EXECUTE review, and full sequence/function/schema/database/role-membership privilege inventory. PUBLIC table/column/sequence checks passing do not close these requirements.
+
+**Gate unchanged:** Phase 2 NOT READY; Phase 3 NOT AUTHORIZED; D-014 synthetic-only. PR #15 remains Open/Draft/Unmerged and targets `supervisor/phase2-independent-review-2026-12-03`; no change to `main`, no merge, and no production enablement.
