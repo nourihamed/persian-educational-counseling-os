@@ -21,6 +21,14 @@
 --   Nothing about an API, object-level authorization, IDOR or uniform 404 behaviour: no service layer
 --   exists in this repository. Nothing about superuser or table-owner behaviour — see SEC-08, which
 --   records the limitation instead of pretending it away.
+--
+--   IMPORTANT FIXTURE SCOPE: CI runs this file in the isolated `receipt_test` database after loading
+--   the base Workspace schema, activation/governance drafts and receipt drafts, but NOT the counselor
+--   principal/RLS drafts. SEC-10 below is an expected negative control for this receipt-specific fixture.
+--   It is NOT a statement that the separate counselor-isolation Workspace harness lacks RLS: that harness
+--   loads workspace_counselor_scope_draft, workspace_principal_assertion_draft and
+--   workspace_counselor_rls_draft and runs the positive ISO-RLS/G17-RLS tests. Neither harness proves
+--   production deployment or API-level authorization.
 -- =============================================================================
 \set ON_ERROR_STOP on
 
@@ -261,18 +269,14 @@ END $t$;
 -- ===================================================================================================
 -- SEC-10  THE HEADLINE NEGATIVE RESULT, asserted so it cannot be mistaken for a passing property.
 --
---         The Supervisor brief requires: "No counselor may access another counselor's students, even
---         within the same Organization."
+--         This is a NEGATIVE CONTROL for the isolated receipt_test fixture only. That fixture intentionally
+--         does not load the counselor principal/RLS drafts, so its Runtime role can SELECT base Workspace
+--         tables without row filtering. It must not be used as evidence about the separate counselor-RLS
+--         harness or as an end-state statement about the whole Phase 2 design.
 --
---         This database does NOT enforce that, and this test proves it rather than describing it. There
---         is no row-level security on any table, and the Workspace runtime role can SELECT whole tables.
---         Tenant isolation here is per-Workspace — one database per Workspace, no cross-database grants
---         (which the cross-database denial step does test) — and WITHIN a Workspace every counselor's
---         students are visible to the one runtime role. Counselor-to-counselor isolation therefore
---         depends entirely on an application layer that does not exist in this repository.
---
---         The test fails if the situation changes in either direction, so the record cannot silently rot:
---         if RLS is added, this assertion must be replaced with real isolation tests.
+--         The separate counselor-isolation harness loads the principal/RLS drafts and has positive
+--         ISO-RLS/G17-RLS assertions. If this file is ever run in that combined database, SEC-10 should
+--         fail loudly and the fixture-specific assertion must be split or adapted, not weakened.
 -- ===================================================================================================
 DO $t$
 DECLARE
@@ -299,10 +303,10 @@ BEGIN
                     'model has changed and this assertion must be rewritten';
   END IF;
 
-  RAISE NOTICE 'PASS SEC-10 recorded NEGATIVE result: no row-level security on any table, and the runtime '
-               'role can SELECT % tables in full. Counselor-to-counselor isolation inside a Workspace is '
-               'NOT enforced by this database and is NOT claimed. Isolation here is per-Workspace only.',
-               v_readable;
+  RAISE NOTICE 'PASS SEC-10 expected NEGATIVE CONTROL in database %: no row-level security on any table '
+               'in this receipt-specific fixture; Runtime can SELECT % base tables in full. This is NOT a '
+               'claim about the separate counselor-RLS harness or production deployment.',
+               current_database(), v_readable;
 END $t$;
 
 SELECT 'PRIVILEGE HARDENING TESTS COMPLETED (SEC-01..SEC-10)' AS result;
