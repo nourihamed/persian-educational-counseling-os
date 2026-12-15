@@ -2016,3 +2016,17 @@ The measured matrix contains 18 table-level Runtime write surfaces and three col
 **RUNTIME-WRITE-01 remains HIGH / OPEN.** Required follow-up remains: per-command mapping of every surviving Runtime write, object/tenant/actor authorization and audit/idempotency evidence, SECURITY DEFINER/EXECUTE review, and full sequence/function/schema/database/role-membership privilege inventory. PUBLIC table/column/sequence checks passing do not close these requirements.
 
 **Gate unchanged:** Phase 2 NOT READY; Phase 3 NOT AUTHORIZED; D-014 synthetic-only. PR #15 remains Open/Draft/Unmerged and targets `supervisor/phase2-independent-review-2026-12-03`; no change to `main`, no merge, and no production enablement.
+
+## Exact-head continuation — extended RUNTIME-WRITE-01 catalog evidence (2026-12-15)
+
+- Commit `4a0da9e14cc8666405946eed4d90b0d5a069e6ae` records the #1381–#1383 evidence reconciliation; Actions run **#1384** (ID `49456782030`) completed **SUCCESS**, 34/34.
+- Commit `40cb98f6b6638c152b4976b85ddae153cb6b69a2` expands the Function Owner effective DML and SECURITY DEFINER review in `docs/phase2/RUNTIME_WRITE_01_EFFECTIVE_GRANT_REVIEW_2026-12-15.md`; Actions run **#1385** (ID `49456955243`) completed **SUCCESS**, 34/34.
+- Commit `88a935a2751c8ba532da859fee410f8dab8c5e77` adds read-only diagnostics for Workspace role attributes, role membership, schema/database privileges, effective public-sequence privileges, and effective EXECUTE on loaded public SECURITY DEFINER routines; Actions run **#1386** (ID `49457128300`) completed **SUCCESS**, 34/34.
+- The #1386 job log was inspected. For both synthetic Workspaces it emitted the expected Runtime/Worker/Exporter login-to-group memberships without ADMIN OPTION; only Table Owner and Function Owner had CREATE on `public`; PUBLIC had no CREATE/CONNECT/CREATE/TEMPORARY in the test database; no public-sequence privileges were emitted for enumerated Workspace roles; and three loaded SECURITY DEFINER functions had PUBLIC EXECUTE=false with the observed exact effective Workspace grantees recorded in the RUNTIME-WRITE-01 review document.
+- Commit `8301f0fa1e885b08f3858abf0ddb88753d2df607` reconciles the detailed #1386 job-log findings and coverage limits in that review document. Its exact-head CI is pending and must be checked before calling this documentation commit verified.
+
+**Evidence boundary:** #1386 is a read-only synthetic catalog diagnostic limited to the enumerated Workspace-key roles, public-schema sequences, and public-schema SECURITY DEFINER routines loaded in this harness. It is not a recursive global role-membership audit, does not cover every NOLOGIN identity or non-public schema, does not inventory external credentials, and does not prove command-level API/service mediation. No grants were changed.
+
+**RUNTIME-WRITE-01 remains HIGH / OPEN.** Per-command authorization mapping, complete privileged-identity review, and machine-enforced allowlist remain outstanding. RF-01, LIFECYCLE-ACTOR-01, and WS-ISO-01 production verifier remain CRITICAL / OPEN / BLOCKING. G17-H04 remains HIGH / OPEN; G-16 remains DESIGN ONLY / NOT APPROVED; G-26 migration/upgrade/recovery evidence remains a mandatory Phase 3 entry gate.
+
+**Gate unchanged:** Phase 2 NOT READY; Phase 3 NOT AUTHORIZED; D-014 synthetic-only. PR #15 remains Open/Draft/Unmerged and targets `supervisor/phase2-independent-review-2026-12-03`; no change to `main`, no merge, and no production enablement.
