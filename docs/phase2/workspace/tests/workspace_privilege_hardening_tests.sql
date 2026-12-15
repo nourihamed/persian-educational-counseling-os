@@ -108,10 +108,9 @@ BEGIN
 END $t$;
 
 -- ===================================================================================================
--- SEC-02c A definer function that carries `public` on its path must schema-qualify what it touches.
---         Reported as a NOTICE and not a failure, because SEC-02b shows the precondition for exploiting
---         it does not hold — overstating it would be as misleading as ignoring it. Tightening the rest
---         to pg_catalog,pg_temp is recorded as hardening work in the register, not claimed as done.
+-- SEC-02c SECURITY DEFINER functions must not include public on search_path. All application-reachable
+--         objects are schema-qualified; helper routines are schema-qualified as well. This prevents a
+--         future trusted schema writer from silently changing name resolution for a definer routine.
 -- ===================================================================================================
 DO $t$
 DECLARE v_list text; v_n integer;
@@ -122,11 +121,9 @@ BEGIN
      AND EXISTS (SELECT 1 FROM unnest(coalesce(p.proconfig,'{}')) c
                   WHERE c LIKE 'search_path=%' AND c ~ '(^|[=,[:space:]])public([,[:space:]]|$)');
   IF v_n > 0 THEN
-    RAISE NOTICE 'PASS SEC-02c % definer function(s) still carry `public` on their search_path: %. Not a '
-                 'live hole (SEC-02b), tracked as hardening, not claimed as fixed.', v_n, v_list;
-  ELSE
-    RAISE NOTICE 'PASS SEC-02c no definer function carries `public` on its search_path';
+    RAISE EXCEPTION 'FAIL SEC-02c SECURITY DEFINER function(s) still carry public on search_path: %', v_list;
   END IF;
+  RAISE NOTICE 'PASS SEC-02c no SECURITY DEFINER function carries public on search_path';
 END $t$;
 
 -- ===================================================================================================
