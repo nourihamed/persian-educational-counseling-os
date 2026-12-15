@@ -66,7 +66,7 @@ CREATE FUNCTION append_workspace_governance_event(
   p_effective_at timestamptz
 ) RETURNS TABLE(event_id uuid,event_sequence bigint)
 LANGUAGE plpgsql SECURITY DEFINER
-SET search_path=pg_catalog,public
+SET search_path=pg_catalog,pg_temp
 AS $body$
 DECLARE
   v_existing public.workspace_governance_events%ROWTYPE;
