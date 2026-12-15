@@ -832,3 +832,57 @@ BEGIN
       has_function_privilege('public',p.oid,'EXECUTE'),COALESCE(v_effective,'none');
   END LOOP;
 END $runtime_nonpublic_surface$;
+
+
+-- Transfer write-barrier internals are callable only by the dedicated NOLOGIN freeze owner.
+-- This prevents Runtime from using the SECURITY DEFINER predicate as a cross-counselor status oracle.
+DO $transfer_barrier_acl$
+DECLARE
+  k text := current_setting('app.workspace_key');
+  fo text := 'ws_'||current_setting('app.workspace_key')||'_freeze_owner';
+  app_roles text[] := ARRAY[
+    'ws_'||current_setting('app.workspace_key')||'_runtime',
+    'ws_'||current_setting('app.workspace_key')||'_worker',
+    'ws_'||current_setting('app.workspace_key')||'_exporter',
+    'ws_'||current_setting('app.workspace_key')||'_runtime_login',
+    'ws_'||current_setting('app.workspace_key')||'_worker_login',
+    'ws_'||current_setting('app.workspace_key')||'_exporter_login'
+  ];
+  r text;
+  barrier_oid oid := to_regprocedure('public.student_write_barrier()');
+  assert_oid oid := to_regprocedure('public.assert_student_not_frozen(uuid)');
+  resolve_oid oid := to_regprocedure('public.resolve_student_for_barrier(text,uuid)');
+  cfg text[];
+BEGIN
+  IF barrier_oid IS NULL OR assert_oid IS NULL OR resolve_oid IS NULL THEN
+    RAISE NOTICE 'SKIP WS-ROLE-TRANSFER-BARRIER: transfer freeze draft not loaded in this fixture';
+    RETURN;
+  END IF;
+
+  SELECT proconfig INTO cfg FROM pg_proc WHERE oid=barrier_oid;
+  IF NOT EXISTS (
+    SELECT 1 FROM pg_proc p
+     WHERE p.oid=barrier_oid AND p.prosecdef
+       AND p.proowner=fo::regrole
+       AND p.proconfig @> ARRAY['search_path=pg_catalog, pg_temp']
+  ) THEN
+    RAISE EXCEPTION 'FAIL WS-ROLE-TRANSFER-BARRIER trigger must be SECURITY DEFINER, pinned, and owned by freeze owner';
+  END IF;
+
+  IF has_function_privilege('public',assert_oid,'EXECUTE')
+     OR has_function_privilege('public',resolve_oid,'EXECUTE')
+     OR NOT has_function_privilege(fo,assert_oid,'EXECUTE')
+     OR NOT has_function_privilege(fo,resolve_oid,'EXECUTE') THEN
+    RAISE EXCEPTION 'FAIL WS-ROLE-TRANSFER-BARRIER internal helpers must be private to freeze owner';
+  END IF;
+
+  FOREACH r IN ARRAY app_roles LOOP
+    IF has_function_privilege(r,assert_oid,'EXECUTE')
+       OR has_function_privilege(r,resolve_oid,'EXECUTE')
+       OR pg_has_role(r,fo,'MEMBER')
+       OR pg_has_role(r,fo,'USAGE') THEN
+      RAISE EXCEPTION 'FAIL WS-ROLE-TRANSFER-BARRIER application role % can invoke or assume freeze internals',r;
+    END IF;
+  END LOOP;
+  RAISE NOTICE 'PASS WS-ROLE-TRANSFER-BARRIER internal predicate/resolver are private; trigger executes as pinned freeze owner';
+END $transfer_barrier_acl$;
