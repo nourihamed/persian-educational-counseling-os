@@ -888,3 +888,38 @@ BEGIN
   END LOOP;
   RAISE NOTICE 'PASS WS-ROLE-TRANSFER-BARRIER internal predicate/resolver are private; trigger executes as pinned freeze owner';
 END $transfer_barrier_acl$;
+
+
+-- The Phase 2 destructive-disposition gate is not an application query endpoint.
+-- Until a separately approved command exists, only its NOLOGIN Function Owner may execute it.
+DO $retention_gate_acl$
+DECLARE
+  k text := current_setting('app.workspace_key');
+  fn text := 'ws_'||current_setting('app.workspace_key')||'_function_owner';
+  app_roles text[] := ARRAY[
+    'ws_'||current_setting('app.workspace_key')||'_runtime',
+    'ws_'||current_setting('app.workspace_key')||'_worker',
+    'ws_'||current_setting('app.workspace_key')||'_exporter',
+    'ws_'||current_setting('app.workspace_key')||'_runtime_login',
+    'ws_'||current_setting('app.workspace_key')||'_worker_login',
+    'ws_'||current_setting('app.workspace_key')||'_exporter_login'
+  ];
+  r text;
+  gate_oid oid := to_regprocedure('public.assert_destructive_disposition_allowed(text,uuid,text)');
+BEGIN
+  IF gate_oid IS NULL THEN
+    RAISE NOTICE 'SKIP WS-ROLE-RETENTION-GATE: operations draft not loaded in this fixture';
+    RETURN;
+  END IF;
+  IF has_function_privilege('public',gate_oid,'EXECUTE')
+     OR NOT has_function_privilege(fn,gate_oid,'EXECUTE')
+     OR (SELECT proowner FROM pg_proc WHERE oid=gate_oid)<>fn::regrole THEN
+    RAISE EXCEPTION 'FAIL WS-ROLE-RETENTION-GATE destructive disposition gate must be private to Function Owner';
+  END IF;
+  FOREACH r IN ARRAY app_roles LOOP
+    IF has_function_privilege(r,gate_oid,'EXECUTE') THEN
+      RAISE EXCEPTION 'FAIL WS-ROLE-RETENTION-GATE application role % can query protected retention/legal-hold state',r;
+    END IF;
+  END LOOP;
+  RAISE NOTICE 'PASS WS-ROLE-RETENTION-GATE destructive disposition gate is not publicly or application-executable';
+END $retention_gate_acl$;
