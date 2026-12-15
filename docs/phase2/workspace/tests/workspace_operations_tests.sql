@@ -557,4 +557,37 @@ BEGIN
                'guards close a gap reachable only by the owner — hardening, not a live hole';
 END $t$;
 
+
+-- OPS-65 — the SECURITY DEFINER disposition gate is a private internal policy function, not an
+-- application endpoint. A direct call would reveal arbitrary entity existence and legal-hold status.
+DO $ops_disposition_acl$
+DECLARE
+  fn text := 'ws_'||current_setting('app.workspace_key')||'_function_owner';
+  app_roles text[] := ARRAY[
+    'ws_'||current_setting('app.workspace_key')||'_runtime',
+    'ws_'||current_setting('app.workspace_key')||'_worker',
+    'ws_'||current_setting('app.workspace_key')||'_exporter',
+    'ws_'||current_setting('app.workspace_key')||'_runtime_login',
+    'ws_'||current_setting('app.workspace_key')||'_worker_login',
+    'ws_'||current_setting('app.workspace_key')||'_exporter_login'
+  ];
+  gate_oid oid := 'public.assert_destructive_disposition_allowed(text,uuid,text)'::regprocedure;
+  r text;
+BEGIN
+  IF NOT EXISTS (
+    SELECT 1 FROM pg_proc p
+     WHERE p.oid=gate_oid AND p.prosecdef AND p.proowner=fn::regrole
+       AND p.proconfig @> ARRAY['search_path=pg_catalog, pg_temp']
+  ) OR has_function_privilege('public',gate_oid,'EXECUTE')
+     OR NOT has_function_privilege(fn,gate_oid,'EXECUTE') THEN
+    RAISE EXCEPTION 'FAIL OPS-65 destructive disposition gate must be pinned and private to Function Owner';
+  END IF;
+  FOREACH r IN ARRAY app_roles LOOP
+    IF has_function_privilege(r,gate_oid,'EXECUTE') THEN
+      RAISE EXCEPTION 'FAIL OPS-65 application role % can inspect arbitrary retention/legal-hold state',r;
+    END IF;
+  END LOOP;
+  RAISE NOTICE 'PASS OPS-65 destructive disposition gate is not publicly or application-executable';
+END $ops_disposition_acl$;
+
 SELECT 'OPERATIONS TESTS COMPLETED (OPS-01..OPS-64: files, notifications, retention, legal hold, truncate)' AS result;
