@@ -461,6 +461,13 @@ SELECT format('GRANT SELECT,INSERT,UPDATE ON TABLE student_transfer_freezes TO %
   'ws_'||current_setting('app.workspace_key')||'_freeze_owner') \gexec
 SELECT format('GRANT SELECT ON TABLE student_write_barrier_bypass TO %I', 'ws_'||current_setting('app.workspace_key')||'_freeze_owner') \gexec
 SELECT format('ALTER FUNCTION assert_student_not_frozen(uuid) OWNER TO %I', 'ws_'||current_setting('app.workspace_key')||'_freeze_owner') \gexec
+SELECT format('ALTER FUNCTION student_write_barrier() OWNER TO %I', 'ws_'||current_setting('app.workspace_key')||'_freeze_owner') \gexec
+SELECT 'ALTER FUNCTION public.student_write_barrier() SET search_path = pg_catalog, pg_temp' \gexec
+SELECT format('GRANT SELECT ON TABLE student_plans,test_attempts,student_guardian_links,guardian_permissions TO %I',
+  'ws_'||current_setting('app.workspace_key')||'_freeze_owner') \gexec
+SELECT format('GRANT EXECUTE ON FUNCTION resolve_student_for_barrier(text,uuid), assert_student_not_frozen(uuid) TO %I',
+  'ws_'||current_setting('app.workspace_key')||'_freeze_owner') \gexec
+SELECT format('REVOKE ALL ON FUNCTION assert_student_not_frozen(uuid), resolve_student_for_barrier(text,uuid) FROM PUBLIC') \gexec
 SELECT format('GRANT INSERT ON TABLE audit_events TO %I', 'ws_'||current_setting('app.workspace_key')||'_freeze_owner') \gexec
 -- Only the transfer controller may freeze or unfreeze. The Workspace runtime, worker and exporter cannot,
 -- and no identity may write the freeze record or the barrier exemption directly.
