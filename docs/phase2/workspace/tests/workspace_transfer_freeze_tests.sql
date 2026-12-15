@@ -432,4 +432,49 @@ SELECT fz_err('FRZ-43 an INDIRECT ownership key is forward-only too (counselor_a
  $q$UPDATE counselor_assignments SET enrollment_id='a9100000-0000-0000-0000-000000000002'
      WHERE assignment_id='a9300000-0000-0000-0000-000000000004'$q$,'23514','forward-only');
 
+
+DO $frz_internal_acl$
+DECLARE
+  k text := current_setting('app.workspace_key');
+  freeze_owner text := 'ws_'||current_setting('app.workspace_key')||'_freeze_owner';
+  function_owner text := 'ws_'||current_setting('app.workspace_key')||'_function_owner';
+  app_roles text[] := ARRAY[
+    'ws_'||current_setting('app.workspace_key')||'_runtime',
+    'ws_'||current_setting('app.workspace_key')||'_worker',
+    'ws_'||current_setting('app.workspace_key')||'_exporter',
+    'ws_'||current_setting('app.workspace_key')||'_runtime_login',
+    'ws_'||current_setting('app.workspace_key')||'_worker_login',
+    'ws_'||current_setting('app.workspace_key')||'_exporter_login'
+  ];
+  r text;
+  barrier_oid oid := 'public.student_write_barrier()'::regprocedure;
+  assert_oid oid := 'public.assert_student_not_frozen(uuid)'::regprocedure;
+  resolve_oid oid := 'public.resolve_student_for_barrier(text,uuid)'::regprocedure;
+BEGIN
+  IF NOT EXISTS (
+    SELECT 1 FROM pg_proc p
+     WHERE p.oid=barrier_oid AND p.prosecdef AND p.proowner=freeze_owner::regrole
+       AND p.proconfig @> ARRAY['search_path=pg_catalog, pg_temp']
+  ) THEN
+    RAISE EXCEPTION 'FAIL FRZ-ACL-01 trigger barrier must run as pinned SECURITY DEFINER freeze owner';
+  END IF;
+  IF NOT EXISTS (SELECT 1 FROM pg_proc p WHERE p.oid=assert_oid AND p.proowner=freeze_owner::regrole)
+     OR has_function_privilege('public',assert_oid,'EXECUTE')
+     OR has_function_privilege('public',resolve_oid,'EXECUTE')
+     OR NOT has_function_privilege(freeze_owner,assert_oid,'EXECUTE')
+     OR NOT has_function_privilege(freeze_owner,resolve_oid,'EXECUTE')
+     OR NOT has_function_privilege(function_owner,resolve_oid,'EXECUTE') THEN
+    RAISE EXCEPTION 'FAIL FRZ-ACL-02 helper ACL/ownership is not restricted to the reviewed definer owners';
+  END IF;
+  FOREACH r IN ARRAY app_roles LOOP
+    IF has_function_privilege(r,assert_oid,'EXECUTE')
+       OR has_function_privilege(r,resolve_oid,'EXECUTE')
+       OR pg_has_role(r,freeze_owner,'MEMBER')
+       OR pg_has_role(r,freeze_owner,'USAGE') THEN
+      RAISE EXCEPTION 'FAIL FRZ-ACL-03 application role % can invoke or assume transfer barrier internals',r;
+    END IF;
+  END LOOP;
+  RAISE NOTICE 'PASS FRZ-ACL-01..03 trigger is pinned under freeze owner; helper functions are private from application roles';
+END $frz_internal_acl$;
+
 SELECT 'TRANSFER FREEZE AND WRITE BARRIER TESTS COMPLETED (FRZ-01..FRZ-43)' AS result;
