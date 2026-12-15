@@ -224,6 +224,85 @@ BEGIN
 END $t$;
 
 -- ===================================================================================================
+-- SEC-07b  Receipt consumption is a narrow adapter command, not a table-access role.
+--           Assert the exact owner and effective EXECUTE/table-privilege boundary after receipt drafts.
+-- ===================================================================================================
+DO $t$
+DECLARE
+  k text := current_setting('app.workspace_key');
+  fn oid := to_regprocedure('public.consume_governance_receipt_and_apply(uuid,uuid,text,text,uuid,uuid,text,bytea,text,text,jsonb,uuid,timestamptz)');
+  definer text := 'ws_'||current_setting('app.workspace_key')||'_receipt_consume_definer';
+  adapter text := 'ws_'||current_setting('app.workspace_key')||'_governance_adapter_rt';
+  verifier text := 'ws_'||current_setting('app.workspace_key')||'_verifier_rt';
+  runtime_role text := 'ws_'||current_setting('app.workspace_key')||'_runtime';
+  worker_role text := 'ws_'||current_setting('app.workspace_key')||'_worker';
+  exporter_role text := 'ws_'||current_setting('app.workspace_key')||'_exporter';
+  owner_role text := 'ws_'||current_setting('app.workspace_key')||'_governance_owner';
+  v_owner text;
+  v_config text[];
+BEGIN
+  IF fn IS NULL THEN
+    RAISE EXCEPTION 'FAIL SEC-07b receipt consume function is missing from the receipt_test fixture';
+  END IF;
+
+  SELECT pg_get_userbyid(p.proowner),p.proconfig
+    INTO v_owner,v_config FROM pg_proc p WHERE p.oid=fn;
+  IF v_owner<>definer THEN
+    RAISE EXCEPTION 'FAIL SEC-07b receipt consume owner %, expected %',v_owner,definer;
+  END IF;
+  IF NOT EXISTS (SELECT 1 FROM pg_roles r WHERE r.rolname=definer
+                 AND NOT r.rolcanlogin AND NOT r.rolinherit AND NOT r.rolsuper
+                 AND NOT r.rolcreatedb AND NOT r.rolcreaterole
+                 AND NOT r.rolreplication AND NOT r.rolbypassrls) THEN
+    RAISE EXCEPTION 'FAIL SEC-07b receipt consume definer is not a constrained NOLOGIN/NOINHERIT role';
+  END IF;
+  IF NOT ('search_path=pg_catalog, pg_temp'=ANY(v_config)
+          OR 'search_path=pg_catalog,pg_temp'=ANY(v_config)) THEN
+    RAISE EXCEPTION 'FAIL SEC-07b receipt consume function has unexpected search_path: %',v_config;
+  END IF;
+
+  IF NOT has_function_privilege(adapter,fn,'EXECUTE')
+     OR has_function_privilege('public',fn,'EXECUTE')
+     OR has_function_privilege(runtime_role,fn,'EXECUTE')
+     OR has_function_privilege(worker_role,fn,'EXECUTE')
+     OR has_function_privilege(exporter_role,fn,'EXECUTE')
+     OR has_function_privilege(verifier,fn,'EXECUTE')
+     OR has_function_privilege(owner_role,fn,'EXECUTE') THEN
+    RAISE EXCEPTION 'FAIL SEC-07b effective receipt consume EXECUTE set is broader or narrower than adapter-only';
+  END IF;
+
+  IF has_table_privilege(adapter,'public.governance_proof_receipts','SELECT')
+     OR has_table_privilege(adapter,'public.governance_proof_receipts','INSERT')
+     OR has_table_privilege(adapter,'public.governance_proof_receipts','UPDATE')
+     OR has_table_privilege(adapter,'public.governance_proof_receipts','DELETE')
+     OR has_table_privilege(adapter,'public.workspace_governance_events','SELECT')
+     OR has_table_privilege(adapter,'public.workspace_governance_events','INSERT')
+     OR has_table_privilege(adapter,'public.receipt_consume_grants','SELECT') THEN
+    RAISE EXCEPTION 'FAIL SEC-07b adapter has direct table access; it must call the consume function only';
+  END IF;
+
+  IF NOT has_table_privilege(definer,'public.governance_proof_receipts','SELECT')
+     OR NOT has_table_privilege(definer,'public.governance_proof_receipts','UPDATE')
+     OR NOT has_table_privilege(definer,'public.receipt_consume_grants','SELECT')
+     OR NOT has_table_privilege(definer,'public.receipt_consume_grants','INSERT')
+     OR NOT has_table_privilege(definer,'public.receipt_consume_grants','DELETE')
+     OR NOT has_function_privilege(definer,
+       'public.append_workspace_governance_event(uuid,text,uuid,text,uuid,text,text,text,text,bytea,jsonb,timestamptz)',
+       'EXECUTE') THEN
+    RAISE EXCEPTION 'FAIL SEC-07b receipt definer is missing a required narrow grant';
+  END IF;
+
+  IF has_table_privilege(verifier,'public.governance_proof_receipts','SELECT')
+     OR NOT has_table_privilege(verifier,'public.governance_proof_receipts','INSERT')
+     OR has_table_privilege(verifier,'public.governance_proof_receipts','UPDATE')
+     OR has_table_privilege(verifier,'public.governance_proof_receipts','DELETE') THEN
+    RAISE EXCEPTION 'FAIL SEC-07b verifier must have INSERT-only receipt registration';
+  END IF;
+
+  RAISE NOTICE 'PASS SEC-07b receipt consume has exact NOLOGIN definer, adapter-only EXECUTE, no adapter table access, and verifier INSERT-only';
+END $t$;
+
+-- ===================================================================================================
 -- SEC-08  A LIMITATION, recorded rather than hidden. The table owner can disable triggers, and a
 --         superuser can do anything. Every guard in this schema is a trigger or a CHECK, so neither
 --         identity is contained by it. This test asserts that the limitation is what we think it is —
