@@ -806,3 +806,26 @@ Original source attribution may be retained only in a separately protected and a
 This is policy approval only. Platform Security co-approval remains required for redaction/pseudonymization, restricted provenance access and retention, Q-020 handling, idempotency/replay, staging/import trust, manifest allowlist and identity-leakage tests. No transfer importer, runtime write path, production grant/key, migration, deployment or real data is authorized.
 
 Reference: docs/phase2/G16_TRANSFER_DATA_PRODUCT_OWNER_DECISION_2026-12-11.md. X-07 technical/security acceptance remains OPEN; OWN-24 blocked; X-06/RF-01 CRITICAL/BLOCKING; G-16 OPEN/BLOCKING; Phase 2 NOT READY; Phase 3 NOT AUTHORIZED; D-014 synthetic-only.
+
+
+---
+
+## 2026-12-15 — Product Owner decision: select Alembic for G-26
+
+**Decision:** Alembic is approved as the project's database migration framework for the PostgreSQL/SQLAlchemy stack. This resolves the framework-selection question only; it is not evidence that migrations have been implemented or accepted.
+
+**Scope boundary:** The existing WS-MIG-01 classification remains in force: migration implementation is a mandatory Phase 3 entry gate and the first Phase 3 task, not a Phase 2 exit deliverable. The Product Owner's approval of Alembic does not move that work into Phase 2, authorize a schema migration now, approve deployment, or permit real student/customer data. D-014 remains synthetic-only.
+
+**Required G-26 acceptance evidence before any Phase 3 runtime schema change or deployment:**
+1. Pin and document the Alembic and SQLAlchemy versions compatible with the project's supported Python/PostgreSQL versions.
+2. Establish an immutable, ordered revision chain with unique revision IDs and explicit parent revisions; the chain must build an empty database without hidden manual SQL.
+3. Demonstrate a data-preserving upgrade from the explicitly supported existing schema baseline, not only a fresh install.
+4. Serialize migration execution across concurrent runners (including a database-level lock or equivalently strong single-runner guarantee); prove duplicate/concurrent invocation cannot apply a revision twice or leave a partial state.
+5. Test interruption, transactional and non-transactional DDL failure, restart/resume, and recovery/forward-fix behavior.
+6. Verify post-migration catalog equivalence for constraints, indexes, triggers, RLS, grants, role membership, SECURITY DEFINER ownership/search_path and tenant boundaries.
+7. Measure representative lock duration, table rewrite, index-build and WAL impact; require an expand/backfill/validate/switch/contract plan for incompatible or data-bearing changes.
+8. Define downgrade policy per revision. Never claim rollback where data loss or irreversible effects make it unsafe; use a documented forward-fix path where required.
+9. Keep migration identity separate from Runtime/Worker/Exporter and other application identities; application roles must have no schema DDL or migration execution authority.
+10. Require exact-head PostgreSQL CI evidence and independent Supervisor review. Production rollout additionally requires separate Operations and Platform Security approvals.
+
+**Not approved:** production migration execution, deployment, destructive downgrade, credentials/secrets, real data, or any production role/grant change. This decision does not close WS-MIG-01; it records the selected tool and preserves its hard Phase 3 gate.
