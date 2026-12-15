@@ -190,6 +190,14 @@ SELECT fz_err('FRZ-05 the background worker cannot freeze a student',
  $q$SELECT freeze_student_for_transfer(gen_random_uuid(),'tok-worker','e9000000-0000-0000-0000-000000000001','d9000000-0000-0000-0000-000000000001',1,'ctl/0.1',0,now())$q$,'42501');
 RESET SESSION AUTHORIZATION;
 
+-- The freeze predicate is an internal SECURITY DEFINER helper, not a public status oracle.
+SET SESSION AUTHORIZATION :"runtime_role";
+SELECT fz_err('FRZ-05b Runtime cannot directly query another student transfer-freeze state',
+ $q$SELECT public.assert_student_not_frozen('e9000000-0000-0000-0000-000000000001')$q$,'42501');
+SELECT fz_err('FRZ-05c Runtime cannot directly invoke the internal ownership resolver',
+ $q$SELECT public.resolve_student_for_barrier('student','e9000000-0000-0000-0000-000000000001')$q$,'42501');
+RESET SESSION AUTHORIZATION;
+
 -- ============================ the freeze itself ============================
 SET SESSION AUTHORIZATION :"ctl_role";
 SELECT fz_err('FRZ-06 a freeze on a stale generation is refused (fail closed)',
