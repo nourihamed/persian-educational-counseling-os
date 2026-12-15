@@ -1028,3 +1028,19 @@ GitHub Actions run #1348 passed on exact head `9408829e181434451ac471ed842b768df
 ## 2026-12-12 — Documentation exact-head CI result
 
 GitHub Actions run #1353 passed on exact documentation head `9acf1b9f942fa800306565fadf2f78c411f45e72` (34/34 workflow steps, no failures). This confirms the current state/security/authority reconciliation after the notification, preferences and file-object write freezes. The disposable transfer-freeze test harness's temporary UPDATE grant remains limited to `workspace_freeze_test`; normal role bootstrap continues to deny application DML on private file objects.
+
+
+---
+
+## 2026-12-15 — WS-MIG-01 Product Owner decision: Alembic selected
+
+The Product Owner approved **Alembic** as the migration framework for the PostgreSQL/SQLAlchemy stack.
+
+This resolves only the framework-selection question. The repository still has no implemented migration chain, supported-baseline upgrade, concurrency serialization, or interruption/recovery evidence. Therefore:
+
+- WS-MIG-01 remains **DEFERRED / mandatory first Phase 3 entry gate**.
+- This is not a Phase 2 exit blocker while the schema remains draft-only and synthetic-only.
+- No migration execution, schema/role/grant change, deployment, or real student/customer data is authorized.
+- Required closure evidence is the pinned Alembic/SQLAlchemy compatibility matrix; immutable ordered revisions; clean install; data-preserving upgrade from the supported existing baseline; database-level concurrent-run lock; interruption and transactional/non-transactional DDL recovery tests; catalog equivalence including RLS/grants/role membership/SECURITY DEFINER/tenant boundaries; measured lock/table-rewrite/WAL impact; per-revision downgrade or forward-fix policy; application/migration role separation; exact-head PostgreSQL CI; and independent Supervisor review.
+
+The detailed acceptance contract is docs/phase2/MIGRATION_G26_ACCEPTANCE_CONTRACT.md. The machine-readable record is docs/phase2/unresolved_items.json. The phase scope classification remains Option B; Product Owner approval of Alembic does not select Option A (moving migration implementation into Phase 2).
