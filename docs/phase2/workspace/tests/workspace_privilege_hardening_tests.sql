@@ -76,16 +76,10 @@ END $t$;
 -- SEC-02b THE PROPERTY THAT ACTUALLY CARRIES THE WEIGHT: no application role may CREATE in a schema that
 --         appears on a definer function's search_path.
 --
---         Several definer functions carry `public` on their search_path. That is worth tightening, and
---         receipt_consume_grant_guard() was tightened, but on its own it is NOT a live hole here — and
---         the review measured that rather than asserting it. Shadowing an unqualified name requires
---         CREATE on the schema, and the measurement is:
---            PUBLIC                              -> cannot CREATE in public
---            runtime / worker / exporter          -> cannot
---            verifier_rt / adapter_rt / synth_exec-> cannot
---            table_owner / function_owner         -> CAN, and they are NOLOGIN and already trusted
---         So this test guards the real precondition. If an application role ever gains CREATE on public,
---         every definer function with `public` on its path becomes exploitable at once, and this fails.
+--         The remaining trusted schema owners (table_owner and function_owner) may CREATE in public;
+--         they are NOLOGIN. PUBLIC and every application role must not. SEC-02c separately enforces
+--         pg_catalog,pg_temp-only paths for SECURITY DEFINER functions, so no definer name resolution
+--         depends on public. This test preserves the independent schema-CREATE boundary as defense in depth.
 -- ===================================================================================================
 DO $t$
 DECLARE v_bad text;
