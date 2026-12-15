@@ -31,7 +31,7 @@ CREATE FUNCTION consume_governance_receipt_and_apply(
   p_event_id             uuid,
   p_effective_at         timestamptz
 ) RETURNS TABLE(event_id uuid, event_sequence bigint)
-LANGUAGE plpgsql SECURITY DEFINER SET search_path = pg_catalog, public AS $body$
+LANGUAGE plpgsql SECURITY DEFINER SET search_path = pg_catalog, pg_temp AS $body$
 DECLARE
   r public.governance_proof_receipts%ROWTYPE;
   v_ws uuid;
@@ -97,7 +97,7 @@ BEGIN
   IF r.canonicalization_version IS DISTINCT FROM 'receipt-canon-v1' THEN
     RAISE EXCEPTION 'unsupported canonicalization version' USING ERRCODE = 'check_violation';
   END IF;
-  IF receipt_payload_digest_v1(p_event_payload) IS DISTINCT FROM r.payload_digest THEN
+  IF public.receipt_payload_digest_v1(p_event_payload) IS DISTINCT FROM r.payload_digest THEN
     RAISE EXCEPTION 'receipt binding mismatch: payload' USING ERRCODE = 'check_violation';
   END IF;
 
