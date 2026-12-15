@@ -2048,3 +2048,18 @@ The measured matrix contains 18 table-level Runtime write surfaces and three col
 - The receipt-specific fixture still does not run the counselor RLS drafts together with receipt consume functions. Combined-fixture integration remains a potential coverage improvement; do not infer it from the two separate passing harnesses.
 
 **Gate unchanged:** Phase 2 NOT READY; Phase 3 NOT AUTHORIZED; D-014 synthetic-only.
+
+## SECURITY DEFINER hardening and exact-head CI reconciliation — 2026-12-15
+
+- The initial search_path hardening commits `c381c03`, `619d389`, `5fefb8e`, `a2df8da`, and `f218e0b` had exact-head CI failures #1393–#1397 in the Governance proof receipts step. Job logs identified the root cause as a malformed dollar-quote opener in `receipt_00_canonical_payload_draft.sql` (`AS $` instead of a matching delimiter). This was corrected with named delimiters `$canonical$` and `$digest$` in commit `bdcf1818e4f11bdefdbc29f4cb8713021502b814`; no test was weakened.
+- Exact-head Actions run **#1398** (ID `49458459979`) on `bdcf1818e4f11bdefdbc29f4cb8713021502b814` completed **SUCCESS**, 34/34. Its job log explicitly records:
+  - SEC-02c: no SECURITY DEFINER function carries `public` on `search_path`;
+  - SEC-07b: receipt consume has exact NOLOGIN definer, adapter-only EXECUTE, no adapter table access, verifier INSERT-only;
+  - receipt freshness RC-FRESH-01..04 passed.
+- The receipt/governance definer functions and canonical helpers now pin `pg_catalog,pg_temp`; custom helper references are schema-qualified. SEC-02c is now a hard failure if a public SECURITY DEFINER function reintroduces `public` on its path.
+- Commit `dd132fa9022bacb640fd4fd1634058a64c2cd856` reconciles the verified hardening in `docs/phase2/RUNTIME_WRITE_01_EFFECTIVE_GRANT_REVIEW_2026-12-15.md`. Its exact-head CI is pending.
+- Commit `d9184ab159465ef421bb363f21a183f2e48c5e03` (SEC-02b commentary reconciliation) has Actions run **#1399** in progress; it is documentation-only. Its final status must be checked before declaring that commit verified.
+
+**RUNTIME-WRITE-01 remains HIGH / OPEN.** The narrow SECURITY DEFINER search-path debt is closed in the synthetic tested routines, but the Runtime authority map remains unmapped/not approved; API/service command mediation is absent; the complete privileged identity inventory and production principal trust remain open.
+
+**Gate unchanged:** Phase 2 NOT READY; Phase 3 NOT AUTHORIZED; D-014 synthetic-only. PR #15 remains Draft and unmerged; no change to `main`.
