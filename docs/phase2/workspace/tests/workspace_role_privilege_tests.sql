@@ -621,3 +621,105 @@ BEGIN
     END LOOP;
   END LOOP;
 END $runtime_write_matrix$;
+
+-- RUNTIME-WRITE-01 extended privilege-surface diagnostic.
+-- Visibility only: enumerate Workspace role graph, schema/database privileges, sequence
+-- privileges and SECURITY DEFINER EXECUTE reachability. This is deliberately not an
+-- allowlist until each command/identity has an approved authority contract.
+DO $runtime_privilege_surface$
+DECLARE
+  prefix text := 'ws_'||current_setting('app.workspace_key')||'_%';
+  r record;
+  s record;
+  p record;
+  v_effective text;
+BEGIN
+  RAISE NOTICE 'WS_PUBLIC_SCHEMA_DATABASE public_create=% database_connect=% database_create=% database_temporary=%',
+    has_schema_privilege('public','public','CREATE'),
+    has_database_privilege('public',current_database(),'CONNECT'),
+    has_database_privilege('public',current_database(),'CREATE'),
+    has_database_privilege('public',current_database(),'TEMPORARY');
+
+  FOR r IN
+    SELECT oid,rolname,rolcanlogin,rolinherit,rolsuper,rolcreatedb,rolcreaterole,
+           rolreplication,rolbypassrls,
+           has_schema_privilege(oid,'public','USAGE') AS schema_usage,
+           has_schema_privilege(oid,'public','CREATE') AS schema_create,
+           has_database_privilege(oid,current_database(),'CONNECT') AS db_connect,
+           has_database_privilege(oid,current_database(),'CREATE') AS db_create,
+           has_database_privilege(oid,current_database(),'TEMPORARY') AS db_temporary
+      FROM pg_roles
+     WHERE rolname LIKE prefix
+     ORDER BY rolname
+  LOOP
+    RAISE NOTICE
+      'WS_ROLE_PRIVILEGE_SURFACE role=% login=% inherit=% super=% createdb=% createrole=% replication=% bypassrls=% schema_usage=% schema_create=% db_connect=% db_create=% db_temporary=%',
+      r.rolname,r.rolcanlogin,r.rolinherit,r.rolsuper,r.rolcreatedb,r.rolcreaterole,
+      r.rolreplication,r.rolbypassrls,r.schema_usage,r.schema_create,
+      r.db_connect,r.db_create,r.db_temporary;
+  END LOOP;
+
+  FOR r IN
+    SELECT member_role.rolname AS member_name,granted_role.rolname AS granted_name,m.admin_option
+      FROM pg_auth_members m
+      JOIN pg_roles member_role ON member_role.oid=m.member
+      JOIN pg_roles granted_role ON granted_role.oid=m.roleid
+     WHERE member_role.rolname LIKE prefix OR granted_role.rolname LIKE prefix
+     ORDER BY member_role.rolname,granted_role.rolname
+  LOOP
+    RAISE NOTICE 'WS_ROLE_MEMBERSHIP member=% granted_role=% admin_option=%',
+      r.member_name,r.granted_name,r.admin_option;
+  END LOOP;
+
+  FOR s IN
+    SELECT seq.oid,ns.nspname,seq.relname
+      FROM pg_class seq
+      JOIN pg_namespace ns ON ns.oid=seq.relnamespace
+     WHERE ns.nspname='public' AND seq.relkind='S'
+     ORDER BY seq.relname
+  LOOP
+    SELECT string_agg(
+             format('%s[USAGE=%s,SELECT=%s,UPDATE=%s]',
+               pr.rolname,
+               has_sequence_privilege(pr.oid,s.oid,'USAGE'),
+               has_sequence_privilege(pr.oid,s.oid,'SELECT'),
+               has_sequence_privilege(pr.oid,s.oid,'UPDATE')),
+             '; ' ORDER BY pr.rolname)
+      INTO v_effective
+      FROM pg_roles pr
+     WHERE pr.rolname LIKE prefix
+       AND (has_sequence_privilege(pr.oid,s.oid,'USAGE')
+         OR has_sequence_privilege(pr.oid,s.oid,'SELECT')
+         OR has_sequence_privilege(pr.oid,s.oid,'UPDATE'));
+    IF v_effective IS NOT NULL THEN
+      RAISE NOTICE 'WS_SEQUENCE_PRIVILEGE sequence=public.% effective_roles=%',s.relname,v_effective;
+    END IF;
+  END LOOP;
+
+  FOR p IN
+    SELECT f.oid,
+           f.oid::regprocedure::text AS signature,
+           pg_get_userbyid(f.proowner) AS owner_name,
+           COALESCE(array_to_string(f.proconfig,','),'(default)') AS pinned_config,
+           COALESCE(string_agg(
+             CASE WHEN acl.grantee=0 THEN 'PUBLIC' ELSE acl.grantee::regrole::text END
+               ||':'||acl.privilege_type,
+             ', ' ORDER BY acl.grantee,acl.privilege_type),'none') AS direct_execute_acl
+      FROM pg_proc f
+      JOIN pg_namespace ns ON ns.oid=f.pronamespace
+      LEFT JOIN LATERAL aclexplode(COALESCE(f.proacl,acldefault('f',f.proowner))) acl ON true
+     WHERE ns.nspname='public' AND f.prosecdef AND f.prokind IN ('f','p')
+     GROUP BY f.oid,f.proowner,f.proconfig
+     ORDER BY f.oid::regprocedure::text
+  LOOP
+    SELECT string_agg(pr.rolname,', ' ORDER BY pr.rolname)
+      INTO v_effective
+      FROM pg_roles pr
+     WHERE pr.rolname LIKE prefix
+       AND has_function_privilege(pr.oid,p.oid,'EXECUTE');
+    RAISE NOTICE
+      'WS_SECURITY_DEFINER_EXECUTE function=% owner=% config=% direct_acl=% public_execute=% effective_workspace_roles=%',
+      p.signature,p.owner_name,p.pinned_config,p.direct_execute_acl,
+      has_function_privilege('public',p.oid,'EXECUTE'),COALESCE(v_effective,'none');
+  END LOOP;
+END $runtime_privilege_surface$;
