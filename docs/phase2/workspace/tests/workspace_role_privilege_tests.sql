@@ -840,6 +840,7 @@ DO $transfer_barrier_acl$
 DECLARE
   k text := current_setting('app.workspace_key');
   fo text := 'ws_'||current_setting('app.workspace_key')||'_freeze_owner';
+  fn text := 'ws_'||current_setting('app.workspace_key')||'_function_owner';
   app_roles text[] := ARRAY[
     'ws_'||current_setting('app.workspace_key')||'_runtime',
     'ws_'||current_setting('app.workspace_key')||'_worker',
@@ -872,7 +873,8 @@ BEGIN
   IF has_function_privilege('public',assert_oid,'EXECUTE')
      OR has_function_privilege('public',resolve_oid,'EXECUTE')
      OR NOT has_function_privilege(fo,assert_oid,'EXECUTE')
-     OR NOT has_function_privilege(fo,resolve_oid,'EXECUTE') THEN
+     OR NOT has_function_privilege(fo,resolve_oid,'EXECUTE')
+     OR NOT has_function_privilege(fn,resolve_oid,'EXECUTE') THEN
     RAISE EXCEPTION 'FAIL WS-ROLE-TRANSFER-BARRIER internal helpers must be private to freeze owner';
   END IF;
 
