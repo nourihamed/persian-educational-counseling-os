@@ -2039,3 +2039,12 @@ The measured matrix contains 18 table-level Runtime write surfaces and three col
 - Exact-head CI for commit `c097248abbf623d9f9b74b6483c632791f52e218` is pending and must be checked before calling the new map verified.
 
 **RUNTIME-WRITE-01 remains HIGH / OPEN.** Runtime command/API mediation is NOT IMPLEMENTED / NOT VERIFIED in this repository snapshot. Phase 2 NOT READY; Phase 3 NOT AUTHORIZED; D-014 synthetic-only.
+
+## SEC-10 fixture-scope reconciliation — 2026-12-15
+
+- Review of the exact #1386 job log found that `workspace_privilege_hardening_tests.sql` runs in the isolated `receipt_test` database. That fixture loads base Workspace, activation/governance and receipt drafts, but not the counselor principal/RLS drafts. Its SEC-10 “no RLS” result is therefore an expected negative control for that receipt-specific fixture, not a claim that the separate counselor-isolation harness lacks RLS.
+- The same #1386 job log separately shows the counselor-isolation harness passing ISO-RLS-03 and G17-RLS-A/B for the tested source families, as well as no-principal fail-closed cases. These are synthetic harness results only; they do not prove production verifier or API-level authorization.
+- Updated `docs/phase2/workspace/tests/workspace_privilege_hardening_tests.sql` in commit `dd3c338b4bdc718cff76819e222881f7a713bb74` to state the fixture boundary explicitly and avoid misleading readers into treating SEC-10 as an end-state claim. Exact-head CI is pending.
+- The receipt-specific fixture still does not run the counselor RLS drafts together with receipt consume functions. Combined-fixture integration remains a potential coverage improvement; do not infer it from the two separate passing harnesses.
+
+**Gate unchanged:** Phase 2 NOT READY; Phase 3 NOT AUTHORIZED; D-014 synthetic-only.
