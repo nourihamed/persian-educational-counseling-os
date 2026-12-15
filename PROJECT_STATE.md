@@ -2030,3 +2030,12 @@ The measured matrix contains 18 table-level Runtime write surfaces and three col
 **RUNTIME-WRITE-01 remains HIGH / OPEN.** Per-command authorization mapping, complete privileged-identity review, and machine-enforced allowlist remain outstanding. RF-01, LIFECYCLE-ACTOR-01, and WS-ISO-01 production verifier remain CRITICAL / OPEN / BLOCKING. G17-H04 remains HIGH / OPEN; G-16 remains DESIGN ONLY / NOT APPROVED; G-26 migration/upgrade/recovery evidence remains a mandatory Phase 3 entry gate.
 
 **Gate unchanged:** Phase 2 NOT READY; Phase 3 NOT AUTHORIZED; D-014 synthetic-only. PR #15 remains Open/Draft/Unmerged and targets `supervisor/phase2-independent-review-2026-12-03`; no change to `main`, no merge, and no production enablement.
+
+## Runtime command-authority mapping — 2026-12-15
+
+- Repository structure was inspected at the current implementation branch: `backend/`, `frontend/`, `tests/`, `scripts/`, and `deployment/` contain only `.gitkeep`. There is no executable API/service implementation to trace; `API.md` is documentation only.
+- Added `docs/phase2/RUNTIME_WRITE_01_COMMAND_AUTHORITY_MAP_2026-12-15.md` in commit `c097248abbf623d9f9b74b6483c632791f52e218`. It maps all 18 observed table-level Runtime write surfaces and the three column-level UPDATE fields to candidate domain intent, explicitly marking each **UNMAPPED / NOT APPROVED** because command handlers, verified actor binding, object-level authorization, transaction paths and regression tests are absent.
+- This is a conservative evidence map, not a decision to revoke or approve grants. No ACL, schema, runtime behavior, or production setting was changed. Do not remove existing grants solely from this inventory; equally, do not treat them as approved product authority.
+- Exact-head CI for commit `c097248abbf623d9f9b74b6483c632791f52e218` is pending and must be checked before calling the new map verified.
+
+**RUNTIME-WRITE-01 remains HIGH / OPEN.** Runtime command/API mediation is NOT IMPLEMENTED / NOT VERIFIED in this repository snapshot. Phase 2 NOT READY; Phase 3 NOT AUTHORIZED; D-014 synthetic-only.
