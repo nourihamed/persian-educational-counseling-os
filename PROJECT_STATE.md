@@ -2072,3 +2072,19 @@ The measured matrix contains 18 table-level Runtime write surfaces and three col
 - Actions run #1402 (ID `49459001555`) tests the Supervisor Review addendum commit `d9edfed7573cfe193b2624306cfb0c6351828fa5`; it is in progress at last observation with no failed step reported.
 
 **Current review gate:** Phase 2 NOT READY; Phase 3 NOT AUTHORIZED; D-014 synthetic-only. PR #15 remains Open/Draft/Unmerged; no change to `main`.
+
+
+## Exact-head CI reconciliation — RUNTIME-WRITE-01 / SECURITY DEFINER review (2026-12-15)
+
+The four previously pending Actions runs were polled to completion and independently matched to their exact head commits:
+
+- Actions run **#1400** (ID `49458876175`) on `dd132fa9022bacb640fd4fd1634058a64c2cd856`: **SUCCESS**, 34/34 workflow steps.
+- Actions run **#1401** (ID `49458898810`) on `7c37bf3c9a7c9ed1ca005a580c341bf1eb3970e1`: **SUCCESS**, 34/34 workflow steps.
+- Actions run **#1402** (ID `49459001555`) on `d9edfed7573cfe193b2624306cfb0c6351828fa5`: **SUCCESS**, 34/34 workflow steps.
+- Actions run **#1403** (ID `49459104444`) on `c2c4b515322d7e56ec95dc60139fcbcb5db7fbd1`: **SUCCESS**, 34/34 workflow steps.
+
+No failures were reported in these four runs. This verifies the exact tested workflow at each listed commit; it does not convert the RUNTIME-WRITE-01 command map into approved authority and does not close any Critical or High blocker.
+
+**Current repository snapshot caveat:** the top-level summary of this file still contains an older 2026-12-12 snapshot and earlier pending-run wording. This appended reconciliation is the newer exact-head evidence. Future readers must use the dated addenda and actual GitHub refs rather than treating the opening snapshot as the latest state.
+
+**Disposition unchanged:** RUNTIME-WRITE-01 HIGH/OPEN; RF-01, LIFECYCLE-ACTOR-01 and WS-ISO-01 CRITICAL/OPEN/BLOCKING; G17-H04 HIGH/OPEN; G-16 DESIGN ONLY/NOT APPROVED; G-26 migration/upgrade/recovery gate outstanding. Phase 2 NOT READY; Phase 3 NOT AUTHORIZED; D-014 synthetic-only. PR #15 remains Open/Draft/Unmerged on the implementation branch, based on the supervisor review branch; no merge, rebase, retarget, force-push or `main` modification.
