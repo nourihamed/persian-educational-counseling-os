@@ -211,7 +211,7 @@ END; $body$;
 --      its owner later), while value -> other value and value -> NULL are refused for every writer,
 --      frozen or not. No path in this repository re-points a guarded row at another student, so this
 --      forbids nothing that exists; it removes the class rather than the one demonstrated instance.
-CREATE FUNCTION student_write_barrier() RETURNS trigger LANGUAGE plpgsql AS $body$
+CREATE FUNCTION student_write_barrier() RETURNS trigger LANGUAGE plpgsql SECURITY DEFINER SET search_path=pg_catalog,pg_temp AS $body$
 DECLARE v_old_key uuid; v_new_key uuid; v_old uuid; v_new uuid;
 BEGIN
   IF TG_OP <> 'INSERT' THEN
