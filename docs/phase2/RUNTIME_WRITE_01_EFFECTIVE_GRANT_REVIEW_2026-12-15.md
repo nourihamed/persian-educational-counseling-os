@@ -63,7 +63,7 @@ The separate NOLOGIN `function_owner` identity emitted the following effective D
 
 Column-level INSERT is also reported on the four `student_entitlements` columns and the `activation_command_log.idempotency_key` / `credit_transactions.transaction_id` columns because their tables have INSERT; it is not an independent column grant. The remaining UPDATE columns are narrow lock/transition fields and must be assessed against their immutable triggers and the exact command body. These are not Runtime grants.
 
-**SECURITY DEFINER evidence from the same exact-head CI family:** SEC-01/02/03 passed (no superuser or LOGIN owner; every definer pins search_path); SEC-02b passed (PUBLIC and application roles cannot CREATE in `public`); SEC-07 passed (no unexpected non-trigger SECURITY DEFINER function is executable by PUBLIC). SEC-02c still reports two functions with `public` on their pinned search_path — `append_workspace_governance_event` and `consume_governance_receipt_and_apply`. The test explicitly records these as hardening debt, not a live exploitable hole under the measured no-application-CREATE boundary. Do not silently relabel that notice as remediation.
+**SECURITY DEFINER evidence:** SEC-01/02/03 passed (no superuser or LOGIN owner; every definer pins search_path); SEC-02b passed (PUBLIC and application roles cannot CREATE in `public`); SEC-07 passed (no unexpected non-trigger SECURITY DEFINER function is executable by PUBLIC). The initial SEC-02c notice identified `append_workspace_governance_event` and `consume_governance_receipt_and_apply` as search-path hardening debt. That debt was corrected and is now enforced as a failure condition: both functions use `pg_catalog, pg_temp`, and custom helper calls are schema-qualified. Exact-head Actions run #1398 on commit `bdcf1818e4f11bdefdbc29f4cb8713021502b814` passed SEC-02c and SEC-07b (34/34).
 
 The Function Owner surface must still be reviewed together with each owned SECURITY DEFINER function, exact EXECUTE grantees, fixed search_path, role-membership graph, and caller/tenant/actor validation. The diagnostic is visibility evidence, not proof that the definer boundary is safe.
 
@@ -122,3 +122,14 @@ Observed for each of the two synthetic Workspaces:
 The same run's SEC-01, SEC-02b, SEC-02c and SEC-07 assertions passed. SEC-02c explicitly retained the hardening notice for `append_workspace_governance_event` and `consume_governance_receipt_and_apply`; the latter is not among the three functions loaded into this particular role-privilege harness, so this diagnostic does not establish its exact effective EXECUTE grantees. SEC-02b confirms PUBLIC and application roles cannot CREATE in `public`, which is why the current notice is not classified as an exploitable shadowing path. The search_path hardening debt remains open.
 
 **Coverage boundary:** this is a catalog snapshot for the roles matching the current Workspace-key prefix, public-schema sequences, and public-schema SECURITY DEFINER routines loaded by the test. It is not a recursive global role-membership audit, does not cover every NOLOGIN identity or non-public schema, does not inventory external credentials, and does not prove service/API command mediation. The pattern used to select Workspace roles is a test harness selector, not a production tenant-discovery mechanism.
+## SECURITY DEFINER follow-up — exact-head run #1398
+
+The following hardening was applied and verified on commit bdcf1818e4f11bdefdbc29f4cb8713021502b814; GitHub Actions run #1398 (ID 49458459979) completed SUCCESS, 34/34:
+
+- append_workspace_governance_event and consume_governance_receipt_and_apply now pin search_path=pg_catalog,pg_temp. Their table/function references are schema-qualified.
+- receipt_canonical_text_v1 and receipt_payload_digest_v1 also pin pg_catalog,pg_temp; recursive/helper calls are explicitly public.receipt_canonical_text_v1.
+- SEC-02c now fails if any public SECURITY DEFINER function includes public on its path. Exact #1398 log: PASS SEC-02c no SECURITY DEFINER function carries public on search_path.
+- New SEC-07b asserts the receipt consume command is owned by the constrained NOLOGIN/NOINHERIT receipt_consume_definer; only governance_adapter_rt receives EXECUTE (apart from owner semantics); adapter has no direct receipt/event table access; verifier is INSERT-only. Exact #1398 log: PASS SEC-07b.
+- Receipt freshness RC-FRESH-01..04 also passed.
+
+This closes the narrow public search-path hardening debt in the tested receipt/governance functions. It does NOT close RUNTIME-WRITE-01: Function Owner DML mapping, all-identity effective privilege inventory, API command mediation, production verifier trust, and object/tenant/actor authorization remain separate open requirements.
