@@ -52,9 +52,11 @@ LANGUAGE sql STABLE SECURITY DEFINER SET search_path = pg_catalog, pg_temp AS $b
   SELECT public.counselor_may_access_student(public.current_principal_membership(),
                                              public.resolve_student_for_barrier(p_kind, p_key));
 $body$;
--- EXECUTE stays with PUBLIC on purpose, like assert_student_not_frozen (SEC-07 allowlist): every role that
--- reads a student-scoped table evaluates these policies, and both functions answer only about the CALLER'S
--- OWN principal. Without a verified principal iso_principal_may_reach is always false.
+-- EXECUTE stays with PUBLIC on iso_principal_may_reach because every role that reads a student-scoped
+-- table evaluates this RLS predicate; it answers only about the CALLER'S OWN verified principal. Its
+-- resolver dependency is not public: resolve_student_for_barrier is executable only by the trusted
+-- function_owner (for this definer call) and freeze_owner (for the transfer trigger). Without a verified
+-- principal iso_principal_may_reach is always false.
 
 -- One generator for every student-scoped table, so a table cannot be missed (ISO-RLS-C1 audits it).
 DO $rls$
