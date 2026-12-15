@@ -15,7 +15,7 @@
 BEGIN;
 
 CREATE FUNCTION receipt_canonical_text_v1(p jsonb) RETURNS text
-LANGUAGE plpgsql IMMUTABLE SET search_path = pg_catalog, pg_temp AS $
+LANGUAGE plpgsql IMMUTABLE SET search_path = pg_catalog, pg_temp AS $canonical$
 DECLARE
   t text;
   s text;
@@ -48,11 +48,11 @@ BEGIN
   END IF;
   RAISE EXCEPTION 'canonical v1: unsupported JSON type %', t USING ERRCODE = 'invalid_parameter_value';
 END;
-$$;
+$canonical$;
 
 CREATE FUNCTION receipt_payload_digest_v1(p jsonb) RETURNS bytea
-LANGUAGE sql IMMUTABLE SET search_path = pg_catalog, pg_temp AS $
+LANGUAGE sql IMMUTABLE SET search_path = pg_catalog, pg_temp AS $digest$
   SELECT pg_catalog.sha256(pg_catalog.convert_to(public.receipt_canonical_text_v1(p), 'UTF8'));
-$$;
+$digest$;
 
 COMMIT;
