@@ -1466,3 +1466,69 @@ Continue Phase 2 remediation on the implementation branch only. Do not merge PR 
 ## Gate Status
 
 **Phase 2: NOT READY. Phase 3: NOT AUTHORIZED. D-014: synthetic-only.** Green exact-head CI confirms the scoped regression suite, not production readiness or Phase 2 approval.
+
+---
+
+# SUPERVISOR REVIEW ADDENDUM — RUNTIME-WRITE-01 & SECURITY DEFINER HARDENING (2026-12-15)
+
+## Phase
+Phase 2 — Database & Domain Model.
+
+## Scope reviewed
+Implementation branch `implementation/phase2-supervisor-remediation-2026-12-04`, current reviewed snapshot `7c37bf3c9a7c9ed1ca005a580c341bf1eb3970e1`; effective Runtime/Function Owner grants, Workspace role catalog diagnostics, SECURITY DEFINER routines, receipt-consume adapter boundary, SEC-10 test fixture scope, API/service implementation presence, command-authority mapping and G-26 migration contract.
+
+## Summary
+The latest work materially improves visibility into effective database privileges and closes the narrow `public` search_path hardening debt in the tested governance/receipt functions. It does not establish an approved Runtime write allowlist or command-level authorization. The repository has no executable backend/frontend/API service implementation to trace; database grants remain draft-schema capabilities without demonstrated API mediation.
+
+## Passed — bounded synthetic evidence
+
+- PUBLIC table/column write assertions passed exact-head run #1380; PUBLIC sequence USAGE/UPDATE assertion passed #1382.
+- Workspace role/schema/database/sequence/SECURITY DEFINER diagnostic passed #1386, 34/34. Job logs showed expected Workspace login-to-group memberships without ADMIN OPTION; only Table Owner and Function Owner had CREATE on `public`; PUBLIC had no CREATE/CONNECT/CREATE/TEMPORARY in the test database; no public sequence privileges were emitted for enumerated Workspace roles.
+- The diagnostic emitted exact effective EXECUTE for the three SECURITY DEFINER routines loaded in that harness. This is bounded to that fixture and does not enumerate every role/function in all schemas.
+- Per-command candidate authority map added in `docs/phase2/RUNTIME_WRITE_01_COMMAND_AUTHORITY_MAP_2026-12-15.md`. All 18 table-level Runtime write surfaces and three column-level UPDATE fields are explicitly UNMAPPED / NOT APPROVED; no API route or service handler is claimed.
+- SEC-10 was corrected to describe its actual isolated `receipt_test` fixture. It is an expected negative control without counselor RLS drafts, not an end-state claim about the separate counselor-RLS harness. The separate harness continues to show positive synthetic ISO-RLS/G17-RLS assertions.
+- SECURITY DEFINER search paths and helper resolution were hardened: `append_workspace_governance_event`, `consume_governance_receipt_and_apply`, `receipt_canonical_text_v1`, and `receipt_payload_digest_v1` use `pg_catalog,pg_temp`; custom helper references are schema-qualified.
+- Exact-head Actions run #1398 / ID `49458459979` on commit `bdcf1818e4f11bdefdbc29f4cb8713021502b814` passed 34/34. Job logs explicitly show SEC-02c (no SECURITY DEFINER function carries `public` on search_path), SEC-07b (receipt consume exact NOLOGIN definer, adapter-only EXECUTE, no adapter table access, verifier INSERT-only), and RC-FRESH-01..04 success.
+- The temporary SQL delimiter regression in commits tested by #1393–#1397 was traced to an incomplete dollar-quote opener in the canonical payload draft and fixed using named dollar-quote delimiters. Those failed CI runs are not represented as successful evidence; #1398 is the exact corrected-head success.
+- PR #15 remains Open/Draft/Unmerged and still targets `supervisor/phase2-independent-review-2026-12-03`. No `main` change or merge occurred.
+
+## Findings
+
+### CRITICAL
+
+- **RF-01 — OPEN / BLOCKING:** Platform Security still has not approved the online ownership/read-fencing protocol, proof binding, full mediation, outage/failover behavior or executable cutover/read race evidence.
+- **LIFECYCLE-ACTOR-01 — OPEN / BLOCKING:** verified actor binding and responsible-counselor object authorization are not established. Lifecycle execution remains NOLOGIN synthetic-only.
+- **WS-ISO-01 production verifier — OPEN / BLOCKING:** test-only key and synthetic assertions do not approve production algorithm, issuer/key lifecycle, transport identity, revocation freshness or deployment separation.
+
+### HIGH
+
+- **RUNTIME-WRITE-01 — OPEN:** 18 effective table-level Runtime write surfaces and three column-level UPDATE fields are observed. The SQL bootstrap's broad grant plus selective revokes is not an approved command allowlist. No API/service implementation exists in `backend/` or `frontend/`; those directories contain only `.gitkeep`. Each command still needs verified actor, object/tenant authorization, audit/provenance, atomicity/idempotency, concurrency tests and exact grant allowlisting. No grants were revoked or expanded in this review.
+- **G17-H04 — OPEN:** immutable Assignment/Activity lifecycle event ledger and atomic verified-principal command path remain absent.
+- **G-26 / WS-MIG-01 — OPEN, mandatory Phase 3 entry gate:** no migrations directory, Alembic configuration or revision chain exists. SQL load order is not a migration history. Clean-install, baseline-upgrade, concurrency serialization, interruption/recovery, role separation, RLS/grant preservation and lock-impact evidence remain absent.
+- **G-16 — DESIGN ONLY / NOT APPROVED:** no SQL/API/migration/runtime write path is approved; trusted-principal, transfer/read-fencing and Platform Security dependencies remain unresolved.
+
+### MEDIUM
+
+- **Receipt + RLS combined fixture:** receipt consume/SEC-01..10 run in isolated `receipt_test`, while counselor RLS is exercised in a separate Workspace harness. The scope is now documented accurately; a future combined integration fixture would add evidence but is not claimed to exist.
+- **G17-M01 — OPEN:** source actor/provenance remains incomplete; unknown actor stays NULL.
+- **M-05 / M-06:** raw duplicate JSON-key rejection and shared SQL/Python canonicalization-vector source remain separate technical debt unless independently closed.
+
+## Architecture / security assessment
+The effective privilege diagnostic is materially better, and the receipt consume function now has a narrowly asserted adapter boundary. The remaining Runtime table grants still lack an implemented command surface. A database role's ability to INSERT/UPDATE is not equivalent to a legitimate counselor operation. RLS tests establish synthetic database row filtering for the covered tables and principal contexts; they do not prove production verifier authenticity, API-level IDOR protection, read mediation across every export/report/file/notification/worker path, or RF-01 ownership fencing.
+
+The SECURITY DEFINER path correction removes a concrete hardening weakness in the tested routines, but it does not make Function Owner's DML safe by itself. Its write set and every other privileged identity still require their own exact authority contract.
+
+## Required changes
+
+1. Continue mapping each of the 18 Runtime table writes and three column updates to an implemented command, or keep it explicitly unapproved and fail-closed.
+2. Build the complete privileged identity inventory, including receipt-consume definer, governance owner, migration/transfer owners, sequence grants and non-public schemas.
+3. Do not expose Runtime writes for G-16/G-17 or lifecycle operations until verified principal, object scope and immutable event contracts are approved and tested.
+4. Keep RF-01, LIFECYCLE-ACTOR-01 and WS-ISO-01 production trust fail-closed pending Platform Security artifacts.
+5. Complete G-26 migration implementation and clean-install/upgrade/recovery/lock-impact evidence before Phase 3 entry.
+6. Re-run independent review on the exact final commit after pending Actions runs complete.
+
+## Recommendation
+Continue Phase 2 remediation on the existing implementation branch only. Do not merge PR #15, do not modify `main`, do not enable production writes/keys/migrations or real student data, and do not start Phase 3.
+
+## Gate Status
+**Phase 2: NOT READY. Phase 3: NOT AUTHORIZED. D-014: synthetic-only.** Exact-head green CI verifies only the tested synthetic scope, not production readiness or Phase 2 approval.
