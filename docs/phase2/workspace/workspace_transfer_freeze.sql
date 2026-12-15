@@ -470,8 +470,11 @@ $$;
 
 REVOKE ALL ON FUNCTION freeze_student_for_transfer(uuid,text,uuid,uuid,bigint,text,integer,timestamptz) FROM PUBLIC;
 REVOKE ALL ON FUNCTION unfreeze_student_after_abort(text,uuid,text) FROM PUBLIC;
--- Every writer reaches this through its table's barrier trigger, so EXECUTE stays open; the privilege
--- that matters is who may CREATE or REMOVE a freeze, not who may be refused by one.
-GRANT EXECUTE ON FUNCTION assert_student_not_frozen(uuid) TO PUBLIC;
+-- The barrier predicate is an internal helper, not a public status oracle. The trigger function runs
+-- SECURITY DEFINER as the dedicated freeze owner and receives explicit EXECUTE during role setup.
+-- Ordinary application roles must not call this predicate directly because it bypasses RLS and reveals
+-- whether an arbitrary student's transfer is frozen.
+REVOKE ALL ON FUNCTION assert_student_not_frozen(uuid) FROM PUBLIC;
+REVOKE ALL ON FUNCTION resolve_student_for_barrier(text,uuid) FROM PUBLIC;
 
 COMMIT;
