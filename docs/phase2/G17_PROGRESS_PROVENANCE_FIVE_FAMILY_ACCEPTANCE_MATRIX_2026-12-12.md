@@ -113,3 +113,24 @@ Before implementation, obtain explicit decisions for each source family:
 **LIFECYCLE-ACTOR-01: CRITICAL / OPEN / BLOCKING.** This matrix does not remediate or authorize lifecycle command execution.
 
 **Phase 2: NOT READY. Phase 3: NOT AUTHORIZED. PR #15 remains Draft and unmerged. D-014 synthetic-only.**
+
+
+---
+
+## 2026-12-17 Product Owner decision reconciliation (supersedes §5 undecided-policy prompts)
+
+The Product Owner has now explicitly approved all nine G17-M01 policies. The previous §5 questions are retained as historical review prompts and are **superseded for policy selection** by `G17_M01_PRODUCT_OWNER_DECISIONS_SUPPLEMENT_2026-12-17.md`:
+
+- StudySession A3: student performer; authenticated recorder separately attributed.
+- TestAttempt B1: authenticated student only may originate own attempt.
+- ExamResult C4: no MVP write/actor attribution.
+- Review D3: student completion acknowledgement and counselor review are separate typed actions.
+- ClassSessionAttendance E2: student self-check-in claim plus separate authorized counselor/instructor verification; claim alone is not verified attendance.
+- Corrections A: no correction path in MVP.
+- Historical actor visibility A: protected audit attribution; former counselor identity hidden from destination counselor.
+- Historical backfill A: never infer/backfill; unknown actor remains NULL.
+- External/automated sources: prohibited in MVP; later versions only through separately approved authenticated APIs; no direct DB writes.
+
+**Important distinction:** policy questions are closed; implementation acceptance remains open. Current SQL still has no event-specific actor provenance columns/events for these source families, and all five `progress_base_facts.source_actor_membership_id` projections remain explicitly NULL. Existing G17-12..25 tests prove the fail-closed Runtime DML boundary and NULL projection/catalog shape; they do not prove positive actor attribution for A3/B1/D3/E2. The existing row-level actor fixture remains NULL-only. See `G17_M01_IMPLEMENTATION_CONTRACT_AND_ACCEPTANCE_GAPS_2026-12-17.md` for the binding command and test contract.
+
+**G17-M01: policy CLOSED; implementation/evidence OPEN / MEDIUM.** RF-01 and LIFECYCLE-ACTOR-01 remain CRITICAL/OPEN/BLOCKING. Phase 2 NOT READY; Phase 3 NOT AUTHORIZED; D-014 synthetic-only.
