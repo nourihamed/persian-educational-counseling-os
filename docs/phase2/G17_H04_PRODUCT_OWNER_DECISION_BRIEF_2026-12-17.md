@@ -79,3 +79,22 @@ Regardless of decisions:
 G17-H04 remains HIGH / OPEN until these product semantics are settled, Platform Security approves the trusted command boundary, the event model and commands are implemented, and the complete acceptance matrix passes on exact-head PostgreSQL CI with independent Supervisor review.
 
 Phase 2 remains NOT READY; Phase 3 remains NOT AUTHORIZED. PR #15 remains Open/Draft/Unmerged.
+
+---
+
+## 2026-12-17 — Final Product Owner decision record (supersedes the unselected status above)
+
+The "Decision request only / No option selected" status and the four NOT SELECTED rows above are historical and are superseded by the Product Owner's explicit final approval on 2026-12-17, confirmed after review of the consolidated decision set.
+
+| Item | Final Product Owner selection | Final policy |
+|---|---|---|
+| D1 reason representation and governance | **B + Platform-only governance A** | Mandatory Platform-controlled reason code; optional explanatory note; only Platform may define/modify official codes. |
+| D2 correction authority | **B** | Original event author or currently responsible counselor may append a correction; mandatory reason code and original-event reference; reauthorize at correction time. |
+| D3 Assignment `reviewed` semantics | **B (clarified by the Product Owner)** | Responsible counselor confirms actual performance of the reported activity; no certification of quality, correctness, mastery or learning outcome. This clarification supersedes the earlier option wording that implied mandatory outcome/feedback. |
+| D4 due-date changes | **B** | Student may request; currently responsible counselor must approve before official due date changes; preserve request/decision/change history. |
+
+The full consolidated policy, including the four earlier decisions about permitted actor classes, student completion reporting, append-only corrections and reason/note requirements, is recorded in `G17_H04_PRODUCT_OWNER_DECISIONS_SUPPLEMENT_2026-12-17.md`.
+
+**Remaining implementation specification:** Platform-owned code catalogue (IDs, labels, versioning, command applicability), bounded note policy, due-date request state model and effective-time details. These are not new Product Owner decisions unless a material policy trade-off arises; Supervisor must review the proposed specification.
+
+**Gate unchanged:** G17-H04 HIGH/OPEN pending Platform Security-approved trusted command boundary, append-only event implementation, atomic commands, due-date request/history implementation, executable acceptance tests and independent review. RF-01 and LIFECYCLE-ACTOR-01 remain CRITICAL/OPEN/BLOCKING. No schema/API/runtime write/grant/production trust/migration/deployment/real-data authorization. Phase 2 NOT READY; Phase 3 NOT AUTHORIZED; D-014 synthetic-only.
