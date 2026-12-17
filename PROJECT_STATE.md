@@ -2206,3 +2206,8 @@ Actions run #1424 passed on exact PR #15 head `85f0197e49245f6d3a4a0a3c1dd132e86
 - Classified PROGRAM-PLAN-AUTHORITY-01 as HIGH/OPEN under RUNTIME-WRITE-01. No schema/ACL change was made; this is a design/evidence finding, not a production exploit claim.
 - Actions run #1433 (ID `50007084840`) completed SUCCESS (34/34) on exact prior head `46e674a54067637e74f2bf6950cfbbd2b2dd072d`. It predates the finding document commit and does not test the new finding's missing assertions; exact-head CI is required for the new head.
 - RF-01 and LIFECYCLE-ACTOR-01 remain CRITICAL/OPEN/BLOCKING. Phase 2 NOT READY; Phase 3 NOT AUTHORIZED; PR #15 Open/Draft/Unmerged; D-014 synthetic-only.
+
+
+### Scope clarification — PROGRAM-PLAN-AUTHORITY-01 (2026-12-17)
+
+D-012 / Q-013 already resolve MVP ProgramTemplate/ProgramVersion ownership as tenant/Workspace-only; Platform/shared templates are outside MVP. The finding does not reopen that PO decision. The remaining gap is enforcement and tests proving Workspace-local template/version isolation and authorized writes, plus StudentPlan responsible-counselor and verified creator/approver provenance. The finding document now clarifies this boundary. No schema/ACL changes.
