@@ -617,7 +617,7 @@ recommended gate impact is the implementation agent's **recommendation** for ite
 `BLOCKING` items keep the Phase 2 gate closed; `NON_BLOCKING_FAIL_CLOSED` items are held by a database
 behaviour that refuses rather than guesses; `LATER_PHASE` items belong to a phase that has not started;
 `NON_BLOCKING_TECHNICAL_DEBT` items are Supervisor-defined hardening that does not block the gate.
-**Not every item is a decision only.** `code_can_resolve` is `partly` or `yes` for 21 of the 38: after the
+**Not every item is a decision only.** `code_can_resolve` is `partly` or `yes` for 24 of the 41: after the
 named decision, the remaining work is ordinary implementation with tests.
 
 | ID | Kind | Code can resolve | Recommended gate impact | Closure evidence |
@@ -635,6 +635,7 @@ named decision, the remaining work is ordinary implementation with tests.
 | WS-ISO-01 | IMPLEMENTATION_DEFECT, PLATFORM_SECURITY_DECISION | partly | BLOCKING | A decided caller-binding mechanism; row-level security on every student-scoped table keyed to counselor_may_access_student; ISO-GAP-01..03 turned from OPEN into failing-if-reachable assertions; cross-counselor negative tests run AS each counselor's own identity rather than as the shared runtime role; independent review. |
 | PROGRAM-PLAN-AUTHORITY-01 | IMPLEMENTATION_DEFECT, SUPERVISOR_FINDING | partly | BLOCKING | Enforce the approved tenant/Workspace-only template boundary; bind StudentPlan responsible-counselor and creator/approver provenance to trusted authority; narrow Runtime grants to approved commands; add wrong-counselor/student/Workspace, revoked-membership, forged-actor, publication concurrency/replay and direct-SQL negative tests; exact-head CI and independent Supervisor review. |
 | NOTIFICATION-RECIPIENT-READ-01 | IMPLEMENTATION_DEFECT, SUPERVISOR_FINDING | partly | BLOCKING | Recipient-bound restrictive RLS for notifications; self-only preferences RLS or Runtime SELECT revoked; same-student/different-recipient, Workspace-level, no-principal, revoked, wrong-Workspace and stale-generation negative tests; exact-head CI and independent review. |
+| AUDIT-ACTOR-ATTRIBUTION-01 | IMPLEMENTATION_DEFECT, SUPERVISOR_FINDING | partly | BLOCKING | Direct Runtime INSERT denied or verified-principal command-only writes; forged/NULL/revoked/wrong-Workspace actor denial; target-scope validation; atomic audit+state transition; concurrency/revocation tests; exact-head CI and independent Supervisor review. |
 | OQ-D | PRODUCT_OWNER_DECISION, LATER_OPERATIONAL_DEPENDENCY | no | LATER_PHASE | Decided objectives, then an operations phase with measured restore and failover drills. |
 | OQ-E | PRODUCT_OWNER_DECISION, LATER_OPERATIONAL_DEPENDENCY | partly | LATER_PHASE | Decided thresholds, a controller implementation, and end-to-end cutover tests including timeout and recovery. |
 | PS-1 | PLATFORM_SECURITY_DECISION | no | NON_BLOCKING_FAIL_CLOSED | A recorded Platform Security decision, then verifier tests against the chosen algorithm. |
