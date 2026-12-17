@@ -2231,3 +2231,12 @@ D-012 / Q-013 already resolve MVP ProgramTemplate/ProgramVersion ownership as te
 - Open access-path gap: no backend, object-storage adapter, ingestion/scanning pipeline, KMS integration, signed-URL issuer/download gateway, export service or notification delivery worker exists. Existing DB tests cannot prove authorization at byte download/export/delivery time or immediate invalidation of already-issued URLs after revocation/transfer.
 - PRIVATE-DATA-ACCESS-01 classified HIGH/OPEN under RF-01. Recommendation: preserve deny-by-default grants; prefer a download gateway that revalidates verified principal and current Control Plane ownership generation on every request. Any pre-signed URL model requires an explicitly bounded and approved residual exposure window.
 - OPS-NOTIF-DELIVERY remains OPEN. RF-01 remains CRITICAL/OPEN/BLOCKING. D-014 synthetic-only. Phase 2 NOT READY; Phase 3 NOT AUTHORIZED.
+
+
+## 2026-12-17 — NOTIFICATION-RECIPIENT-READ-01
+
+- Added `docs/phase2/NOTIFICATION_RECIPIENT_READ_FINDING_2026-12-17.md` at commit `9126cb97a13ad13dda2bb35420d622da08a72b4d`.
+- Finding: generic counselor RLS scopes `in_app_notifications` by subject student, not by `recipient_platform_user_id`. A counselor may therefore read another recipient's notification about a student in their own caseload. Existing RLS tests only cover a notification about another counselor's student and miss same-student/different-recipient access.
+- `notification_preferences` is not student-scoped, Runtime has SELECT, and no self-only RLS read policy is present in the reviewed draft.
+- Classified NOTIFICATION-RECIPIENT-READ-01 as HIGH/OPEN under RF-01. Machine-readable and Markdown registers updated; exact-head CI required.
+- No RLS/grant/schema change made. Keep notification reads/delivery fail-closed; D-014 synthetic-only; RF-01 CRITICAL/OPEN/BLOCKING; Phase 2 NOT READY; Phase 3 NOT AUTHORIZED.
