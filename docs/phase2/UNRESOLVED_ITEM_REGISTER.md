@@ -58,6 +58,10 @@ One item below is marked **FACTUALLY CORRECTED** rather than open or resolved: a
 | WS-AUTHZ-RACE-01 | K1 Student -> K2 Assignment -> K3 Membership -> K4 Role locks implemented with revocation races | OPEN | Production plan writes remain blocked; exact-head CI pending | Yes, only while plan writes stay NOLOGIN synthetic-only | Supervisor |
 | WS-LIFECYCLE-ACTOR-01 | Lifecycle actor binding incomplete; runtime EXECUTE contained; LE-1/LE-2/LE-3 lock-order tests passed exact-head run #1126 | OPEN | CRITICAL: verified-principal/object-scope authorization still absent | Only NOLOGIN synthetic execution; no operational runtime use | Supervisor / Platform Security / PO |
 | WS-PROGRESS-RISK-01 | Typed read-only Progress projection implemented; source actor/provenance and policy gaps remain | PARTIALLY_DECIDED | HIGH: complete typed fact set, actor provenance and G-17 event/time policy incomplete; Risk writes fail closed | Synthetic read-only projection only; no Risk writes or mastery formulas | Implementation agent / Product Owner / Supervisor |
+| G-16 | DailyRoutine counter ledger design, ownership-generation proof and Platform trust dependencies | OPEN | HIGH / BLOCKING for G-16 | Design-only; no schema/runtime writes; synthetic-only | Supervisor / Product Owner / Platform Security |
+| PROGRAM-PLAN-AUTHORITY-01 | ProgramTemplate, ProgramVersion and StudentPlan authority/provenance | OPEN | HIGH / BLOCKING under RUNTIME-WRITE-01 | Synthetic-only; no production writes | Supervisor / Product Owner / Platform Security |
+| NOTIFICATION-RECIPIENT-READ-01 | Recipient-level notification and preference read isolation | OPEN | HIGH under RF-01 | Fail-closed; no notification delivery | Supervisor / Platform Security |
+| AUDIT-ACTOR-ATTRIBUTION-01 | Verified-principal binding for Runtime audit-event actor attribution | OPEN | HIGH | Synthetic-only; direct Runtime INSERT remains a draft finding | Supervisor / Platform Security |
 
 ---
 
