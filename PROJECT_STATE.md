@@ -1,4 +1,4 @@
-# CURRENT PROJECT STATE — PHASE 2 (verified 2026-12-12; exact-head Actions #1358)
+# CURRENT PROJECT STATE — PHASE 2 (verified 2026-12-17; exact-head Actions #50039670062 plus later documentation-only reconciliation)
 
 ## Authoritative current snapshot
 
@@ -11,11 +11,11 @@
 | PR #15 | Open / Draft / Unmerged; https://github.com/nourihamed/persian-educational-counseling-os/pull/15 |
 | PR #15 head branch | `implementation/phase2-supervisor-remediation-2026-12-04` |
 | PR #15 base branch | `supervisor/phase2-independent-review-2026-12-03`; not `main` |
-| Latest exact-head CI evidence recorded in PR #15 | Actions run #1358, commit `f36ad377e803346cc654ee76c9ce2d7574e71472`, SUCCESS, 34/34 workflow steps |
+| Latest completed CI on a PR head | Actions run #50039670062, commit `78ab3dd04a02eed7cd923c691c582024d5193d41`, SUCCESS, 34/34 steps; later documentation-only commits are pending exact-head CI |
 | `main` | No change is authorized or claimed by this Phase 2 continuation |
 | Merge/rebase/force-push | None authorized or performed |
 
-Run #1358 verifies the exact documentation-reconciliation head and the previously wired PostgreSQL 16 draft suites. It does not close unresolved security/domain findings, and it does not prove that proposed future acceptance cases are implemented.
+Run #50039670062 verifies the exact PR head `78ab3dd04a02eed7cd923c691c582024d5193d41` and the currently wired PostgreSQL 16 draft suites. Documentation-only reconciliation commits after that SHA require a fresh exact-head run. No CI run closes unresolved security/domain findings or proves proposed future acceptance cases are implemented.
 
 ### Product Owner decisions now approved
 
