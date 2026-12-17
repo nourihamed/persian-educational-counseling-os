@@ -79,3 +79,8 @@ Do not treat the current grants as approved product authority. Keep all writes s
 - LIFECYCLE-ACTOR-01: **CRITICAL / OPEN / BLOCKING**.
 - Phase 2: **NOT READY**. Phase 3: **NOT AUTHORIZED**.
 - PR #15: **Open / Draft / Unmerged**. D-014: **synthetic-only**.
+
+
+## Scope clarification — existing D-012 / Q-013 decision
+
+The Product Owner has already resolved that MVP ProgramTemplate and ProgramVersion records are tenant/Workspace-owned only; Platform-owned/shared templates are outside MVP (D-012 / Q-013). This is not a new Product Owner decision request. The per-Workspace database-local foreign keys and membership references are consistent with a coarse Workspace boundary, and the remediation must preserve that approved tenant-only scope. The open issue is enforcement and evidence: the schema/role/test package must prove that template/version rows cannot be routed, referenced or mutated across Workspace boundaries and that only authorized members can perform permitted writes within their own Workspace. The remaining StudentPlan responsible-counselor, creator/approver provenance and transfer-history semantics must likewise align with the existing PO-approved separation of ownership from historical records. This clarification supersedes any wording in this finding that could be read as reopening the Platform/shared-template product decision.
