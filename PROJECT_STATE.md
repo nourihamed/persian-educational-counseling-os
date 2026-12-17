@@ -2353,3 +2353,20 @@ The Product Owner explicitly confirmed the consolidated G17-H04 decision set. Th
 4. **Reason-code governance — A:** official controlled vocabulary is Platform-defined/managed; Workspace and counselor additions/edits are prohibited. Applicable code mandatory; explanatory text optional.
 
 The original G17-H04 Product Owner policy questions are now DECIDED. This does not close G17-H04 implementation/security acceptance: trusted verified-principal command boundary, append-only event ledger, atomic projection update, due-date request/history implementation, code-catalogue specification, exhaustive PostgreSQL tests and independent review remain open. No schema/API/runtime write/grant/production trust/migration/deployment/real-data authorization. RF-01 and LIFECYCLE-ACTOR-01 remain CRITICAL/OPEN/BLOCKING; G17-H04 HIGH/OPEN; Phase 2 NOT READY; Phase 3 NOT AUTHORIZED; D-014 synthetic-only.
+
+
+## 2026-12-17 — G17-M01 final Product Owner decision reconciliation
+
+The Product Owner explicitly approved all nine G17-M01 policy decisions. Full record: `docs/phase2/G17_M01_PRODUCT_OWNER_DECISIONS_SUPPLEMENT_2026-12-17.md`.
+
+- StudySession A3: student performer and authenticated recorder are separate roles.
+- TestAttempt B1: student-only originator; counselor may view/analyze but cannot originate the attempt.
+- ExamResult C4: no actor attribution or application writes in MVP.
+- Review D3: student completion and counselor review are separate typed actions; existing Review status contract remains unchanged.
+- ClassSessionAttendance E2: student self-check-in is a claim; separately authorized counselor/instructor verification is required for verified attendance.
+- Corrections A: no correction path in MVP.
+- Historical visibility A: preserve provenance in protected audited view; hide former counselor identity from destination counselor.
+- Backfill A: never infer/backfill; unknown actor remains NULL.
+- External/automated sources: prohibited in MVP. Later integrations only through separately approved authenticated APIs with distinct integration identity, narrow scope, source/evidence attribution and audit; direct database writes are prohibited.
+
+Policy selection does not authorize schema/API/runtime DML, grants, production keys, migration, deployment, external integration enablement or real student/customer data. Per-family trusted command contracts, API authorization, protected reads, verifier-role implementation, abuse controls and tests remain open. RF-01, LIFECYCLE-ACTOR-01 and WS-ISO-01 production principal trust remain open blockers. Phase 2 NOT READY; Phase 3 NOT AUTHORIZED; D-014 synthetic-only. PR #15 remains Draft/unmerged.
