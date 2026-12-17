@@ -4,6 +4,12 @@ Format: Keep it simple — date, phase, summary. Prefixes per Master Prompt §62
 
 ## [Unreleased]
 
+### 2026-12-17 — Supervisor security and exact-head review
+- Added independent findings for private file/export/delivery access, notification recipient reads, audit actor attribution, Program/Plan authority and curriculum ownership/runtime writes.
+- Reconfirmed that backend, frontend, tests and deployment directories contain only placeholders; no executable service paths are available for end-to-end authorization review.
+- Exact-head Actions run #50039670062 passed 34/34 on `78ab3dd04a02eed7cd923c691c582024d5193d41`; subsequent documentation-only reconciliation commits require exact-head CI.
+- Phase 2 remains NOT READY; Phase 3 NOT AUTHORIZED; D-014 synthetic-only. No schema/ACL/runtime/migration/deployment change or merge.
+
 ### 2026-11-20 — WS-ISO-01 caller binding (B, test-only key); WS-PLAN-01 decisions A2/B1/C1/D1/E1 (draft SQL; synthetic)
 `security/feat/test/docs:`
 - **New `workspace_principal_assertion_draft.sql`:** signed, short-lived principal assertions verified in the
