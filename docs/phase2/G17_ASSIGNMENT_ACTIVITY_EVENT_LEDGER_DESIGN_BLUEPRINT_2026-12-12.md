@@ -159,3 +159,19 @@ The positive and negative transition tests must cover all actor/from/to tuples, 
 - G17-M01: **MEDIUM / OPEN**; event provenance semantics must align with this event model but remain a distinct source-fact issue.
 - Phase 2: **NOT READY**. Phase 3: **NOT AUTHORIZED**.
 - PR #15: Open / Draft / Unmerged. D-014 synthetic-only.
+
+
+---
+
+## 2026-12-17 — Product Owner decisions superseding Section 6 open policy inputs
+
+The Product Owner has now resolved the four policy inputs that Section 6 previously listed as open. This addendum supersedes only those four statements; the technical and security gates remain.
+
+1. **Reason vocabulary:** mandatory controlled reason code; explanatory note optional. Official code vocabulary is Platform-defined/managed only. Workspaces/counselors cannot add or edit codes.
+2. **Correction authority:** original event author or currently responsible counselor may append a correction event; mandatory controlled reason code and explicit reference to original event. Reauthorize verified identity and scope at command time. Never edit/delete the original event.
+3. **Reviewed semantics:** Assignment `reviewed` means the currently responsible counselor has checked and confirmed actual performance of the reported activity. It is not a quality, correctness, mastery or learning-outcome certification.
+4. **Due-date changes:** student may request a due-date change; only currently responsible counselor may approve and change the official date. Preserve auditable request, rejection/approval and change history.
+
+The exact Platform-owned reason-code catalogue, stable identifiers, versioning, applicability by command and validation constraints remain implementation specification. Effective-time details not already governed by the approved overdue/as-of policy must be explicitly specified and reviewed.
+
+**No implementation authorization:** trusted verified-principal command boundary, append-only event tables, atomic commands, RF-01 ownership/read fence, exact-head PostgreSQL acceptance tests and independent review remain mandatory. No schema/API/runtime write/grant/production key/migration/deployment/real-data authorization. G17-H04 HIGH/OPEN; Phase 2 NOT READY; Phase 3 NOT AUTHORIZED; D-014 synthetic-only.
