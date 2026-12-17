@@ -2196,3 +2196,46 @@ RF-01 remains blocking. Do not merge PR #15 or start Phase 3.
 
 ## Gate
 **Phase 2 NOT READY. Phase 3 NOT AUTHORIZED. D-014 synthetic-only.**
+
+
+
+---
+
+# SUPERVISOR REVIEW ADDENDUM — RF-01 PLATFORM SECURITY DECISION READINESS (2026-12-17)
+
+## Scope reviewed
+Compared the Product Owner's RF-01 Option A decision, the 12-row Platform Security decision matrix, the design acceptance checklist and the current-head RF-01 source review.
+
+## Summary
+The Product Owner decision is clear: every protected student-data read requires an online authoritative ownership check, with no stale local projection/cache fallback and fail-closed behavior. This resolves the product direction, not the technical design. No completed Platform Security approval response for RF01-D01..D12 is evidenced in the inspected repository. All twelve remain OPEN.
+
+Added `docs/phase2/RF01_PLATFORM_SECURITY_RESPONSE_TEMPLATE_2026-12-17.md` to make the response actionable and auditable. It assigns accountable role categories without inventing individual approvers and specifies approval evidence and Product Owner escalation boundaries.
+
+## Critical design point
+A request-start ownership check alone does not satisfy the PO invariant if the protected bytes can be released after the cutover commit. Platform Security must define the read and cutover linearization points and prove the release/cutover serialization for buffered responses, streaming, files and queued notifications. A pre-cutover authorization cannot be treated as an indefinite post-cutover release permission.
+
+## Decision status
+- RF01-D01 authority/consistency: OPEN.
+- RF01-D02 read/cutover serialization: OPEN.
+- RF01-D03 proof/request binding: OPEN.
+- RF01-D04 enforcement location: OPEN.
+- RF01-D05 caller identity: OPEN.
+- RF01-D06 failure semantics: OPEN.
+- RF01-D07 pooling/transaction context: OPEN.
+- RF01-D08 complete mediation: OPEN.
+- RF01-D09 destination activation: OPEN.
+- RF01-D10 concurrency/recovery: OPEN.
+- RF01-D11 audit/operations: OPEN.
+- RF01-D12 capacity/availability: OPEN.
+
+No named Platform Security approver was found in the reviewed decision records; only the accountable team/role is recorded. Do not assign a person by inference. If the proposed design changes the Product Owner's invariant or requires a material product/cost/availability trade-off, return that exact trade-off to the Product Owner.
+
+## Required changes
+1. Platform Security completes the response register with named accountable approvers, versioned design references and evidence for each decision.
+2. Provide the full read-path inventory, including external repositories/services if any.
+3. Prove deterministic read-release/cutover serialization and fail-closed behavior.
+4. Implement only after design approval; then execute exact-head PostgreSQL and service integration tests.
+5. Obtain independent Supervisor review before closing RF-01.
+
+## Gate
+**RF-01 CRITICAL / OPEN / BLOCKING. Phase 2 NOT READY. Phase 3 NOT AUTHORIZED. D-014 synthetic-only.**
