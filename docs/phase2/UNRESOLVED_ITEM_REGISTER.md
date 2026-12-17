@@ -1147,3 +1147,14 @@ Added `docs/phase2/G17_TESTATTEMPT_STUDENT_ORIGIN_CONTRACT_2026-12-17.md`. The c
 - Counselor analysis is separate from attempt creation/submission; `analyst_membership_id` alone is not verified identity.
 - No SQL/API/DML/EXECUTE grant/migration or executable test changes authorized or made.
 - RF-01 and LIFECYCLE-ACTOR-01 remain CRITICAL/OPEN/BLOCKING; Phase 2 NOT READY; Phase 3 NOT AUTHORIZED; D-014 synthetic-only.
+
+ 
+## 2026-12-17 — G17-M01 Review D3 design contract
+
+Added `docs/phase2/G17_REVIEW_STUDENT_COMPLETION_COUNSELOR_ASSESSMENT_CONTRACT_2026-12-17.md`. Current Review schema has a single state/completion timestamp and no distinct student completion actor or counselor assessment event. Review Series executor metadata is not a human actor. Existing tests cover scheduling/state/integrity but not positive D3 actor workflows.
+
+- Review D3 policy: DECIDED; dual-action design: PREPARED subject to explicit G-15 state-mapping validation; implementation/evidence: OPEN.
+- Proposed mapping: student acknowledgement alone drives scheduled→completed; counselor assessment is a separate immutable event and never changes Review state or certifies mastery.
+- Student principal mapping and counselor current-responsibility freshness require Platform Security approval.
+- No SQL/API/DML/grants/migration or executable test changes authorized or made.
+- RF-01 and LIFECYCLE-ACTOR-01 remain CRITICAL/OPEN/BLOCKING; Phase 2 NOT READY; Phase 3 NOT AUTHORIZED; D-014 synthetic-only.
