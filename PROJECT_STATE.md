@@ -2195,3 +2195,14 @@ Actions run #1424 passed on exact PR #15 head `85f0197e49245f6d3a4a0a3c1dd132e86
 - The curriculum test file explicitly excludes platform-vs-Workspace ownership, licensing and cross-Workspace custom-curriculum isolation. The domain contract requires Platform reference immutability but remains DRAFT / NOT APPROVED; WS-DOM-05 is open.
 - Classified CURRICULUM-OWNERSHIP-01 as HIGH / OPEN within RUNTIME-WRITE-01. No ACL/schema change was made. Supervisor recommendation is interim Runtime write denial on subjects/chapters/topics until ownership and command semantics are approved and enforced; this is not a PO decision.
 - Latest exact-head CI is required for this documentation commit. Phase 2 NOT READY; Phase 3 NOT AUTHORIZED; PR #15 Open/Draft/Unmerged; D-014 synthetic-only.
+
+
+## 2026-12-17 — PROGRAM-PLAN-AUTHORITY-01 independent review
+
+- Added `docs/phase2/PROGRAM_PLAN_AUTHORITY_FINDING_2026-12-17.md` at commit `778b6bbf98070f599c087de11e3f8bceab5fad79`.
+- Reviewed the exact schema, Runtime role bootstrap, privilege tests and Workspace test-directory inventory. The ProgramTemplate/ProgramVersion/StudentPlan/StudentPlanVersion schema exists, but authority and test coverage are incomplete.
+- Runtime retains broad table-level UPDATE on `program_templates` and `program_versions`; Runtime INSERT on `student_plan_versions` includes caller-supplied `created_by_membership_id` and `approved_by_membership_id` without a demonstrated verified-principal binding. The dedicated Workspace test directory has no program/template/student-plan-specific test file.
+- The shared published-version trigger protects already-published rows from later mutation but does not implement actor authorization, publication command semantics, or a full audit/concurrency contract.
+- Classified PROGRAM-PLAN-AUTHORITY-01 as HIGH/OPEN under RUNTIME-WRITE-01. No schema/ACL change was made; this is a design/evidence finding, not a production exploit claim.
+- Actions run #1433 (ID `50007084840`) completed SUCCESS (34/34) on exact prior head `46e674a54067637e74f2bf6950cfbbd2b2dd072d`. It predates the finding document commit and does not test the new finding's missing assertions; exact-head CI is required for the new head.
+- RF-01 and LIFECYCLE-ACTOR-01 remain CRITICAL/OPEN/BLOCKING. Phase 2 NOT READY; Phase 3 NOT AUTHORIZED; PR #15 Open/Draft/Unmerged; D-014 synthetic-only.
