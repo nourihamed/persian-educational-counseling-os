@@ -1125,3 +1125,14 @@ All nine G17-M01 policy decisions were explicitly approved. Authoritative record
 - External/automated sources: prohibited in MVP; future integrations only via separately approved authenticated APIs with distinct integration principal, scoped authorization, source/evidence attribution and audit. No direct DB writes.
 
 This resolves policy selection only. Trusted commands, provenance implementation, protected reads, API authorization, anti-abuse controls and tests remain open. The counselor-only verifier role is no longer an open Product Owner question. Application DML remains denied. RF-01 and LIFECYCLE-ACTOR-01 remain CRITICAL/OPEN/BLOCKING; Phase 2 NOT READY; Phase 3 NOT AUTHORIZED; D-014 synthetic-only.
+
+ 
+## 2026-12-17 — G17-M01 StudySession A3 design contract
+
+Added `docs/phase2/G17_STUDYSESSION_PERFORMER_RECORDER_CONTRACT_2026-12-17.md`. The current `study_sessions` schema stores the student performer but has no recorder provenance; current tests verify only fail-closed Runtime DML and NULL actor projection. The design separates performer, verified recorder and technical executor, and specifies student-self and current-responsible-counselor-on-behalf commands plus negative, replay, transfer-race and protected-read tests.
+
+- StudySession A3 policy: DECIDED; design: PREPARED; implementation/evidence: OPEN.
+- Student-account-to-student-record identity mapping and typed principal relation need Platform Security confirmation.
+- No SQL/schema/API/DML/grants/migration or test implementation authorized or changed.
+- PR #15 exact head before this documentation commit: `58cfcac9811b43dcabe18d34d91f940a417ad69a`; push CI run #1500 succeeded on that exact head (34 workflow steps per workflow summary to be rechecked if needed). This does not verify the subsequent documentation commit.
+- RF-01 and LIFECYCLE-ACTOR-01 remain CRITICAL/OPEN/BLOCKING; Phase 2 NOT READY; Phase 3 NOT AUTHORIZED; D-014 synthetic-only.
