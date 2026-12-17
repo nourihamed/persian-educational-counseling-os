@@ -1,6 +1,6 @@
 # G17-M01 — Five-Family Provenance Product Decision Matrix (2026-12-17)
 
-**Status:** Product Owner decision request. No per-family actor authority is selected by this document.
+**Status:** Product Owner policy decisions FINAL / APPROVED on 2026-12-17; implementation and security acceptance remain OPEN. The original options below are retained as a decision audit trail; approved selections are recorded in `G17_M01_PRODUCT_OWNER_DECISIONS_SUPPLEMENT_2026-12-17.md`.
 **Existing decisions preserved:** G17-PO-01 Option A (event-specific provenance roles) and G17-PO-04 safe baseline are already APPROVED. G17-PO-02 Option C and G17-PO-03 Option A remain unchanged.
 **Scope:** StudySession, TestAttempt, ExamResult, Review and ClassSessionAttendance. Does not authorize writes, migrations, production keys or real data. D-014 synthetic-only.
 
@@ -82,3 +82,23 @@ For each family, select an originator policy. Where the source fact can involve 
 ## 5. Current gate
 
 G17-M01 remains **MEDIUM / OPEN**. This matrix is a decision aid, not an implementation approval. If any row remains undecided, retain NULL actor provenance and deny application DML for that family. RF-01 and LIFECYCLE-ACTOR-01 remain CRITICAL / OPEN / BLOCKING. Phase 2 NOT READY; Phase 3 NOT AUTHORIZED.
+
+---
+
+## Final Product Owner decision disposition — 2026-12-17
+
+All nine selections were explicitly approved. See `G17_M01_PRODUCT_OWNER_DECISIONS_SUPPLEMENT_2026-12-17.md` for the authoritative detailed record.
+
+| Decision area | Approved selection | Binding summary |
+|---|---|---|
+| StudySession | A3 | Student performer and authenticated recorder are distinct. |
+| TestAttempt | B1 | Authenticated student only may originate own attempt. |
+| ExamResult | C4 | No MVP application writes or actor attribution. |
+| Review | D3 | Student completion and counselor review are separate typed actions. |
+| ClassSessionAttendance | E2 | Student self-check-in plus separate authorized verification. |
+| Correction policy | A | No correction path in MVP. |
+| Historical actor visibility | A | Protected audit attribution; former counselor identity hidden from destination counselor. |
+| Historical backfill | A | Never infer/backfill; unknown actor remains NULL. |
+| External/automated sources | Clarified A | Prohibited in MVP; later versions only via separately approved authenticated APIs, never direct DB writes. |
+
+Policy selection does not authorize implementation. RF-01 and LIFECYCLE-ACTOR-01 remain CRITICAL/OPEN/BLOCKING; Phase 2 NOT READY; Phase 3 NOT AUTHORIZED; D-014 synthetic-only.
