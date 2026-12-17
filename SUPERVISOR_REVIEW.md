@@ -1933,3 +1933,48 @@ The Product Owner's Attendance verifier decision (A: currently responsible couns
 This is documentation and test-design work only. The existing `class_session_participants.attendance` single-value representation remains insufficient; no new event tables, commands, RLS/grants, API or tests were implemented. Anti-abuse thresholds and Platform Security trust approval remain open. No runtime writes or real data authorized.
 
 Latest PR #15 head: `f88af99d549a50d7a207a9803a0360df1a8dc8ab`. No push-triggered workflow run was returned for this exact SHA at review time. PR remains Draft/Open/Unmerged and GitHub reports `mergeable=false`; branch comparison is diverged (646 ahead / 2 behind). Do not merge, rebase or retarget automatically. Phase 2 NOT READY; Phase 3 NOT AUTHORIZED; D-014 synthetic-only.
+
+ 
+---
+
+# SUPERVISOR REVIEW ADDENDUM — G17-M01 STUDYSESSION A3 PERFORMER/RECORDER CONTRACT (2026-12-17)
+
+## Scope reviewed
+PR #15 exact head `58cfcac9811b43dcabe18d34d91f940a417ad69a); Workspace schema; StudySession/Review Progress tests; G17-M01 implementation contract; exact-head Actions run #1500.
+
+## Summary
+StudySession A3 requires the student performer and the actual recorder to remain separate. The current `study_sessions` row stores `student_id` and execution facts but no recorder actor/provenance. The Progress view emits NULL actor attribution, and existing tests verify the fail-closed NULL projection and Runtime DML denial only. No positive student-self or counselor-on-behalf recorder workflow is implemented.
+
+## Passed
+- Actions run #1500 succeeded on exact PR #15 head `58cfcac9811b43dcabe18d34d91f940a417ad69a` (push event).
+- Existing source-family DML freeze remains in place.
+- Historical actor remains NULL where not source-evidenced; no inference/backfill.
+
+## Findings
+### MEDIUM / OPEN
+- G17-M01 StudySession A3 implementation: no recorder provenance or trusted-principal command path.
+- Student account-to-student-record identity mapping must be demonstrated before defining the student recorder binding.
+
+### CRITICAL / OPEN / BLOCKING
+- RF-01 protected-read and complete-mediation gap.
+- LIFECYCLE-ACTOR-01 verified-principal and object-authorization gap.
+- WS-ISO-01 production principal trust remains unapproved.
+
+## Architecture / Database
+A design-only contract now separates performer (student), recorder (verified student or currently responsible counselor), and technical executor. It rejects a generic ambiguous actor field and requires exact student/Workspace referential integrity, immutable provenance, no MVP correction, authorization-before-replay and transfer-safe command serialization. No schema or migration was changed.
+
+## Testing
+A3 acceptance cases are specified for student-self, counselor-on-behalf, forged actor, wrong student/Workspace, non-responsible counselor, revocation, replay, transfer races, immutable history, NULL historical actor and protected reads. They are design cases, not executable tests.
+
+## Required changes
+1. Platform Security to approve verified student/counselor principal mapping and trusted command execution.
+2. Resolve and test the student account-to-student-record identity relation.
+3. Review the normalized provenance schema and same-student/Workspace constraints before any migration proposal.
+4. Implement positive/negative PostgreSQL and service-level tests only after trust-boundary approval.
+5. Keep application DML disabled for the five source families.
+
+## Recommendation
+Continue with TestAttempt B1 and Review D3 as separate design-only contracts. Do not merge PR #15, change main, enable writes, run migrations, deploy, introduce production trust material or use real student data.
+
+## Gate
+**Phase 2 NOT READY. Phase 3 NOT AUTHORIZED. D-014 synthetic-only.**
