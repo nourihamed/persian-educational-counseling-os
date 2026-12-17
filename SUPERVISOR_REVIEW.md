@@ -2016,3 +2016,39 @@ Continue with Review D3 design next. No schema, API, grant, migration, productio
 
 ## Gate
 **Phase 2 NOT READY. Phase 3 NOT AUTHORIZED. D-014 synthetic-only.**
+
+ 
+---
+
+# SUPERVISOR REVIEW ADDENDUM — G17-M01 REVIEW D3 DUAL-ACTION CONTRACT (2026-12-17)
+
+## Scope reviewed
+Review table/state contract, Review Series generation guards, `review_effective_status`, Progress projection and `workspace_review_progress_tests.sql`.
+
+## Summary
+The current Review row has a single persisted state and completion timestamp, but no event-specific student completion actor or separate counselor assessment event. Review Series and generation records contain technical executor metadata, not human completion provenance. Existing tests prove schedule/state and immutability behavior, not positive D3 workflows.
+
+## Proposed G-15 mapping
+Student acknowledgement is proposed as the only action that drives the existing `scheduled` → `completed` transition. Counselor assessment is a distinct immutable event and must not alter Review state or imply mastery. This mapping must be checked against the approved G-15 lifecycle contract before implementation; it is not silently accepted as a schema change.
+
+## Findings
+### HIGH / OPEN
+- Review D3 semantic gap: current schema cannot represent both actions independently; no positive actor tests.
+- G-15 state mapping needs explicit compatibility sign-off before implementation.
+
+### CRITICAL / OPEN / BLOCKING
+- RF-01 protected-read/complete-mediation gap.
+- LIFECYCLE-ACTOR-01 trusted-principal and object-authorization gap.
+
+## Required changes
+1. Validate the proposed student-acknowledgement-to-completed mapping against G-15.
+2. Keep counselor assessment separate and do not infer mastery or alter Review state.
+3. Approve verified student/counselor principal mapping and serialization semantics with Platform Security.
+4. Add positive/negative, transfer-race, replay, immutability and protected-read tests before any write path.
+5. Keep application DML disabled.
+
+## Recommendation
+G17-M01 policy is decided, but all three detailed family contracts remain design-only. Continue with the remaining cross-family reconciliation and exact-head verification; no Phase 3 start.
+
+## Gate
+**Phase 2 NOT READY. Phase 3 NOT AUTHORIZED. D-014 synthetic-only.**
