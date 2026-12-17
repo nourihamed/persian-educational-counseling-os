@@ -1688,3 +1688,18 @@ Continue Phase 2 remediation on the existing PR branch only. Do not merge, chang
 ## Scope clarification — PROGRAM-PLAN-AUTHORITY-01
 
 D-012 / Q-013 already settle the MVP product scope: ProgramTemplate and ProgramVersion are tenant/Workspace-owned only; Platform/shared templates are outside MVP. No new PO choice is requested. The open technical issue is enforcement/testing of Workspace-local isolation and member write authority, together with StudentPlan responsible-counselor and trusted creator/approver provenance. This supersedes any sentence above that could imply the template source scope is undecided.
+
+
+---
+
+## CI #1442 failure and documentation repair (2026-12-17)
+
+Actions #1442 on exact head `dca15c9b14f028f7a801b512588cc6351f1bf58d` failed only at the unresolved-register consistency check. The checker reported (1) the new JSON item had an empty `options` array, which its schema treats as missing, and (2) no corresponding row existed in the Markdown classification table. The preceding PostgreSQL draft-test and security/role steps completed; the job log identifies the documentation check as the failed step.
+
+Both discrepancies have been corrected:
+- JSON item now contains a non-empty N/A statement explicitly saying this is an implementation/evidence finding and not a new Product Owner choice.
+- Markdown classification row added with `IMPLEMENTATION_DEFECT, SUPERVISOR_FINDING`, `partly`, `BLOCKING`.
+
+Commits: `f0fda7a0b5092395574a2434217dbfcf7f139e34`, `8032c4844933e7d0d32822a0ee51831d430e3478`.
+
+The repair is not yet accepted as passing CI. New exact-head CI is required. Phase 2 remains NOT READY; Phase 3 NOT AUTHORIZED; D-014 synthetic-only.
