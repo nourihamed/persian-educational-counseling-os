@@ -842,3 +842,17 @@ Reference: docs/phase2/G16_TRANSFER_DATA_PRODUCT_OWNER_DECISION_2026-12-11.md. X
 4. **Completion acknowledgement:** the student's completion report is effective without prior counselor approval; the responsible counselor may review it later.
 
 **Scope and constraints:** Policy decisions only. They do not authorize schema/SQL, API/runtime lifecycle writes, grants, Platform Security production trust, migrations, deployment or real student/customer data. The original G17-H04 brief's separate questions remain open, including correction authority, Assignment `reviewed` semantics and due-date edit authority/history; detailed reason-code vocabulary also requires specification. The approved transition matrix remains authoritative. RF-01 and LIFECYCLE-ACTOR-01 remain blocking; G17-H04 remains HIGH/OPEN. Phase 2 NOT READY; Phase 3 NOT AUTHORIZED; D-014 synthetic-only.
+
+
+---
+
+## 2026-12-17 — Product Owner final decisions: G17-H04 correction, review, due-date and reason-code policy
+
+**Authority:** Explicit Product Owner approval of the consolidated decision set on 2026-12-17. This entry supplements the earlier four-item G17-H04 decision record above.
+
+- **Correction authority — Option B:** the original event author or the currently responsible counselor may issue a corrective event. The correction must reference the original event and include a mandatory controlled reason code. Current verified identity, student/Workspace scope and authority must be checked at command time. The original event is never edited, deleted or overwritten.
+- **Assignment `reviewed` semantics — Option B:** the currently responsible counselor has reviewed and confirmed that the reported activity was actually performed. It is not a quality, correctness, mastery or learning-outcome certification.
+- **Due-date change — Option B:** a student may request a due-date change, but the request does not alter the official due date. Only the currently responsible counselor may approve and change it. Requests, rejection/approval decisions and approved changes must be retained in auditable history, including prior/new date, requester, decision-maker, timestamps and reason.
+- **Reason-code governance — Option A:** official reason codes are defined and managed only by Platform; Workspaces and counselors cannot add or modify them. Applicable code is mandatory; explanatory text is optional.
+
+**Scope:** This resolves the remaining Product Owner policy questions in the original G17-H04 brief. It does not approve a concrete reason-code catalogue, SQL/schema, API/runtime commands, grants, production trust keys, migration, deployment or real-data use. The trusted verified-principal command boundary, append-only event ledger, atomic state projection, due-date request/history implementation, executable acceptance tests and independent review remain mandatory. RF-01 and LIFECYCLE-ACTOR-01 remain blocking; G17-H04 remains HIGH/OPEN; Phase 2 NOT READY; Phase 3 NOT AUTHORIZED; D-014 synthetic-only.
