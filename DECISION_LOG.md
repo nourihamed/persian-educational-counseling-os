@@ -829,3 +829,16 @@ Reference: docs/phase2/G16_TRANSFER_DATA_PRODUCT_OWNER_DECISION_2026-12-11.md. X
 10. Require exact-head PostgreSQL CI evidence and independent Supervisor review. Production rollout additionally requires separate Operations and Platform Security approvals.
 
 **Not approved:** production migration execution, deployment, destructive downgrade, credentials/secrets, real data, or any production role/grant change. This decision does not close WS-MIG-01; it records the selected tool and preserves its hard Phase 3 gate.
+
+---
+
+## 2026-12-17 — Product Owner decisions supplement: G17-H04 Assignment/Activity lifecycle
+
+**Authority:** The Product Owner's explicit final confirmation (Option A) of four decisions gathered sequentially on 2026-12-17. Full record: `docs/phase2/G17_H04_PRODUCT_OWNER_DECISIONS_SUPPLEMENT_2026-12-17.md`.
+
+1. **Reason representation:** mandatory controlled reason code; optional explanatory text.
+2. **Permitted actor classes:** student and currently responsible counselor, constrained by the already-approved exact per-transition actor matrix. This does not grant blanket transition authority.
+3. **Correction mechanism:** append a new corrective event; never edit, delete or overwrite the original event. Correction authority remains separately unresolved.
+4. **Completion acknowledgement:** the student's completion report is effective without prior counselor approval; the responsible counselor may review it later.
+
+**Scope and constraints:** Policy decisions only. They do not authorize schema/SQL, API/runtime lifecycle writes, grants, Platform Security production trust, migrations, deployment or real student/customer data. The original G17-H04 brief's separate questions remain open, including correction authority, Assignment `reviewed` semantics and due-date edit authority/history; detailed reason-code vocabulary also requires specification. The approved transition matrix remains authoritative. RF-01 and LIFECYCLE-ACTOR-01 remain blocking; G17-H04 remains HIGH/OPEN. Phase 2 NOT READY; Phase 3 NOT AUTHORIZED; D-014 synthetic-only.
