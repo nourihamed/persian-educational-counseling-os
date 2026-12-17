@@ -2316,3 +2316,17 @@ Actions run #1455 (ID `50013753940`) was observed in progress on exact SHA `542b
 - PR #15 remains Open / Draft / Unmerged. No SQL, RLS, grants, application code, production verifier, key material, migration or deployment changed in this step.
 - Independent read-scope review reconfirmed NOTIFICATION-RECIPIENT-READ-01: Runtime has SELECT on notifications and preferences; notifications are student-scoped but not recipient-scoped; preferences have no self-only row policy. The existing HIGH finding remains accurate and OPEN. Guardian links and permissions are included in student-scope enforcement; no separate omission finding is raised from this check.
 - RF-01 and LIFECYCLE-ACTOR-01 remain CRITICAL / OPEN / BLOCKING; WS-ISO-01 production principal trust remains CRITICAL / OPEN / BLOCKING; AUDIT-ACTOR-ATTRIBUTION-01 and NOTIFICATION-RECIPIENT-READ-01 remain HIGH / OPEN. Phase 2 NOT READY; Phase 3 NOT AUTHORIZED; D-014 synthetic-only.
+
+
+## 2026-12-17 — exact-head CI #50039670062 and protected-access path follow-up
+
+- PR #15 was re-read from GitHub: **Open / Draft / Unmerged**. Exact head: `78ab3dd04a02eed7cd923c691c582024d5193d41`. Base SHA: `421b4f04e6a3478d735af094d13f21ba322384d1`.
+- GitHub Actions run **#50039670062** completed **SUCCESS** on that exact head (push event; job `postgres-draft-tests`; all 34 steps succeeded). This supersedes the earlier recorded #1461 result for the parent commit. It verifies only the wired synthetic PostgreSQL draft suites and repository checks; it does not close any unresolved finding or prove absent application services.
+- Repository tree inspection confirms `backend/`, `frontend/`, `tests/` and `deployment/` contain only `.gitkeep` at this head. There is no executable API, storage adapter, ingestion/scanning service, signed-URL issuer, download gateway, export service, cache/search implementation or notification delivery worker in the reviewed tree.
+- The role bootstrap continues to deny Exporter base-table access; Worker has only notification-table SELECT grants; Runtime file metadata writes and notification/preference writes remain revoked. These are appropriate draft containment measures, not proof of end-to-end authorization.
+- **PRIVATE-DATA-ACCESS-01 — HIGH / OPEN** remains under RF-01: no byte-serving, export-artifact or delivery-time authorization path exists; previously issued bearer URLs/artifacts and queued payloads have no implemented immediate-revocation proof.
+- **NOTIFICATION-RECIPIENT-READ-01 — HIGH / OPEN** remains: notification RLS is subject-student scoped but not recipient-user scoped; notification preferences lack self-only read enforcement while Runtime has SELECT.
+- **AUDIT-ACTOR-ATTRIBUTION-01 — HIGH / OPEN** remains: Runtime direct INSERT into audit_events accepts caller-supplied nullable actor attribution without verified-principal binding.
+- **PROGRAM-PLAN-AUTHORITY-01 — HIGH / OPEN** and **CURRICULUM-OWNERSHIP-01 — HIGH / OPEN** remain under RUNTIME-WRITE-01; broad Runtime write grants and caller-supplied creator/approver identities lack complete trusted command and regression evidence. Existing D-012/Q-013 tenant-only curriculum/template scope remains unchanged; no new PO decision is requested here.
+- Critical blockers remain: RF-01, LIFECYCLE-ACTOR-01 and WS-ISO-01 production principal trust. Phase 2 **NOT READY**; Phase 3 **NOT AUTHORIZED**; D-014 synthetic-only.
+- No ACL, schema, RLS, application code, key material, migration, deployment, merge or main-branch change was made. This update is documentation-only.
