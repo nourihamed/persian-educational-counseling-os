@@ -1254,8 +1254,10 @@
       "implementation_may_continue": true,
       "continue_conditions": "Keep all writes synthetic-only and do not treat current Runtime grants as approved product authority. No production API/service or real student data. Continue only with documentation and disposable PostgreSQL test work until RF-01 and LIFECYCLE-ACTOR-01 prerequisites are met.",
       "decision_owner": "Supervisor for independent finding and gate; Product Owner for any remaining StudentPlan product semantics; Platform Security for verified-principal and trusted-command approval; implementation agent for schema/test remediation.",
-      "options": [],
-      "recommended_option": "Maintain fail-closed synthetic-only boundary; implement approved authority contract and tests before any production enablement.",
+      "options": [
+        "N/A — this is an implementation/evidence finding, not an unresolved Product Owner choice. Preserve the already-approved D-012/Q-013 tenant-only template scope."
+      ],
+      "recommended_option": "Maintain the synthetic-only fail-closed boundary; implement and test the approved Workspace-scoped authority contract before enabling any production command.",
       "rationale": "The existing D-012/Q-013 tenant-only template scope is already decided. The defect is incomplete enforcement, actor provenance and regression evidence. Avoiding unreviewed ACL/schema changes preserves the current draft boundary while defining concrete closure criteria.",
       "item_class": [
         "IMPLEMENTATION_DEFECT",
