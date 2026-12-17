@@ -2167,3 +2167,12 @@ Actions run #1424 passed on exact PR #15 head `85f0197e49245f6d3a4a0a3c1dd132e86
 - Keep PR #15 Open / Draft / Unmerged; do not merge or update `main`.
 - No production grants, trusted production key/verifier, migration, deployment, lifecycle writes or real student/customer data are authorized.
 - A green exact-head CI run is necessary evidence for the wired draft tests only; it does not close RF-01, LIFECYCLE-ACTOR-01, G17-H04, RUNTIME-WRITE-01, G17-M01 or G-16.
+
+
+## 2026-12-17 — exact-head CI #1427 and G17-H04 PO decision brief
+
+- Actions run #1427 (ID `49634035717`) completed **SUCCESS** on exact commit `f89b82cb2a56a743e067968bc6ac1bd01fbd4ce8`; the PostgreSQL draft job completed successfully.
+- Added `docs/phase2/G17_H04_PRODUCT_OWNER_DECISION_BRIEF_2026-12-17.md` at commit `7d1b67ee05c43cb1f2865f4944b43c4e52e62883`. It isolates four unresolved Product Owner decisions: reason representation, correction authority, meaning of Assignment `reviewed`, and due-date change authority/history.
+- The brief records recommendations as recommendations only; no Product Owner option has been selected. Existing approved G-17 actor/from/to policy is unchanged.
+- The new brief commit is later than run #1427 and therefore has **no exact-head CI claim yet**; its own push-triggered run must complete before recording verification.
+- G17-H04 remains HIGH/OPEN. RF-01 and LIFECYCLE-ACTOR-01 remain CRITICAL/OPEN/BLOCKING. RUNTIME-WRITE-01 remains HIGH/OPEN. Phase 2 NOT READY; Phase 3 NOT AUTHORIZED; D-014 synthetic-only.
