@@ -176,3 +176,12 @@ Added `G17_TESTATTEMPT_STUDENT_ORIGIN_CONTRACT_2026-12-17.md` after inspecting t
 The existing `test_attempts` row has no verified student-principal or submitter provenance. `submit_test_attempt(...)` is SECURITY INVOKER and accepts an attempt ID/payload but does not bind the caller to `test_attempts.student_id`. Existing triggers validate version, response, count, scoring and immutability invariants, not B1 business-actor authority. Runtime direct DML is revoked, which remains the correct fail-closed boundary; do not grant function EXECUTE as a substitute for the missing trusted command.
 
 The design separates student-originated start/submission from later counselor analysis. It requires verified student identity resolution, exact attempt/student authorization, authorization-before-replay, transfer-safe serialization and protected reads. The existing `analyst_membership_id` is not proof of an authenticated analyst. No schema/API/DML/grants/migration or executable tests were changed. TestAttempt B1 design is prepared; implementation/acceptance remains OPEN.
+
+ 
+## 11. Review D3 dual-action contract — 2026-12-17
+
+Added `G17_REVIEW_STUDENT_COMPLETION_COUNSELOR_ASSESSMENT_CONTRACT_2026-12-17.md` after inspecting the current Review schema, G-15 Review read model, generation guards and PostgreSQL tests.
+
+The current `reviews` row has one persisted state and completion timestamp but no student completion actor and no separate counselor-assessment event. Review Series/generation records `created_by_db_role`, which is technical executor provenance only. Existing tests cover schedule generation, idempotency, state vocabulary, derived missed status and generated-history immutability; they do not prove either positive D3 action.
+
+The proposed mapping is intentionally explicit and subject to G-15 compatibility validation: student acknowledgement drives the existing scheduled-to-completed transition; counselor assessment is a separate immutable event and does not change Review state. No mastery inference is permitted. No schema/API/DML/grants/migration or executable tests were changed. Review D3 design is prepared; implementation/acceptance remains OPEN.
