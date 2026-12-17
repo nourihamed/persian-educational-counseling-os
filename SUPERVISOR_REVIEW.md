@@ -2134,3 +2134,8 @@ Added `docs/phase2/LIFECYCLE_ACTOR_BINDING_REMEDIATION_CONTRACT_2026-12-17.md` w
 - **RF-01 — OPEN / BLOCKING:** authoritative online ownership read fence and complete API/service/storage/notification/export/cache/worker mediation remain unimplemented or unverified.
 
 **Gate:** Phase 2 NOT READY; Phase 3 NOT AUTHORIZED; D-014 synthetic-only. PR #15 remains Draft/Open/Unmerged. No production verifier/key, runtime grants, migrations, deployment, merge or real student data is authorized.
+
+
+## 2026-12-17 — Existing lifecycle test coverage gap review
+
+Added `docs/phase2/LIFECYCLE_ACTOR_BINDING_EXISTING_TEST_GAP_REVIEW_2026-12-17.md`. Static inspection confirms `workspace_lifecycle_containment_tests.sql` LCP-01..LCP-11 is an EXECUTE/role/SECURITY DEFINER containment suite: it proves ordinary app roles are denied and the NOLOGIN synthetic identity can enter command bodies, but it does not prove authenticated actor equality, student/object authorization, current authority, authorization-before-replay, transfer race safety or business-actor audit attribution. The inspected `workspace_operations_tests.sql` does not supply those missing Archive/Reactivation acceptance tests. Existing LCP suite remains valuable and must not be relabeled as actor-authorization coverage. LA-01..LA-26 remain proposed, not executable, not run, not passed. No SQL/API/schema/grant/migration/runtime change. LIFECYCLE-ACTOR-01 remains CRITICAL/OPEN/BLOCKING; RF-01 remains CRITICAL/OPEN/BLOCKING; Phase 2 NOT READY; Phase 3 NOT AUTHORIZED; D-014 synthetic-only. Exact-head CI for current documentation commits remains pending/NOT VERIFIED.
