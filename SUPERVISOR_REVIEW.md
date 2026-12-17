@@ -2052,3 +2052,56 @@ G17-M01 policy is decided, but all three detailed family contracts remain design
 
 ## Gate
 **Phase 2 NOT READY. Phase 3 NOT AUTHORIZED. D-014 synthetic-only.**
+
+ 
+---
+
+# SUPERVISOR REVIEW ADDENDUM — G17-M01 FIVE-FAMILY MATRIX AND EXAMRESULT C4 (2026-12-17)
+
+## Scope reviewed
+ExamResult schema, assessment constraints/triggers, Workspace role setup, Runtime privilege tests, five family-specific design contracts and consolidated matrix.
+
+## Summary
+All five G17-M01 Product Owner policy families are now documented as separate design contracts. ExamResult C4 is a deliberate no-application-write policy, not a pending positive write workflow. A consolidated matrix records 93 proposed family-specific acceptance cases; these are not yet executable or run.
+
+## ExamResult C4 — evidence and limitations
+- `exam_results` stores aggregate counts, score, scoring-policy snapshot and recorded_at; it has no actor field.
+- Workspace role setup revokes INSERT/UPDATE/DELETE from Runtime, Worker, Exporter and Function Owner.
+- NOLOGIN synthetic domain writer has SELECT only on ExamResult.
+- Existing Progress tests assert Runtime SELECT/no DML and Runtime-login inherited no DML. Direct Runtime INSERT and UPDATE are expected to fail; combined privilege assertions include DELETE.
+- Assessment test fixtures write synthetic rows to validate score/subject reconciliation under test setup. This is not application-write authorization.
+- No inspected evidence yet proves exhaustive absence of indirect API/function/import/worker write paths or complete RF-01 protected-read correctness.
+
+## CI
+Run #1512 passed on exact HEAD `832ba45dd61a6c3818fc376627cbdc3ad2c13832`. All 34 steps in the single PostgreSQL draft-test job completed successfully. This run predates the new C4 and matrix documentation commits and does not execute the 93 proposed G17 acceptance cases.
+
+## Passed
+- Five family policy distinctions are captured without collapsing performer, recorder, submitter, analyst, completion actor, verifier or technical executor.
+- ExamResult remains fail-closed for application writes in the inspected role bootstrap.
+- Historical actor NULL/no-backfill and external integration MVP prohibition are explicitly recorded.
+
+## Findings
+### HIGH / OPEN
+- 93 proposed G17 family-specific acceptance cases remain design-only.
+- ExamResult indirect write-path absence and exhaustive effective-privilege tests remain incomplete.
+- Review D3 mapping still requires G-15 compatibility validation.
+- Attendance anti-abuse numeric policy remains unspecified.
+
+### CRITICAL / OPEN / BLOCKING
+- RF-01 protected reads / complete mediation.
+- LIFECYCLE-ACTOR-01 verified-principal and object-level command authorization.
+- WS-ISO-01 production principal trust remains unapproved.
+
+## Required changes
+1. Platform Security to approve verified student/counselor principal mapping and trusted command execution.
+2. Resolve student principal → local student identity mapping.
+3. Validate Review D3 state mapping against G-15.
+4. Add exhaustive effective-privilege and no-indirect-write evidence for ExamResult C4.
+5. Implement and execute the proposed family-specific acceptance suites after the trust boundary is approved.
+6. Keep application DML disabled for the five source families; do not promote test-only keys or use real data.
+
+## Recommendation
+G17-M01 policy/design documentation is complete enough for a consolidated design review, but implementation and acceptance are not complete. Do not merge PR #15 or start Phase 3.
+
+## Gate
+**Phase 2 NOT READY. Phase 3 NOT AUTHORIZED. D-014 synthetic-only.**
