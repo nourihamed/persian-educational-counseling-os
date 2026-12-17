@@ -2211,3 +2211,13 @@ Actions run #1424 passed on exact PR #15 head `85f0197e49245f6d3a4a0a3c1dd132e86
 ### Scope clarification — PROGRAM-PLAN-AUTHORITY-01 (2026-12-17)
 
 D-012 / Q-013 already resolve MVP ProgramTemplate/ProgramVersion ownership as tenant/Workspace-only; Platform/shared templates are outside MVP. The finding does not reopen that PO decision. The remaining gap is enforcement and tests proving Workspace-local template/version isolation and authorized writes, plus StudentPlan responsible-counselor and verified creator/approver provenance. The finding document now clarifies this boundary. No schema/ACL changes.
+
+
+## 2026-12-17 — CI #1442 documentation consistency failure and correction
+
+- Actions run #1442 (ID `50008301464`) ran on exact head `dca15c9b14f028f7a801b512588cc6351f1bf58d` and completed FAILURE.
+- All preceding PostgreSQL draft-test and security/role checks completed; the sole failed step was `Unresolved-item register consistency` (REG-02 and REG-08).
+- Root cause: the new `PROGRAM-PLAN-AUTHORITY-01` item had an empty `options` array (the checker treats empty arrays as missing) and had not yet been added to the Markdown classification table.
+- Corrected the machine register with a non-empty N/A entry (no new PO decision requested) and added the matching Markdown classification row. Corrections committed at `f0fda7a0b5092395574a2434217dbfcf7f139e34` and `8032c4844933e7d0d32822a0ee51831d430e3478`.
+- This is a documentation consistency failure, not a PostgreSQL schema/privilege regression. A new exact-head Actions run is required; do not treat the corrected head as CI-verified until it completes successfully.
+- D-014 synthetic-only; PR #15 remains Draft/unmerged. RF-01 and LIFECYCLE-ACTOR-01 remain CRITICAL/OPEN/BLOCKING. Phase 2 NOT READY; Phase 3 NOT AUTHORIZED.
