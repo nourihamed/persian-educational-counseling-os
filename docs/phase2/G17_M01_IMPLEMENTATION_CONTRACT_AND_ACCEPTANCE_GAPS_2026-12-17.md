@@ -69,16 +69,16 @@ It does **not** prove the selected positive actor workflows. The only row-level 
 
 **Required typed actions**
 1. Student self-check-in: an attendance claim by the authenticated student bound to the exact student and class session.
-2. Verification: a separate action by an explicitly authorized counselor/instructor principal.
+2. Verification: a separate action by the currently responsible counselor for that exact student. A separately authenticated instructor is OUT OF SCOPE for MVP.
 
 **Non-conflation requirements**
 - Self-check-in alone is a claim, not verified attendance.
 - Verification must reference the exact claim/session/student and record verifier identity and time.
-- The verifier role must be explicitly defined and checked at command time. The current schema's `instructor_label` is display text, not proof of an authenticated instructor identity or authorization.
-- Anti-abuse requirements (duplicate/remote check-in controls, allowed check-in window, session binding, revocation handling, replay) must be specified and tested before enabling self-check-in.
+- The only MVP verifier is the currently responsible counselor for the exact student, resolved from a verified principal and current responsibility/ownership at command serialization time. Other counselors, instructors, parents, Workers, system actors and integrations are denied. The current schema's `instructor_label` is display text, not proof of an authenticated instructor identity or authorization.
+- Anti-abuse requirements (duplicate/remote check-in controls, allowed check-in window, session binding, revocation handling, replay) must be specified and tested before enabling self-check-in. Counselor verification must re-check current student responsibility and exact claim/session binding at command time.
 - The current single `class_session_participants.attendance` value cannot by itself represent both claim and independent verification without conflating the two.
 
-**Open product detail before implementation:** define whether MVP verification is restricted to the currently responsible counselor, or whether a separately authenticated instructor role is in scope and how that instructor is assigned to the class/session. No instructor authority is inferred from `instructor_label`.
+**Product Owner decision — CLOSED (2026-12-17):** MVP verification is restricted to the currently responsible counselor. A separately authenticated instructor role is out of scope. No instructor authority is inferred from `instructor_label`. Any future instructor-verification capability requires a separate Product Owner decision and Platform Security review.
 
 ## 3. Cross-family invariants
 
@@ -143,7 +143,7 @@ Concurrency and transactional requirements:
 ## 7. Required next actions
 
 1. Platform Security: approve the verified-principal assertion and command execution boundary, including revocation/transfer freshness and serialization semantics.
-2. Product Owner: decide the unresolved ClassSessionAttendance verifier-role scope (responsible counselor only vs a separately authenticated instructor role) before implementation.
+2. Implementation/QA: encode the approved counselor-only verifier policy in the design and synthetic negative tests; do not enable writes until Platform Security approves the trusted-principal boundary.
 3. Supervisor/Implementation: produce the normalized event/provenance schema proposal and explicit G-15 Review mapping; keep it design-only until reviewed.
 4. Implement synthetic-only PostgreSQL tests for all positive and negative cases before considering any application write grant.
 5. Inventory and implement API/service/read mediation in the repository; SQL RLS alone is not sufficient evidence for RF-01.
