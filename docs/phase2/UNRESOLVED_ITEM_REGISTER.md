@@ -1171,3 +1171,10 @@ C4 inspection confirms: `exam_results` has no actor field; Workspace role setup 
 The matrix consolidates five decided policies and 93 proposed acceptance IDs: StudySession 19, TestAttempt 18, ExamResult 14, Review 19, Attendance 23. All are design inventory only; none of the new family-specific acceptance cases has been executed.
 
 Latest verified CI run #1512 succeeded on exact prior HEAD `832ba45dd61a6c3818fc376627cbdc3ad2c13832`. The current documentation commits are newer and require their own exact-head CI verification. RF-01 and LIFECYCLE-ACTOR-01 remain CRITICAL/OPEN/BLOCKING; Phase 2 NOT READY; Phase 3 NOT AUTHORIZED; D-014 synthetic-only.
+
+ 
+## 2026-12-17 — Review D3 / G-15 status authority reconciliation
+
+Cross-checked the G15 PO decision and approval documents. Persisted state vocabulary remains `scheduled`, `completed`, `cancelled`; `missed` is derived read-only. Exact actor authority for execution-status transitions remains unresolved. G17-M01 D3's two typed actions do not authorize either action to mutate `reviews.state` or `completed_at`.
+
+Updated `G17_REVIEW_STUDENT_COMPLETION_COUNSELOR_ASSESSMENT_CONTRACT_2026-12-17.md`: student acknowledgement and counselor assessment are separate immutable events and neither changes Review status under this contract. The status-transition actor/authority question remains OPEN and must be decided before implementing any transition.
