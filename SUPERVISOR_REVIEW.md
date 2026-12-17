@@ -1879,3 +1879,35 @@ Record the Product Owner policy choices and continue only safe documentation/syn
 
 ## Gate Status
 **Phase 2 NOT READY. Phase 3 NOT AUTHORIZED. D-014 synthetic-only.**
+
+
+---
+
+# SUPERVISOR REVIEW ADDENDUM — G17-M01 IMPLEMENTATION CONTRACT (2026-12-17)
+
+## Scope reviewed
+Exact PR #15 head `189ab45b16bb7788ae0d843ccb145193d00b7e16`; G17-M01 PO decision supplement; Workspace schema; Progress view; PostgreSQL acceptance suite; Actions run #1491.
+
+## Evidence
+Actions #1491 (ID `50081115530`) completed SUCCESS on the exact head. The existing suite enforces Runtime DML denial on the five source families and checks that all five Progress branches emit NULL actor values. G17-23..25 check branch count/table shape. The inspected row-level provenance fixture is NULL-only.
+
+## Findings
+- **MEDIUM / OPEN — G17-M01 implementation:** PO policy selection is complete, but there are no event-specific actor columns/ledger or trusted-principal command paths implementing StudySession A3, TestAttempt B1, Review D3 or Attendance E2. ExamResult C4 correctly remains fail-closed. No positive authenticated actor workflow tests were found.
+- **HIGH / OPEN — Review semantic mismatch risk:** existing `reviews` row/status cannot be treated as proof of both student completion and separate counselor review. The two actions must be separately represented and mapped to the approved G-15 Review state contract.
+- **HIGH / OPEN — Attendance verification:** existing `class_session_participants.attendance` plus `classes.instructor_label` do not represent a verified instructor identity or separate self-check-in/verification events. The authorized verifier role and anti-abuse controls remain to be defined.
+- **CRITICAL / OPEN / BLOCKING — RF-01:** complete API/service/storage/notification/export/cache/read mediation cannot be verified; repository still has placeholder-only backend/frontend directories.
+- **CRITICAL / OPEN / BLOCKING — LIFECYCLE-ACTOR-01:** trusted principal binding and lifecycle actor/object authorization remain unresolved.
+
+## Required changes
+1. Implement only after Platform Security approves verified-principal command execution, revocation freshness and serialization semantics.
+2. Define whether Attendance verifier is the responsible counselor only or includes a separately authenticated instructor role.
+3. Design normalized typed provenance/events; preserve performer/recorder, submitter, completion/review, and check-in/verification as distinct semantics.
+4. Add positive and negative per-family PostgreSQL tests, including wrong student/Workspace, forged actor, revocation, replay, concurrency, protected reads and transfer races.
+5. Keep ExamResult and all external/automated writers disabled in MVP; later API integrations require separate per-integration approval.
+6. Reconcile PR #15 ancestry and mergeability in a separate reviewed plan; GitHub currently reports `mergeable=false`. Do not merge/rebase/retarget automatically.
+
+## Recommendation
+G17-M01 policy decision portion may be marked closed. Its implementation/evidence remains open. Continue design-only and synthetic fail-closed testing. No DML/grants/schema migration/production trust/deployment/real-data authorization.
+
+## Gate
+**Phase 2 NOT READY. Phase 3 NOT AUTHORIZED. D-014 synthetic-only.**
