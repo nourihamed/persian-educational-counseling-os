@@ -65,3 +65,8 @@ Existing SQL suites provide partial fail-closed and structural-integrity evidenc
 All five G17-M01 policy families are decided. Design contracts are now available for all five. Implementation, executable acceptance evidence and protected-read acceptance remain open. No schema/API/DML/grants/migration/production trust/deployment/real-data authorization is created by this matrix.
 
 **Phase 2 NOT READY. Phase 3 NOT AUTHORIZED. D-014 synthetic-only.**
+
+ 
+## Review D3 status-authority clarification — 2026-12-17
+
+The D3 contract preserves the existing G-15 status vocabulary and read model. Student completion acknowledgement and counselor assessment are separate immutable events; neither automatically changes `reviews.state` or `completed_at`. G-15 exact actor authority for setting `completed` remains OPEN. This status-transition question is distinct from the already-decided D3 dual-action policy.
