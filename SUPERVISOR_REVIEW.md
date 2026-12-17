@@ -1775,3 +1775,12 @@ Continue Phase 2 documentation and disposable PostgreSQL test work only. Do not 
 
 ## Gate Status
 **Phase 2 NOT READY. Phase 3 NOT AUTHORIZED. D-014 synthetic-only.**
+
+
+---
+
+## NOTIFICATION-RECIPIENT-READ-01 — recipient-level disclosure gap (2026-12-17)
+
+The generic `iso_counselor_scope` restrictive policy checks only whether the verified counselor can reach the subject student. It does not require `in_app_notifications.recipient_platform_user_id` to equal the Platform User bound to the verified principal. Thus the same counselor may see notifications about an assigned student addressed to a guardian or another recipient. Existing ISO-RLS-04a only tests another counselor's student's notification and does not cover same-student/different-recipient isolation.
+
+Also, `notification_preferences` is not student-scoped, has Runtime SELECT, and has no self-only RLS read policy in the reviewed SQL. This is HIGH/OPEN under RF-01. Required: recipient-bound restrictive RLS, self-only preferences RLS or revoke Runtime SELECT, and synthetic same-student/different-recipient negative tests. No grants/schema changes made. D-014 synthetic-only; Phase 2 NOT READY; Phase 3 NOT AUTHORIZED.
