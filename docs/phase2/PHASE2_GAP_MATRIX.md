@@ -308,3 +308,18 @@ Evidence and bounded remediation are recorded in `G16_TRANSFER_READ_FENCING_INDE
 X-07 is separately documented in `G16_TRANSFER_DATA_PRODUCT_OWNER_DECISION_2026-12-11.md`. No transfer option is selected. Current G-16 exclusion from manifests is temporary fail-closed behavior, not a permanent Product Owner decision. OWN-24 remains blocked.
 
 **Gate:** G-16 OPEN/BLOCKING; Phase 2 NOT READY; Phase 3 NOT AUTHORIZED; D-014 synthetic-only. No production trust, keys, grants, transfer import, migrations or real data.
+
+
+---
+
+## 2026-12-17 — G17-H04 Product Owner policy inputs resolved; implementation gap retained
+
+The Product Owner's final G17-H04 policy decisions are now complete:
+- correction authority B (original author or currently responsible counselor; mandatory controlled reason and original-event reference);
+- Assignment `reviewed` B (confirmation of actual performance only, not quality/mastery);
+- due-date change B (student request, responsible counselor approval before official change, auditable request/decision/change history);
+- reason-code governance A (Platform-only official vocabulary).
+
+Earlier four supplemental G17-H04 decisions remain in force: mandatory controlled reason code with optional explanatory note; student/current responsible counselor actor classes only within the approved transition matrix; corrections append rather than rewrite; student completion report is effective without prior counselor approval.
+
+**Status distinction:** Product Owner policy inputs are DECIDED. G17-H04 remains HIGH/OPEN because the append-only event ledger, trusted verified-principal commands, atomic state projection, due-date request/history implementation, reason-code catalogue specification, exhaustive tests and independent review are not complete. No production authorization is implied. Phase 2 NOT READY; Phase 3 NOT AUTHORIZED; D-014 synthetic-only.
