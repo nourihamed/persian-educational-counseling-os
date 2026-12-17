@@ -1136,3 +1136,14 @@ Added `docs/phase2/G17_STUDYSESSION_PERFORMER_RECORDER_CONTRACT_2026-12-17.md`. 
 - No SQL/schema/API/DML/grants/migration or test implementation authorized or changed.
 - PR #15 exact head before this documentation commit: `58cfcac9811b43dcabe18d34d91f940a417ad69a`; push CI run #1500 succeeded on that exact head (34 workflow steps per workflow summary to be rechecked if needed). This does not verify the subsequent documentation commit.
 - RF-01 and LIFECYCLE-ACTOR-01 remain CRITICAL/OPEN/BLOCKING; Phase 2 NOT READY; Phase 3 NOT AUTHORIZED; D-014 synthetic-only.
+
+ 
+## 2026-12-17 — G17-M01 TestAttempt B1 design contract
+
+Added `docs/phase2/G17_TESTATTEMPT_STUDENT_ORIGIN_CONTRACT_2026-12-17.md`. The current `test_attempts` schema lacks verified student/submitter provenance. The existing SECURITY INVOKER `submit_test_attempt` function does not authorize the caller against the attempt's student. Existing database triggers cover structural/scoring/immutability integrity, while Runtime direct DML is revoked; neither establishes B1 actor authorization.
+
+- TestAttempt B1 policy: DECIDED; design: PREPARED; implementation/evidence: OPEN.
+- Student principal-to-local-student mapping and trusted start/submit commands require Platform Security approval.
+- Counselor analysis is separate from attempt creation/submission; `analyst_membership_id` alone is not verified identity.
+- No SQL/API/DML/EXECUTE grant/migration or executable test changes authorized or made.
+- RF-01 and LIFECYCLE-ACTOR-01 remain CRITICAL/OPEN/BLOCKING; Phase 2 NOT READY; Phase 3 NOT AUTHORIZED; D-014 synthetic-only.
