@@ -30,3 +30,21 @@
 ## Status
 
 Product policy for the four items above: **DECIDED**. G17-H04 implementation and security acceptance: **OPEN / HIGH**. Phase 2 remains **NOT READY**; Phase 3 remains **NOT AUTHORIZED**. PR #15 remains Open / Draft / Unmerged.
+
+
+## Additional Product Owner decisions — 2026-12-17 (final confirmation)
+
+**Authority:** The Product Owner explicitly approved the consolidated four-item decision set after sequential review. These decisions resolve the remaining G17-H04 Product Owner policy questions listed in the original decision brief; they do not authorize implementation or override Platform Security controls.
+
+5. **Correction authority — Option B:** A corrective event may be issued by the original event author or the student's currently responsible counselor. The corrective event must include a mandatory controlled reason code and an explicit reference to the original event. The actor's current verified identity, current student/Workspace scope, and applicable authority must be rechecked at command time. The original event remains immutable. This is not blanket authority for every actor or transition.
+6. **Assignment `reviewed` semantics — Option B:** `reviewed` means the currently responsible counselor has reviewed and confirmed that the reported activity was actually performed. It does not certify learning quality, correctness, mastery, or educational outcome.
+7. **Due-date change authority — Option B:** The student may submit a due-date-change request; the request does not change the authoritative due date. Only the currently responsible counselor may approve it and thereby change the official due date. Requests, decisions (including rejection), and approved changes must be retained in auditable history, including prior/new due date, requester, decision-maker, timestamps and reason. Existing approved overdue/as-of semantics remain unchanged.
+8. **Reason-code governance — Option A:** The controlled reason-code vocabulary is Platform-defined and Platform-managed only. Workspaces and counselors cannot create or modify official codes. A mandatory applicable code is required; explanatory text remains optional.
+
+### Consolidated status and boundaries
+
+- The four earlier supplemental decisions and the four decisions above are **PRODUCT POLICY DECIDED**.
+- The original G17-H04 Product Owner questions concerning correction authority, `reviewed` meaning, due-date edit authority/history, and reason-code governance are resolved.
+- Any additional code catalogue details (stable identifiers, labels, deprecation/versioning, applicability by command, and validation rules) remain an implementation specification subject to Supervisor review; the Product Owner has not approved a specific code list.
+- No SQL/schema, API, runtime command, grant, production verifier/key, migration, deployment, or real-data use is authorized.
+- Verified-principal command execution, atomic event/projection writes, append-only enforcement, exhaustive acceptance tests and independent review remain mandatory. RF-01 and LIFECYCLE-ACTOR-01 remain blocking. D-014 synthetic-only; Phase 2 NOT READY; Phase 3 NOT AUTHORIZED.
