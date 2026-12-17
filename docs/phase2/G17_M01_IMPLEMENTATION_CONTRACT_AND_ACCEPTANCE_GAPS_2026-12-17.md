@@ -158,3 +158,12 @@ LIFECYCLE-ACTOR-01: **CRITICAL / OPEN / BLOCKING**.
 Phase 2: **NOT READY**. Phase 3: **NOT AUTHORIZED**. D-014: **synthetic-only**.
 
 This contract is a design/QA artifact only. It authorizes no SQL/schema/API/runtime DML, grants, production keys, migrations, deployment, integration activation, or real student/customer data.
+
+ 
+## 9. StudySession A3 performer/recorder contract — 2026-12-17
+
+Added the design-only contract `G17_STUDYSESSION_PERFORMER_RECORDER_CONTRACT_2026-12-17.md` after inspecting the exact PR #15 head schema and current PostgreSQL tests.
+
+The current `study_sessions` row identifies the student performer but contains no recorder provenance or authenticated actor binding. The Progress projection deliberately emits NULL actor attribution; existing tests prove fail-closed Runtime DML denial and NULL projection, not the two positive A3 workflows. The proposed design separates performer (student), recorder (verified student or current responsible counselor), and technical executor. It prohibits deriving recorder identity from Activity creator, timestamp, DB role or executor, and requires same-student/Workspace integrity, transfer-safe authorization, auth-before-replay and immutable MVP records.
+
+The student-account-to-student-record identity mapping is not yet demonstrated by the inspected local schema excerpt and remains a Platform Security/design dependency. No schema, API, DML, grants, migration or executable tests were changed. StudySession A3 design is prepared; implementation/acceptance remains OPEN.
