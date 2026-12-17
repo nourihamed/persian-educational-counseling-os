@@ -1,3 +1,5 @@
+# TEST_PLAN.md
+
 ## Phase 2 Control Plane + Workspace acceptance contracts (current review snapshot — 2026-12-17)
 
 **Latest successful exact-head execution before the current documentation-only reconciliation:** Actions run #50039670062 on `78ab3dd04a02eed7cd923c691c582024d5193d41`, SUCCESS, 34/34 steps. Subsequent documentation-only commits are pending exact-head CI; do not attribute that run to a later SHA. The workflow verifies synthetic PostgreSQL draft suites and repository checks only, not production services or unresolved security findings.
