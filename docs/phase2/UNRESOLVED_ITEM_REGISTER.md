@@ -1085,3 +1085,14 @@ Independent review found that Runtime has direct INSERT on `audit_events`, while
 - Required: revoke direct Runtime INSERT until a trusted audit command exists, or implement a narrowly scoped command that derives actor identity from the verified principal; validate target scope; add forged/NULL/revoked/wrong-Workspace actor and atomicity/concurrency tests.
 - No ACL/schema change made. No new Product Owner choice is required; Platform Security approval of the trusted actor boundary remains necessary.
 - D-014 synthetic-only; Phase 2 NOT READY; Phase 3 NOT AUTHORIZED.
+
+## 2026-12-17 — G17-H04 Product Owner decisions supplement
+
+The Product Owner confirmed four supplemental G17-H04 policy decisions; see `docs/phase2/G17_H04_PRODUCT_OWNER_DECISIONS_SUPPLEMENT_2026-12-17.md`:
+
+- Controlled reason code is mandatory; explanatory note is optional.
+- Student and currently responsible counselor are the permitted actor classes, always constrained by the already-approved exact transition matrix. This is not blanket permission for every transition.
+- An erroneous state change is corrected by appending a new event; the original event is never edited or deleted. Correction authority remains open.
+- A student's completion report is effective without prior counselor approval; the responsible counselor may review it later.
+
+These decisions do not resolve the separate open questions in the original G17-H04 decision brief (including correction authority, Assignment `reviewed` semantics and due-date edit authority/history). No schema, SQL, API, runtime write path, grant, migration, production trust material, deployment or real data is authorized. G17-H04 remains HIGH/OPEN; Phase 2 NOT READY; Phase 3 NOT AUTHORIZED; D-014 synthetic-only.
