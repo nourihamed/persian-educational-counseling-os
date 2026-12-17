@@ -2110,3 +2110,14 @@ G17-M01 policy/design documentation is complete enough for a consolidated design
 ### Review D3 / G-15 compatibility correction (2026-12-17)
 
 The G-15 PO decision records `scheduled/completed/cancelled` as persisted values and `missed` as derived, but leaves exact actor authority for status transitions unresolved. G17-M01 D3 adds separate student completion and counselor assessment actions; it does not grant either action status-transition authority. The Review D3 contract was corrected so neither event mutates `reviews.state` or `completed_at`. A separate G-15-compatible decision is required before implementing a status transition. The existing status vocabulary/read model remains unchanged.
+
+ 
+## Exact PR/CI status after G17-M01 consolidation — 2026-12-17
+
+- PR #15 remains Open / Draft / Unmerged; GitHub reports `mergeable=false`.
+- Current head: `fc784e63ec43cd7ba6ba3205ee885f5c84477d37`.
+- Base: `supervisor/phase2-independent-review-2026-12-03` at `421b4f04e6a3478d735af094d13f21ba322384d1`.
+- PR reports 669 commits and 111 changed files.
+- Exact-head push and pull_request workflow lookup for `fc784e63...` returned no runs. Therefore current HEAD CI is **NOT VERIFIED**.
+- Previous run #1512 succeeded on earlier HEAD `832ba45dd61a6c3818fc376627cbdc3ad2c13832`; it does not validate commits after that SHA.
+- Do not infer success from the previous CI. No merge, rebase, retarget, or main-branch change is authorized.
