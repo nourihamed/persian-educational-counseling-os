@@ -1610,3 +1610,76 @@ Accept the two narrow function-ACL remediations within the synthetic draft scope
 
 ## Gate Status
 **Phase 2 NOT READY. Phase 3 NOT AUTHORIZED. D-014 synthetic-only.**
+
+
+---
+
+# SUPERVISOR REVIEW ADDENDUM — PROGRAM TEMPLATE / STUDENT PLAN AUTHORITY (2026-12-17)
+
+## Phase
+Phase 2 — Database & Domain Model.
+
+## Scope Reviewed
+- `workspace_schema_draft.sql` ProgramTemplate, ProgramVersion, StudentPlan and StudentPlanVersion structures.
+- `workspace_roles_setup_draft.sql` Runtime table and column grants.
+- `workspace_role_privilege_tests.sql` and all 39 files in the Workspace test directory.
+- Exact PR #15 head `46e674a54067637e74f2bf6950cfbbd2b2dd072d`; Actions run #1433.
+
+## Summary
+The schema contains basic template and plan version tables and a published-row mutation trigger. However, the authority contract is incomplete: Runtime retains broad UPDATE on ProgramTemplate and ProgramVersion; the StudentPlanVersion INSERT allowlist accepts caller-provided creator/approver membership IDs without demonstrated verified-principal binding; and there are no dedicated tests for template/plan lifecycle, ownership or actor provenance.
+
+## Passed
+- ProgramVersion and StudentPlanVersion carry per-parent version numbers with uniqueness constraints.
+- Both version tables use the shared trigger to reject UPDATE/DELETE of rows whose OLD status is already published.
+- Runtime UPDATE on StudentPlanVersion is narrowed to `status,published_at` in the base role bootstrap and tested for Runtime and Runtime-login.
+- Per-Workspace database-local foreign keys provide a useful coarse boundary for local template/student references.
+- Actions #1433 passed on exact reviewed head `46e674a54067637e74f2bf6950cfbbd2b2dd072d` (34/34 workflow steps).
+
+## Findings
+
+### CRITICAL
+- No new Critical finding is introduced by this narrow schema review. RF-01 and LIFECYCLE-ACTOR-01 remain separate CRITICAL/OPEN/BLOCKING gate items.
+
+### HIGH
+- **PROGRAM-PLAN-AUTHORITY-01 — OPEN:** Runtime retains broad table-level UPDATE on `program_templates` and `program_versions`; Runtime INSERT on `student_plan_versions` includes caller-supplied creator/approver membership IDs without verified-principal binding evidence. No dedicated program/template/plan lifecycle or authority test file exists in the 39-file Workspace test directory.
+- **RUNTIME-WRITE-01 — OPEN:** this is an additional per-command authority gap within the existing Runtime write inventory. No grant changes are approved by this review.
+
+### MEDIUM
+- Parent-level StudentPlan provenance/responsible-counselor lifecycle and the product distinction between Workspace-owned versus Platform reference templates are not fully represented or decided in the reviewed schema.
+
+## Architecture
+The per-Workspace database provides a coarse tenant partition, but not counselor-level authorization within a Workspace. Template source ownership and parent-plan authority must be explicit; creator/approver values must be derived by a trusted command boundary, not trusted as caller-supplied foreign keys.
+
+## Database
+The published-version trigger is useful but narrow: it rejects later mutation of already-published versions. It does not establish a trusted publication actor, state-transition authorization, version sequencing under concurrency, or immutable parent ownership. No schema or grant changes were made.
+
+## API
+No executable backend/service route is present to prove authenticated actor binding, responsible-counselor authorization, object-level checks or transaction coupling.
+
+## Security
+Do not accept `created_by_membership_id` or `approved_by_membership_id` as authoritative values from Runtime request input. RF-01 and LIFECYCLE-ACTOR-01 remain blockers to trusted protected reads and lifecycle commands.
+
+## Testing
+The 39-file Workspace test directory has no program/template/student-plan-specific test file. Add positive and negative tests for wrong counselor/student, revoked membership, wrong Workspace, forged creator/approver, publication races, replay, and direct-SQL privilege misuse.
+
+## Documentation
+Finding recorded in `docs/phase2/PROGRAM_PLAN_AUTHORITY_FINDING_2026-12-17.md`. This addendum is a supervisor assessment, not a Product Owner or Platform Security approval.
+
+## Technical Debt
+- Program/template and plan authority mapping is incomplete.
+- Parent StudentPlan provenance and counselor-transfer visibility semantics need reconciliation.
+- API/service mediation remains absent.
+- RUNTIME-WRITE-01, RF-01 and LIFECYCLE-ACTOR-01 remain open.
+
+## Required Changes
+1. Define Platform versus Workspace template ownership and parent StudentPlan authority.
+2. Bind creator/approver to a verified principal inside a trusted command.
+3. Narrow Runtime grants for template/version tables only after approved command contracts exist.
+4. Add dedicated PostgreSQL negative and concurrency tests.
+5. Keep all writes synthetic-only; obtain Platform Security review before enabling trusted commands.
+
+## Recommendation
+Continue Phase 2 remediation on the existing PR branch only. Do not merge, change `main`, enable production writes/keys/migrations or use real student data.
+
+## Gate Status
+**Phase 2 NOT READY. Phase 3 NOT AUTHORIZED. D-014 synthetic-only.**
