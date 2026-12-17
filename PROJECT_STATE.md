@@ -2330,3 +2330,14 @@ Actions run #1455 (ID `50013753940`) was observed in progress on exact SHA `542b
 - **PROGRAM-PLAN-AUTHORITY-01 — HIGH / OPEN** and **CURRICULUM-OWNERSHIP-01 — HIGH / OPEN** remain under RUNTIME-WRITE-01; broad Runtime write grants and caller-supplied creator/approver identities lack complete trusted command and regression evidence. Existing D-012/Q-013 tenant-only curriculum/template scope remains unchanged; no new PO decision is requested here.
 - Critical blockers remain: RF-01, LIFECYCLE-ACTOR-01 and WS-ISO-01 production principal trust. Phase 2 **NOT READY**; Phase 3 **NOT AUTHORIZED**; D-014 synthetic-only.
 - No ACL, schema, RLS, application code, key material, migration, deployment, merge or main-branch change was made. This update is documentation-only.
+
+## 2026-12-17 — G17-H04 Product Owner decisions supplement
+
+The Product Owner confirmed four supplemental G17-H04 policy decisions, recorded in `docs/phase2/G17_H04_PRODUCT_OWNER_DECISIONS_SUPPLEMENT_2026-12-17.md` and `docs/phase2/unresolved_items.json`:
+
+1. A controlled reason code is mandatory for applicable state changes; explanatory text is optional.
+2. Student and currently responsible counselor are the permitted actor classes, subject to the existing exact per-transition actor matrix.
+3. Corrections append a new event; the original event is never edited, deleted or overwritten. Correction authority remains unresolved.
+4. A student's completion report is effective without prior counselor approval; the responsible counselor may review later.
+
+These are policy decisions only. They do not authorize event SQL/schema, API/runtime writes, grants, production trust, migration, deployment or real data. The separate open questions in the original G17-H04 decision brief remain open, including correction authority, Assignment `reviewed` semantics and due-date edit authority/history. G17-H04 remains HIGH/OPEN; RF-01 and LIFECYCLE-ACTOR-01 remain CRITICAL/OPEN/BLOCKING; Phase 2 NOT READY; Phase 3 NOT AUTHORIZED; D-014 synthetic-only. PR #15 remains Open/Draft/Unmerged.
