@@ -425,3 +425,19 @@ The detailed finding is `G16_TRANSFER_READ_FENCING_INDEPENDENT_FOLLOWUP_2026-12-
 X-07 is separately open: `G16_TRANSFER_DATA_PRODUCT_OWNER_DECISION_2026-12-11.md` presents A-D for G-16 definitions/versions/events and actor/idempotency mapping. No option is selected; manifest exclusion remains temporary fail-closed behavior. OWN-24 is blocked.
 
 **Gate:** G-16 OPEN/BLOCKING; Phase 2 NOT READY; Phase 3 NOT AUTHORIZED; D-014 synthetic-only. No production trust, keys, grants, transfer import, migrations or real data.
+
+
+---
+
+## 2026-12-17 — G17-H04 Product Owner policy closure (implementation remains open)
+
+The Product Owner explicitly confirmed the final G17-H04 policy set on 2026-12-17. This addendum supersedes only statements that describe the following Product Owner policy inputs as unresolved; it does not close G17-H04 implementation or security acceptance.
+
+- **Correction authority — B:** original event author or currently responsible counselor may append a corrective event, with mandatory Platform-controlled reason code and explicit reference to the original event; current verified identity and scope are rechecked. Original event remains immutable.
+- **Assignment `reviewed` — B:** responsible counselor confirms actual performance of the reported activity, not quality, correctness, mastery or learning outcome.
+- **Due-date change — B:** student may request; only currently responsible counselor may approve and change the official due date. Request, rejection/approval and change history are auditable.
+- **Reason-code governance — A:** Platform alone defines/manages the official controlled vocabulary; Workspace/counselor cannot add or modify codes. Applicable code mandatory; explanatory note optional.
+
+**G17-H04 remains HIGH/OPEN/BLOCKING for implementation acceptance:** Platform Security-approved trusted command boundary, append-only Assignment/Activity event schema, atomic event/projection commands, due-date request/history implementation, code catalogue specification, exact-head PostgreSQL acceptance tests, actor provenance and independent review remain required. No SQL/API/runtime write/grant/production trust/migration/deployment/real-data authorization follows from these policy decisions.
+
+**Unchanged gate:** Phase 2 NOT READY; Phase 3 NOT AUTHORIZED; D-014 synthetic-only. RF-01 and LIFECYCLE-ACTOR-01 remain CRITICAL/OPEN/BLOCKING.
