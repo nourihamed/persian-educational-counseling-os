@@ -1894,7 +1894,7 @@ Actions #1491 (ID `50081115530`) completed SUCCESS on the exact head. The existi
 ## Findings
 - **MEDIUM / OPEN — G17-M01 implementation:** PO policy selection is complete, but there are no event-specific actor columns/ledger or trusted-principal command paths implementing StudySession A3, TestAttempt B1, Review D3 or Attendance E2. ExamResult C4 correctly remains fail-closed. No positive authenticated actor workflow tests were found.
 - **HIGH / OPEN — Review semantic mismatch risk:** existing `reviews` row/status cannot be treated as proof of both student completion and separate counselor review. The two actions must be separately represented and mapped to the approved G-15 Review state contract.
-- **HIGH / OPEN — Attendance verification:** existing `class_session_participants.attendance` plus `classes.instructor_label` do not represent a verified instructor identity or separate self-check-in/verification events. The authorized verifier role and anti-abuse controls remain to be defined.
+- **HIGH / OPEN — Attendance verification:** existing `class_session_participants.attendance` plus `classes.instructor_label` do not represent separate self-check-in/verification events. Product Owner decision is now CLOSED: MVP verifier is only the currently responsible counselor for the exact student; authenticated instructor verification is out of scope. Anti-abuse controls and event representation remain unimplemented.
 - **CRITICAL / OPEN / BLOCKING — RF-01:** complete API/service/storage/notification/export/cache/read mediation cannot be verified; repository still has placeholder-only backend/frontend directories.
 - **CRITICAL / OPEN / BLOCKING — LIFECYCLE-ACTOR-01:** trusted principal binding and lifecycle actor/object authorization remain unresolved.
 
@@ -1911,3 +1911,16 @@ G17-M01 policy decision portion may be marked closed. Its implementation/evidenc
 
 ## Gate
 **Phase 2 NOT READY. Phase 3 NOT AUTHORIZED. D-014 synthetic-only.**
+
+
+### Product Owner decision closure — Attendance verifier (2026-12-17)
+
+The Product Owner selected **A — currently responsible counselor only** for MVP ClassSessionAttendance verification.
+
+- The student may create only their own self-check-in claim; the claim alone is not verified attendance.
+- Only the currently responsible counselor for that exact student may create the separate verification event, after verified-principal resolution and current responsibility/object checks at command serialization time.
+- Other counselors, instructors, parents, Workers, system actors and integrations are denied.
+- `classes.instructor_label` remains display text and grants no authority.
+- A future instructor-verification role requires a separate Product Owner decision and Platform Security review.
+
+This closes the product-policy question only. Separate claim/verification event representation, anti-abuse controls, trusted-principal command implementation and positive/negative acceptance tests remain OPEN. No schema change, DML, grants, migration, production enablement or real-data use is authorized.
