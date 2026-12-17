@@ -185,3 +185,14 @@ Added `G17_REVIEW_STUDENT_COMPLETION_COUNSELOR_ASSESSMENT_CONTRACT_2026-12-17.md
 The current `reviews` row has one persisted state and completion timestamp but no student completion actor and no separate counselor-assessment event. Review Series/generation records `created_by_db_role`, which is technical executor provenance only. Existing tests cover schedule generation, idempotency, state vocabulary, derived missed status and generated-history immutability; they do not prove either positive D3 action.
 
 The proposed mapping is intentionally explicit and subject to G-15 compatibility validation: student acknowledgement drives the existing scheduled-to-completed transition; counselor assessment is a separate immutable event and does not change Review state. No mastery inference is permitted. No schema/API/DML/grants/migration or executable tests were changed. Review D3 design is prepared; implementation/acceptance remains OPEN.
+
+ 
+## 12. ExamResult C4 and consolidated five-family matrix — 2026-12-17
+
+Added `G17_EXAMRESULT_C4_MVP_FAIL_CLOSED_CONTRACT_2026-12-17.md` and `G17_M01_FIVE_FAMILY_PROVENANCE_AUTHORIZATION_MATRIX_2026-12-17.md`.
+
+ExamResult C4 remains a deliberate no-application-write/no-actor-attribution MVP policy. The inspected schema has aggregate counts, score, scoring-policy snapshot and recorded_at, but no actor. Role setup revokes INSERT/UPDATE/DELETE from Runtime, Worker, Exporter and Function Owner. The NOLOGIN synthetic domain writer receives SELECT only. Existing Progress tests assert Runtime has SELECT but no DML, Runtime login inherits no DML, and explicitly expect INSERT/UPDATE denial; the privilege assertion includes DELETE. Synthetic owner-fixture writes in assessment tests exercise reconciliation constraints and are not application write paths. This is partial fail-closed evidence, not proof that every indirect path and protected read is complete.
+
+The consolidated matrix documents all five families and 93 proposed family-specific acceptance cases (19 StudySession, 18 TestAttempt, 14 ExamResult, 19 Review, 23 Attendance). These are design IDs, NOT executed tests. Existing CI success does not imply these cases passed. ExamResult C4's indirect function/API/import/worker absence and exhaustive role privilege boundary still need catalog/integration evidence.
+
+No schema/API/DML/grants/migration or application behavior was changed.
