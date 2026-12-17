@@ -1837,3 +1837,14 @@ Continue only documentation and synthetic disposable PostgreSQL work. Do not ena
 
 ## Gate Status
 **Phase 2 NOT READY. Phase 3 NOT AUTHORIZED. D-014 synthetic-only.**
+
+
+---
+
+## 2026-12-17 — Final G17-H04 Product Owner decision update
+
+The Product Owner approved the consolidated G17-H04 policy set on 2026-12-17. Correction authority, `reviewed` semantics, due-date request/approval authority/history, and Platform-only reason-code governance are now DECIDED at policy level. See `docs/phase2/G17_H04_PRODUCT_OWNER_DECISIONS_SUPPLEMENT_2026-12-17.md`.
+
+This does not close the G17-H04 implementation/security finding. Trusted verified-principal command execution, append-only event tables, atomic commands, complete actor provenance, due-date request/history implementation, code-catalogue specification, exact-head tests and independent review remain open. RF-01 and LIFECYCLE-ACTOR-01 remain CRITICAL/OPEN/BLOCKING. The PR remains Draft/unmerged. Phase 2 NOT READY; Phase 3 NOT AUTHORIZED; D-014 synthetic-only.
+
+**Integration review note:** The GitHub compare endpoint reports the PR head/base histories as diverged (626 commits ahead, 2 behind) and a broad changed-file set. This is not itself proof of a defect, but before any merge the PR ancestry, base intent and full diff must be reconciled against the intended integration target. Do not retarget or merge automatically.
