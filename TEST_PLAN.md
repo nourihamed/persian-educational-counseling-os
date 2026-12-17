@@ -1,7 +1,7 @@
-# TEST_PLAN.md
-## Phase 2 Control Plane + Workspace acceptance contracts (reconciled 2026-11-22)
+## Phase 2 Control Plane + Workspace acceptance contracts (current review snapshot — 2026-12-17)
 
-**Latest successful execution:** GitHub Actions [45030847506](https://github.com/nourihamed/persian-educational-counseling-os/actions/runs/45030847506), PostgreSQL 16.16, exact remediation tree `cad2c0992bda3f1b37e274a14bc4e9c01d5d86cc` (SUCCESS). Steps 15/16/17 and repository secret/register checks 30/31 passed. It includes the restrictive RLS audit (ISO-RLS-C3..C16), direct published PlanVersion INSERT rejection (PLN-H2-01..03), fail-closed transition graph tests (PLN-H4-01..04), all four PlanItem/publication lock/rollback cases (WS-PLN-PUB-RACE-01..11), the final-capacity-slot race (WS-CAP-RACE-01), and full schema regression. This is synthetic draft-SQL evidence only; it is not API/runtime/production/HA approval.
+**Latest successful exact-head execution before the current documentation-only reconciliation:** Actions run #50039670062 on `78ab3dd04a02eed7cd923c691c582024d5193d41`, SUCCESS, 34/34 steps. Subsequent documentation-only commits are pending exact-head CI; do not attribute that run to a later SHA. The workflow verifies synthetic PostgreSQL draft suites and repository checks only, not production services or unresolved security findings.
+
 
 | ID | Required test | Status |
 |---|---|---|

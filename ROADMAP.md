@@ -1,11 +1,9 @@
 # ROADMAP.md
-> **Current snapshot — 2026-11-22:** Phase 2 remains NOT READY; Phase 3 is NOT AUTHORIZED; D-014 synthetic-only.
-> PR #12 is Open/Draft/Unmerged at `78155b62f8830fe84c631100ec37bb236e5332e5`. PR #14 is Open/Draft/Unmerged,
-> stacked on PR #12, with review-start head `7ea1918a3a42df1215ec4af77a0080915c3721e4`.
-> H-01..H-04 SQL/test source tree `cad2c0992bda3f1b37e274a14bc4e9c01d5d86cc` passed Actions run
-> `45030847506`; no fresh run is established for the exact PR #14 head. See `PROJECT_STATE.md` and
-> `docs/phase2/PHASE2_EXIT_CRITERIA.md` for remaining blockers. The dated status sections below are historical
-> snapshots unless explicitly marked current.
+> **Current snapshot — 2026-12-17:** Phase 2 remains **NOT READY**; Phase 3 is **NOT AUTHORIZED**; D-014 synthetic-only.
+> PR #15 is Open/Draft/Unmerged on `implementation/phase2-supervisor-remediation-2026-12-04`.
+> Current exact head, base SHA, CI evidence and blockers are maintained in PROJECT_STATE.md.
+> No merge, main update, production activation or migration execution is authorized.
+> Historical roadmap entries below are snapshots, not current status.
 
 ## Phase 2 status — 2026-11-09 (historical addendum; superseded by PROJECT_STATE.md)
 
