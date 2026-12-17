@@ -2139,3 +2139,60 @@ Added `docs/phase2/LIFECYCLE_ACTOR_BINDING_REMEDIATION_CONTRACT_2026-12-17.md` w
 ## 2026-12-17 — Existing lifecycle test coverage gap review
 
 Added `docs/phase2/LIFECYCLE_ACTOR_BINDING_EXISTING_TEST_GAP_REVIEW_2026-12-17.md`. Static inspection confirms `workspace_lifecycle_containment_tests.sql` LCP-01..LCP-11 is an EXECUTE/role/SECURITY DEFINER containment suite: it proves ordinary app roles are denied and the NOLOGIN synthetic identity can enter command bodies, but it does not prove authenticated actor equality, student/object authorization, current authority, authorization-before-replay, transfer race safety or business-actor audit attribution. The inspected `workspace_operations_tests.sql` does not supply those missing Archive/Reactivation acceptance tests. Existing LCP suite remains valuable and must not be relabeled as actor-authorization coverage. LA-01..LA-26 remain proposed, not executable, not run, not passed. No SQL/API/schema/grant/migration/runtime change. LIFECYCLE-ACTOR-01 remains CRITICAL/OPEN/BLOCKING; RF-01 remains CRITICAL/OPEN/BLOCKING; Phase 2 NOT READY; Phase 3 NOT AUTHORIZED; D-014 synthetic-only. Exact-head CI for current documentation commits remains pending/NOT VERIFIED.
+
+
+---
+
+# SUPERVISOR REVIEW ADDENDUM — RF-01 CURRENT-HEAD READ-FENCE REVIEW (2026-12-17)
+
+## Scope reviewed
+Current PR #15 source at pre-review head `0430737463280cd5d41809f5e50f6953e7702734`: Control Plane ownership switch, outbox/inbox Saga, Workspace counselor scope/RLS, transfer write barrier, RF-01 decision matrix, protected-read inventory and Saga delivery tests. Recursive repository tree inspected for service implementation.
+
+## Summary
+Control Plane ownership generation update and outbox event are committed atomically. Per-recipient outbox delivery has leases, retries, acknowledgements and recovery tests. These are positive transfer-workflow controls but do not constitute immediate source-side read revocation.
+
+The Workspace counselor predicate still authorizes using local active/accepted assignment and membership. It does not consult authoritative Control Plane ownership or bind a current-generation proof to the protected read. The transfer freeze is a write barrier, and inbox projection is asynchronous. The source may therefore retain stale local read authorization between authoritative cutover and source inbox application.
+
+The repository tree does not contain executable backend/deployment, file-serving, signed-URL, export, cache/search or notification delivery implementation. These surfaces cannot be independently verified from this repository; this does not assert they do not exist externally.
+
+## Passed
+- Control Plane ownership generation and outbox event are written in one Control Plane transaction.
+- Per-recipient delivery state, leases, acknowledgements, retry/recovery and dead-letter behavior have meaningful synthetic tests.
+- Product Owner's Option A direction (online authoritative ownership check for every protected read) is recorded.
+- Existing local object-level counselor scope and RLS remain useful cumulative controls; they are not treated as global ownership proof.
+
+## Findings
+
+### CRITICAL / OPEN / BLOCKING
+- **RF01-CUR-01:** Workspace RLS does not validate current authoritative ownership generation.
+- **RF01-CUR-02:** transfer freeze protects writes, not reads; existing freeze test contract explicitly permits reads during freeze.
+- **RF01-CUR-03:** delayed inbox is a local projection and cannot provide immediate source read revocation.
+- **RF01-CUR-04:** atomic ownership switch/outbox does not serialize read authorization or protected-data release with cutover.
+- **RF01-CUR-05:** complete mediation across API, storage/signed URLs, notifications, exports, workers, cache/search/replicas and support paths is not verifiable from the current repository tree.
+- **RF-01 remains CRITICAL / OPEN / BLOCKING.**
+
+### HIGH / OPEN
+- Service-level, object-storage and indirect data-release integration tests are absent from this repository's visible executable source.
+- Exact approved read/cutover serialization mechanism, fail-closed behavior, proof binding, capacity and operational design remain Platform Security decisions.
+
+## Architecture
+Do not add an unapproved local cache, TTL lease, stale replica, caller-supplied generation or inbox-based fallback. Keep ordinary counselor/student scope checks cumulative with authoritative ownership proof. Do not select protocol, cryptographic mechanism, key custody or topology without Platform Security approval.
+
+## Testing
+Saga tests validate event delivery mechanics, not read fencing. Required new evidence includes deterministic cutover/read races, source inbox withholding, direct/indirect SQL and API reads, signed URL issue/use, queued notification delivery, export generation/download, worker retry, cache/search/replica and fail-closed authority failures. Proposed RF01-READ labels are not execution evidence.
+
+## Required changes
+1. Platform Security approves the versioned design matrix/checklist, especially the exact cutover linearization point and protected-read serialization guarantee.
+2. Implementation owner supplies the authoritative service repository/commits if these components are external to this repository.
+3. Map every protected release path to an enforcement point and executable negative test.
+4. Implement only against the approved design; retain synthetic-only/test-only trust.
+5. Run exact-head PostgreSQL 16 and service integration CI, then obtain independent review.
+
+## CI / repository state
+Push run #50108436797 was in progress for pre-review head `0430737463280cd5d41809f5e50f6953e7702734`; no PR-event run was returned for that SHA. The review document commit is `eedfb15fc9f63b9dd262e0cab83ab2e95e3ede7b`, followed by PROJECT_STATE reconciliation commit `fac983c5340e75bc2cf818d5e5251dd041403dd6`. Exact-head CI for the latest branch head must be verified; do not infer success from an earlier SHA.
+
+## Recommendation
+RF-01 remains blocking. Do not merge PR #15 or start Phase 3.
+
+## Gate
+**Phase 2 NOT READY. Phase 3 NOT AUTHORIZED. D-014 synthetic-only.**
