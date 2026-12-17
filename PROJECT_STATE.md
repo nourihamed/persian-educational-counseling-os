@@ -2307,3 +2307,12 @@ Actions run #1455 (ID `50013753940`) was observed in progress on exact SHA `542b
 - GitHub Actions run #1460 (ID `50017407468`) completed **SUCCESS** on exact head `529ded6430f3fd754ef336ac1142f64fcdbcbb63`. All 34 workflow steps completed successfully, including the unresolved-register consistency check and secret-history scan. This remains synthetic PostgreSQL draft-test evidence only; it does not resolve any security finding or authorize production use.
 - The correction was documentation-only. No SQL, schema, RLS, grants, application code, production verifier, key material, migration or deployment changed.
 - PR #15 remains Open / Draft / Unmerged. RF-01 and LIFECYCLE-ACTOR-01 remain CRITICAL / OPEN / BLOCKING; WS-ISO-01 production principal trust remains CRITICAL / OPEN / BLOCKING; AUDIT-ACTOR-ATTRIBUTION-01 and NOTIFICATION-RECIPIENT-READ-01 remain HIGH / OPEN. Phase 2 NOT READY; Phase 3 NOT AUTHORIZED; D-014 synthetic-only.
+
+
+## 2026-12-17 — exact-head CI #1461
+
+- GitHub Actions run #1461 (ID `50017994976`) completed **SUCCESS** on exact PR head `acfbd74e3c730c73b1bd1463a3d17b9a09d22cff`; all 34 workflow steps completed successfully.
+- The run validates the documentation-only PROJECT_STATE reconciliation commit after CI #1460. It is synthetic PostgreSQL draft-test evidence, not production implementation or security approval.
+- PR #15 remains Open / Draft / Unmerged. No SQL, RLS, grants, application code, production verifier, key material, migration or deployment changed in this step.
+- Independent read-scope review reconfirmed NOTIFICATION-RECIPIENT-READ-01: Runtime has SELECT on notifications and preferences; notifications are student-scoped but not recipient-scoped; preferences have no self-only row policy. The existing HIGH finding remains accurate and OPEN. Guardian links and permissions are included in student-scope enforcement; no separate omission finding is raised from this check.
+- RF-01 and LIFECYCLE-ACTOR-01 remain CRITICAL / OPEN / BLOCKING; WS-ISO-01 production principal trust remains CRITICAL / OPEN / BLOCKING; AUDIT-ACTOR-ATTRIBUTION-01 and NOTIFICATION-RECIPIENT-READ-01 remain HIGH / OPEN. Phase 2 NOT READY; Phase 3 NOT AUTHORIZED; D-014 synthetic-only.
