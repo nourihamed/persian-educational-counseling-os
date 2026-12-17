@@ -1062,3 +1062,8 @@ Independent review of the exact PR #15 draft found that ProgramTemplate/ProgramV
 - No ACL/schema change made. This is a draft evidence gap, not a production exploit finding.
 - Actions #1433 passed on prior exact head `46e674a54067637e74f2bf6950cfbbd2b2dd072d`; it does not cover this finding's missing assertions. Exact-head CI is required for subsequent documentation commit(s).
 - RF-01 and LIFECYCLE-ACTOR-01 remain CRITICAL/OPEN/BLOCKING; Phase 2 NOT READY; Phase 3 NOT AUTHORIZED; D-014 synthetic-only.
+
+
+### Scope clarification — PROGRAM-PLAN-AUTHORITY-01
+
+D-012 / Q-013 already resolve that MVP ProgramTemplate/ProgramVersion records are tenant/Workspace-owned only and Platform/shared templates are outside MVP. This is not a new PO decision. Remediation must enforce/test Workspace-local isolation and authorized member writes. StudentPlan responsible-counselor and trusted creator/approver provenance remain open. No schema/ACL change.
