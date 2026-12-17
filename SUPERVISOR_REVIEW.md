@@ -1848,3 +1848,34 @@ The Product Owner approved the consolidated G17-H04 policy set on 2026-12-17. Co
 This does not close the G17-H04 implementation/security finding. Trusted verified-principal command execution, append-only event tables, atomic commands, complete actor provenance, due-date request/history implementation, code-catalogue specification, exact-head tests and independent review remain open. RF-01 and LIFECYCLE-ACTOR-01 remain CRITICAL/OPEN/BLOCKING. The PR remains Draft/unmerged. Phase 2 NOT READY; Phase 3 NOT AUTHORIZED; D-014 synthetic-only.
 
 **Integration review note:** The GitHub compare endpoint reports the PR head/base histories as diverged (626 commits ahead, 2 behind) and a broad changed-file set. This is not itself proof of a defect, but before any merge the PR ancestry, base intent and full diff must be reconciled against the intended integration target. Do not retarget or merge automatically.
+
+
+---
+
+# SUPERVISOR REVIEW ADDENDUM — G17-M01 PRODUCT OWNER POLICY DECISIONS (2026-12-17)
+
+## Scope
+Product Owner's nine final G17-M01 policy selections and their security/implementation boundary.
+
+## Decisions recorded
+StudySession A3; TestAttempt B1; ExamResult C4; Review D3; ClassSessionAttendance E2; correction policy A (no MVP correction); historical actor visibility A (protected audit, former counselor identity hidden from destination counselor); historical backfill A (never infer/backfill); external/automated writers prohibited in MVP, with future integrations only via separately approved authenticated APIs and no direct database writes.
+
+## Supervisor assessment
+The selections are coherent with event-specific provenance and fail-closed trust boundaries, subject to the constraints in the decision supplement. E2 requires a defined authorized verifier role and anti-abuse controls; it does not make self-check-in equivalent to verified attendance. Future integrations are not pre-approved: each needs a distinct integration principal, scoped authorization, source/evidence attribution, replay protection, tests and Platform Security approval.
+
+## Remaining findings
+G17-M01 is policy-decided but implementation/evidence OPEN. No per-family trusted command/API path, complete provenance schema/constraints, protected-read enforcement, verifier-role implementation or full negative/concurrency tests are accepted by this decision. RF-01 and LIFECYCLE-ACTOR-01 remain CRITICAL/OPEN/BLOCKING; WS-ISO-01 production trust remains open. Phase 2 NOT READY; Phase 3 NOT AUTHORIZED; D-014 synthetic-only.
+
+## Required changes
+1. Translate each selected policy into an exact per-family command/authority contract.
+2. Define the authorized attendance verifier role and self-check-in abuse controls before implementing E2.
+3. Keep ExamResult and all untrusted/automated writes fail-closed in MVP.
+4. Design future integrations as API-only, with separate approval per integration; never grant direct table/database write access.
+5. Add cross-tenant, wrong-student, revoked-membership, forged-actor, replay, concurrency and provenance-integrity tests.
+6. Obtain Platform Security approval and independent Supervisor review before enabling any application write path.
+
+## Recommendation
+Record the Product Owner policy choices and continue only safe documentation/synthetic test work. Do not merge PR #15 or modify main; do not enable production writes, keys, migrations, deployment or real data.
+
+## Gate Status
+**Phase 2 NOT READY. Phase 3 NOT AUTHORIZED. D-014 synthetic-only.**
