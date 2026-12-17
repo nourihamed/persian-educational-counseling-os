@@ -2298,3 +2298,12 @@ The reviewed Workspace role bootstrap grants Runtime direct INSERT on `audit_eve
 ## CI follow-up
 
 Actions run #1455 (ID `50013753940`) was observed in progress on exact SHA `542be56271c4fe6c85e6016141edad17879e78f5`; it does not validate subsequent documentation commits. A new exact-head run is required for the current PR head after the audit finding/register/state documentation commits.
+
+
+## 2026-12-17 — exact-head CI #1460 and unresolved-register reconciliation
+
+- Corrected the human-readable classification table to include `AUDIT-ACTOR-ATTRIBUTION-01`, matching the machine-readable register. The introductory count was reconciled to **24 of 41** items for which code can resolve at least part of the work.
+- Manual comparison of the 41 JSON items against the Markdown classification table found 41 rows, zero missing rows, zero extra rows, zero classification mismatches, and zero missing required JSON fields.
+- GitHub Actions run #1460 (ID `50017407468`) completed **SUCCESS** on exact head `529ded6430f3fd754ef336ac1142f64fcdbcbb63`. All 34 workflow steps completed successfully, including the unresolved-register consistency check and secret-history scan. This remains synthetic PostgreSQL draft-test evidence only; it does not resolve any security finding or authorize production use.
+- The correction was documentation-only. No SQL, schema, RLS, grants, application code, production verifier, key material, migration or deployment changed.
+- PR #15 remains Open / Draft / Unmerged. RF-01 and LIFECYCLE-ACTOR-01 remain CRITICAL / OPEN / BLOCKING; WS-ISO-01 production principal trust remains CRITICAL / OPEN / BLOCKING; AUDIT-ACTOR-ATTRIBUTION-01 and NOTIFICATION-RECIPIENT-READ-01 remain HIGH / OPEN. Phase 2 NOT READY; Phase 3 NOT AUTHORIZED; D-014 synthetic-only.
