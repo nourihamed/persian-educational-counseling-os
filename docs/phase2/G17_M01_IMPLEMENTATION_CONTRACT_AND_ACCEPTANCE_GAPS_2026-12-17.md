@@ -167,3 +167,12 @@ Added the design-only contract `G17_STUDYSESSION_PERFORMER_RECORDER_CONTRACT_202
 The current `study_sessions` row identifies the student performer but contains no recorder provenance or authenticated actor binding. The Progress projection deliberately emits NULL actor attribution; existing tests prove fail-closed Runtime DML denial and NULL projection, not the two positive A3 workflows. The proposed design separates performer (student), recorder (verified student or current responsible counselor), and technical executor. It prohibits deriving recorder identity from Activity creator, timestamp, DB role or executor, and requires same-student/Workspace integrity, transfer-safe authorization, auth-before-replay and immutable MVP records.
 
 The student-account-to-student-record identity mapping is not yet demonstrated by the inspected local schema excerpt and remains a Platform Security/design dependency. No schema, API, DML, grants, migration or executable tests were changed. StudySession A3 design is prepared; implementation/acceptance remains OPEN.
+
+ 
+## 10. TestAttempt B1 student-origin contract — 2026-12-17
+
+Added `G17_TESTATTEMPT_STUDENT_ORIGIN_CONTRACT_2026-12-17.md` after inspecting the current attempt schema, SQL submission function, role bootstrap and assessment tests.
+
+The existing `test_attempts` row has no verified student-principal or submitter provenance. `submit_test_attempt(...)` is SECURITY INVOKER and accepts an attempt ID/payload but does not bind the caller to `test_attempts.student_id`. Existing triggers validate version, response, count, scoring and immutability invariants, not B1 business-actor authority. Runtime direct DML is revoked, which remains the correct fail-closed boundary; do not grant function EXECUTE as a substitute for the missing trusted command.
+
+The design separates student-originated start/submission from later counselor analysis. It requires verified student identity resolution, exact attempt/student authorization, authorization-before-replay, transfer-safe serialization and protected reads. The existing `analyst_membership_id` is not proof of an authenticated analyst. No schema/API/DML/grants/migration or executable tests were changed. TestAttempt B1 design is prepared; implementation/acceptance remains OPEN.
