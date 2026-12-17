@@ -1158,3 +1158,16 @@ Added `docs/phase2/G17_REVIEW_STUDENT_COMPLETION_COUNSELOR_ASSESSMENT_CONTRACT_2
 - Student principal mapping and counselor current-responsibility freshness require Platform Security approval.
 - No SQL/API/DML/grants/migration or executable test changes authorized or made.
 - RF-01 and LIFECYCLE-ACTOR-01 remain CRITICAL/OPEN/BLOCKING; Phase 2 NOT READY; Phase 3 NOT AUTHORIZED; D-014 synthetic-only.
+
+ 
+## 2026-12-17 — G17-M01 five-family consolidation and ExamResult C4
+
+Added:
+- `G17_EXAMRESULT_C4_MVP_FAIL_CLOSED_CONTRACT_2026-12-17.md`
+- `G17_M01_FIVE_FAMILY_PROVENANCE_AUTHORIZATION_MATRIX_2026-12-17.md`
+
+C4 inspection confirms: `exam_results` has no actor field; Workspace role setup revokes INSERT/UPDATE/DELETE from Runtime, Worker, Exporter and Function Owner; NOLOGIN synthetic domain writer is SELECT-only. Existing tests assert Runtime and Runtime-login DML denial, and include INSERT/UPDATE direct denial checks plus a combined privilege check covering DELETE. Synthetic assessment fixtures are owner/test setup and validate reconciliation, not product application writes. Indirect write-path absence and complete protected-read authorization remain unproven.
+
+The matrix consolidates five decided policies and 93 proposed acceptance IDs: StudySession 19, TestAttempt 18, ExamResult 14, Review 19, Attendance 23. All are design inventory only; none of the new family-specific acceptance cases has been executed.
+
+Latest verified CI run #1512 succeeded on exact prior HEAD `832ba45dd61a6c3818fc376627cbdc3ad2c13832`. The current documentation commits are newer and require their own exact-head CI verification. RF-01 and LIFECYCLE-ACTOR-01 remain CRITICAL/OPEN/BLOCKING; Phase 2 NOT READY; Phase 3 NOT AUTHORIZED; D-014 synthetic-only.
