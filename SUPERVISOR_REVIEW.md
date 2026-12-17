@@ -1703,3 +1703,75 @@ Both discrepancies have been corrected:
 Commits: `f0fda7a0b5092395574a2434217dbfcf7f139e34`, `8032c4844933e7d0d32822a0ee51831d430e3478`.
 
 The repair is not yet accepted as passing CI. New exact-head CI is required. Phase 2 remains NOT READY; Phase 3 NOT AUTHORIZED; D-014 synthetic-only.
+
+
+---
+
+# SUPERVISOR REVIEW ADDENDUM — PRIVATE FILES, EXPORTS AND NOTIFICATIONS (2026-12-17)
+
+## Phase
+Phase 2 — Database & Domain Model.
+
+## Scope Reviewed
+- `private_file_objects`, `notification_preferences`, `in_app_notifications`, `legal_holds` schema.
+- Runtime/Worker/Exporter/Function Owner role grants and role-privilege assertions.
+- Counselor scope/RLS draft, principal assertion tests, operations tests, transfer write barrier and API/security/retention contracts.
+- Exact prior PR head `dca15c9b14f028f7a801b512588cc6351f1bf58d`; PR #15 remains Draft/unmerged.
+
+## Summary
+The SQL draft has useful fail-closed metadata controls: private file metadata is student-scoped under test-key RLS, Runtime is read-only, Exporter has no base-table access, and notification recipient checks run at insertion. However, the actual protected-data byte/export/delivery paths do not exist. There is no storage adapter, ingestion/scanning service, signed-URL issuer/download gateway, export service or notification delivery worker. Therefore immediate access revocation after counselor reassignment or transfer cannot be demonstrated for already-issued object-store URLs, exports or queued notifications.
+
+## Passed
+- `private_file_objects` stores a Workspace-prefixed object key rather than a URL, plus hash, size, content type, encryption-key version and state.
+- Runtime has SELECT but no INSERT/UPDATE/DELETE on file metadata; role tests inspect table and Runtime column DML.
+- Student-scoped RLS test checks that another counselor's file is invisible and that no-principal Runtime sees no file rows, using test-only principal assertions.
+- Exporter has no base-table grants by design.
+- Notification recipient checks include counselor scope, guardian-of-that-student, active membership, immutable recipient/payload, and sensitive mobile payload rejection.
+- Worker notification access remains fail-closed without a trusted job principal; Worker cannot UPDATE notification rows.
+- File metadata and notifications are covered by the student transfer write barrier.
+
+## Findings
+
+### CRITICAL
+- RF-01 remains CRITICAL/OPEN/BLOCKING: end-to-end authorization across storage, downloads, exports, notifications, jobs, caches and support paths is not implemented or independently proven.
+
+### HIGH
+- **PRIVATE-DATA-ACCESS-01 — OPEN**, tracked under RF-01: no actual byte-serving, upload/scanning, KMS, signed-URL/download, export or notification delivery path exists. A pre-signed URL is a bearer capability and may survive revocation/transfer until expiry; the repository has no proven invalidation or bounded TTL policy.
+
+### MEDIUM
+- `OPS-NOTIF-DELIVERY` remains OPEN: insert-time recipient validation is not delivery-time authorization; queued notifications need current recipient/consent/assignment/ownership-generation checks.
+
+## Architecture
+Keep file metadata and object bytes separate. A database RLS check on metadata does not automatically protect an object-store URL. Prefer an authorization-checking gateway that resolves the file row, verifies current principal and Control Plane ownership generation, and only then streams bytes. If pre-signed URLs are chosen, their residual validity window must be explicit, bounded and approved.
+
+## Database
+The current fail-closed role grants are appropriate as a draft boundary. Do not grant Runtime/Worker file writes or Exporter base-table access. File lifecycle state transitions need a trusted ingestion/scanning command and auditable state changes.
+
+## API
+No executable API exists to prove fresh authorization at download, export artifact creation/download or notification delivery. Security contract requires fresh auth before URL issuance; implementation and tests are absent.
+
+## Security
+The test-only principal key is not production identity proof. PS-1..PS-4 production verification and key lifecycle remain unresolved. Do not claim immediate revocation for an already-issued bearer URL.
+
+## Testing
+Add negative tests for cross-counselor/workspace file IDs and object keys, archived/quarantined files, stale generation, revoked membership, URL reuse after transfer, expired URL, export artifact scope, and delivery after guardian/counselor authority changes.
+
+## Documentation
+Finding recorded in `docs/phase2/PRIVATE_DATA_ACCESS_REVIEW_2026-12-17.md`. This is a Supervisor security finding, not a Product Owner/Platform Security approval.
+
+## Technical Debt
+Storage provider selection, scanning pipeline, KMS integration, download model, export pipeline, notification delivery worker and revocation semantics remain unimplemented.
+
+## Required Changes
+1. Keep file metadata writes, export base-table access and notification delivery fail-closed.
+2. Define and implement private storage + trusted ingestion/scanning.
+3. Choose download gateway or explicitly bounded/approved signed-URL semantics.
+4. Implement export views/artifacts with fresh authorization.
+5. Implement notification delivery with current authority/generation revalidation.
+6. Obtain Platform Security approval for production principal/key/storage trust.
+
+## Recommendation
+Continue Phase 2 documentation and disposable PostgreSQL test work only. Do not enable object storage, signed URL issuance, export or delivery paths until RF-01 and Platform Security prerequisites close.
+
+## Gate Status
+**Phase 2 NOT READY. Phase 3 NOT AUTHORIZED. D-014 synthetic-only.**
