@@ -2240,3 +2240,46 @@ D-012 / Q-013 already resolve MVP ProgramTemplate/ProgramVersion ownership as te
 - `notification_preferences` is not student-scoped, Runtime has SELECT, and no self-only RLS read policy is present in the reviewed draft.
 - Classified NOTIFICATION-RECIPIENT-READ-01 as HIGH/OPEN under RF-01. Machine-readable and Markdown registers updated; exact-head CI required.
 - No RLS/grant/schema change made. Keep notification reads/delivery fail-closed; D-014 synthetic-only; RF-01 CRITICAL/OPEN/BLOCKING; Phase 2 NOT READY; Phase 3 NOT AUTHORIZED.
+
+
+---
+
+# CURRENT PROJECT STATE — PHASE 2 (verified 2026-12-17; exact-head Actions #1454)
+
+## Superseding verification snapshot
+
+This section supersedes earlier statements in this file that identify Actions #1358 as the latest exact-head CI evidence.
+
+- PR #15 remains **OPEN / DRAFT / UNMERGED**.
+- Head branch: `implementation/phase2-supervisor-remediation-2026-12-04`.
+- Exact reviewed head: `cdc087946009ed98ce068f75ea43cb54950fd6a8`.
+- Base branch: `supervisor/phase2-independent-review-2026-12-03`, base SHA `421b4f04e6a3478d735af094d13f21ba322384d1`; this is not `main`.
+- Actions run #1454 (ID `50009957580`) completed **SUCCESS** on the exact head above. The `postgres-draft-tests` job completed successfully; all returned workflow/test and cleanup steps passed. This is draft PostgreSQL 16 regression evidence only.
+- The CI workflow does not execute every proposed acceptance case and does not establish production authorization, application/API behavior, complete tenant authorization, or phase readiness.
+
+## Findings confirmed open at this head
+
+- **RF-01 — CRITICAL / OPEN / BLOCKING:** authoritative online ownership/read fencing, trusted principal binding, serialization and complete mediation of every protected read path remain unproven.
+- **LIFECYCLE-ACTOR-01 — CRITICAL / OPEN / BLOCKING:** actor/principal binding, object-level lifecycle authority and authorization-before-replay remain unresolved; lifecycle execution stays NOLOGIN synthetic-only.
+- **WS-ISO-01 / production principal trust — CRITICAL / OPEN / BLOCKING:** production verifier, key lifecycle and trusted deployment separation remain unapproved.
+- **NOTIFICATION-RECIPIENT-READ-01 — HIGH / OPEN:** generic counselor RLS scopes notifications by subject student, not by recipient Platform User; same-student/different-recipient confidentiality is untested. Runtime SELECT on notification preferences exists without a self-only read policy. No schema/RLS/grant remediation is included in this finding commit.
+- **PRIVATE-DATA-ACCESS-01 — HIGH / OPEN:** metadata controls do not establish safe byte-download, signed-URL, export or delivery-time authorization; the corresponding application services are absent.
+- **RUNTIME-WRITE-01 — HIGH / OPEN:** remaining Runtime write grants require per-command actor/object/tenant authorization mapping and regression evidence.
+- **G17-H04 — HIGH / OPEN:** append-only Assignment/Activity lifecycle event ledger and atomic verified-principal commands remain unimplemented.
+- **G17-M01 — MEDIUM / OPEN:** five-family Progress actor provenance remains incomplete; unknown actor stays NULL.
+- **G-16 — DESIGN ONLY / NOT APPROVED:** no schema/runtime implementation or executable G-16 acceptance suite.
+- **WS-MIG-01 / Alembic:** selected by the Product Owner, deferred as a mandatory Phase 3 entry gate; no migration execution or deployment is authorized.
+
+## Notification recipient read review
+
+The independent finding is recorded in `docs/phase2/NOTIFICATION_RECIPIENT_READ_FINDING_2026-12-17.md` and the unresolved-item register. The current RLS generator applies the same student-reachability predicate to all student-scoped rows; it does not bind `in_app_notifications.recipient_platform_user_id` to the Platform User of the verified principal. `notification_preferences` is outside the student-scoped RLS generator and has no self-only read policy in the reviewed draft, while Runtime retains SELECT. Existing isolation tests cover a different counselor's student, not two recipients of the same student.
+
+Required closure evidence: recipient-bound restrictive RLS (or Runtime SELECT revocation until safe binding exists), self-only preference reads (or SELECT revocation), same-student/different-recipient positive and negative tests, Workspace-level notification denial absent an explicit recipient rule, and exact-head CI plus independent review. Notification delivery must separately reauthorize current recipient authority and ownership generation at delivery time.
+
+## Gate and restrictions
+
+- Phase 2: **NOT READY**. Phase 3: **NOT AUTHORIZED**.
+- D-014 synthetic-only remains mandatory; no real student/customer data.
+- Keep PR #15 Open / Draft / Unmerged. Do not merge, retarget, rebase, force-push or modify `main`.
+- No production verifier/key material, grants, Runtime/Worker/Exporter write enablement, protected read enablement, migrations or deployment.
+- A green run #1454 does not close any of the findings above.
