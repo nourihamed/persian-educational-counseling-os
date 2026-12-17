@@ -1069,3 +1069,14 @@ Independent review of the exact PR #15 draft found that ProgramTemplate/ProgramV
 ### Scope clarification — PROGRAM-PLAN-AUTHORITY-01
 
 D-012 / Q-013 already resolve that MVP ProgramTemplate/ProgramVersion records are tenant/Workspace-owned only and Platform/shared templates are outside MVP. This is not a new PO decision. Remediation must enforce/test Workspace-local isolation and authorized member writes. StudentPlan responsible-counselor and trusted creator/approver provenance remain open. No schema/ACL change.
+
+
+## 2026-12-17 — AUDIT-ACTOR-ATTRIBUTION-01
+
+Independent review found that Runtime has direct INSERT on `audit_events`, while `actor_membership_id` is caller-supplied and nullable. The append-only trigger prevents UPDATE/DELETE but does not bind the inserting actor to the verified principal. `audit_events` is not part of the reviewed student-scoped RLS generator, and no insert trigger or trusted command currently proves actor identity.
+
+- **AUDIT-ACTOR-ATTRIBUTION-01: HIGH / OPEN**, security/provenance finding.
+- Impact: durable audit records may be attributed to another membership or omit actor attribution, weakening accountability and incident response. This is a draft evidence gap; no production exposure is claimed.
+- Required: revoke direct Runtime INSERT until a trusted audit command exists, or implement a narrowly scoped command that derives actor identity from the verified principal; validate target scope; add forged/NULL/revoked/wrong-Workspace actor and atomicity/concurrency tests.
+- No ACL/schema change made. No new Product Owner choice is required; Platform Security approval of the trusted actor boundary remains necessary.
+- D-014 synthetic-only; Phase 2 NOT READY; Phase 3 NOT AUTHORIZED.
