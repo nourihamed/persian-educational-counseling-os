@@ -2221,3 +2221,13 @@ D-012 / Q-013 already resolve MVP ProgramTemplate/ProgramVersion ownership as te
 - Corrected the machine register with a non-empty N/A entry (no new PO decision requested) and added the matching Markdown classification row. Corrections committed at `f0fda7a0b5092395574a2434217dbfcf7f139e34` and `8032c4844933e7d0d32822a0ee51831d430e3478`.
 - This is a documentation consistency failure, not a PostgreSQL schema/privilege regression. A new exact-head Actions run is required; do not treat the corrected head as CI-verified until it completes successfully.
 - D-014 synthetic-only; PR #15 remains Draft/unmerged. RF-01 and LIFECYCLE-ACTOR-01 remain CRITICAL/OPEN/BLOCKING. Phase 2 NOT READY; Phase 3 NOT AUTHORIZED.
+
+
+## 2026-12-17 — PRIVATE-DATA-ACCESS-01
+
+- Added `docs/phase2/PRIVATE_DATA_ACCESS_REVIEW_2026-12-17.md` at commit `89a6acfa1ce3c62047b157a668938b63b8ba39b1`.
+- Reviewed private_file_objects schema/ACL/tests, student-scoped RLS, principal-assertion negative tests, notification recipient/immutability tests, Exporter denial, transfer freeze and retention/API contracts.
+- Positive draft controls: private file metadata is student-scoped under test-key RLS; Runtime has SELECT but no file metadata DML; Worker/Exporter/Function Owner have no file metadata DML; Exporter has no base-table access; notifications have insert-time recipient validation and remain non-writable to application identities.
+- Open access-path gap: no backend, object-storage adapter, ingestion/scanning pipeline, KMS integration, signed-URL issuer/download gateway, export service or notification delivery worker exists. Existing DB tests cannot prove authorization at byte download/export/delivery time or immediate invalidation of already-issued URLs after revocation/transfer.
+- PRIVATE-DATA-ACCESS-01 classified HIGH/OPEN under RF-01. Recommendation: preserve deny-by-default grants; prefer a download gateway that revalidates verified principal and current Control Plane ownership generation on every request. Any pre-signed URL model requires an explicitly bounded and approved residual exposure window.
+- OPS-NOTIF-DELIVERY remains OPEN. RF-01 remains CRITICAL/OPEN/BLOCKING. D-014 synthetic-only. Phase 2 NOT READY; Phase 3 NOT AUTHORIZED.
