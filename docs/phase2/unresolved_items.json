@@ -1179,7 +1179,7 @@
         "sql_changes_authorized": false,
         "decision_note": "Product Owner approved Option A on 2026-12-11; canonical draft schema and G17-OVERDUE-01..03 were independently reviewed and passed PostgreSQL 16 run #1082 on exact SHA f5e6e4937c97b2a51f8cabc6ceb83d101d0b1778. No production migration or retained historical-data conversion is covered."
       },
-      "supervisor_update_note": "2026-12-12 reconciliation: G-17 overdue schema Option A is Product Owner-approved and implemented for canonical draft schema only; G17-OVERDUE-01..03 passed run #1082 on exact SHA f5e6e4937c97b2a51f8cabc6ceb83d101d0b1778. The earlier §5i statement 'No option is selected' is superseded. The transition/actor matrix and overdue read-model policy are PO-approved, but Platform Security trusted command boundary, append-only Assignment/Activity event tables and atomic commands, dedicated event tests, complete actor provenance and complete typed Progress coverage remain open. No runtime event writes are authorized. Static review also confirms G17-H04 remains open: no Assignment/Activity append-only event ledger or atomic commands were found in the reviewed schema. No fresh PostgreSQL execution was performed for the review. Final G17-H04 PO decisions were confirmed 2026-12-17: correction authority B; reviewed semantics B; due-date request/approval B; Platform-only reason-code governance A. The original PO policy questions are resolved; implementation/security gates remain open.",
+      "supervisor_update_note": "2026-12-12 reconciliation: G-17 overdue schema Option A is Product Owner-approved and implemented for canonical draft schema only; G17-OVERDUE-01..03 passed run #1082 on exact SHA f5e6e4937c97b2a51f8cabc6ceb83d101d0b1778. The earlier §5i statement 'No option is selected' is superseded. The transition/actor matrix and overdue read-model policy are PO-approved, but Platform Security trusted command boundary, append-only Assignment/Activity event tables and atomic commands, dedicated event tests, complete actor provenance and complete typed Progress coverage remain open. No runtime event writes are authorized. Static review also confirms G17-H04 remains open: no Assignment/Activity append-only event ledger or atomic commands were found in the reviewed schema. No fresh PostgreSQL execution was performed for the review. Final G17-H04 PO decisions were confirmed 2026-12-17: correction authority B; reviewed semantics B; due-date request/approval B; Platform-only reason-code governance A. The original PO policy questions are resolved; implementation/security gates remain open.\n2026-12-17 final G17-M01 PO approval: all five family choices and four cross-family policies are decided; see docs/phase2/G17_M01_PRODUCT_OWNER_DECISIONS_SUPPLEMENT_2026-12-17.md. This closes policy selection only. Per-family trusted command/API contracts, provenance implementation, protected-read enforcement and tests remain open. External/automated writers remain prohibited in MVP; later API integrations require separate per-integration Product Owner and Platform Security approval. No DML/grants/schema/production enablement authorized. RF-01 and LIFECYCLE-ACTOR-01 remain CRITICAL/OPEN/BLOCKING; D-014 synthetic-only; Phase 2 NOT READY; Phase 3 NOT AUTHORIZED.",
       "product_owner_decisions": [
         {
           "date": "2026-12-11",
@@ -1204,6 +1204,12 @@
           "document": "docs/phase2/G17_H04_PRODUCT_OWNER_DECISIONS_SUPPLEMENT_2026-12-17.md",
           "decision": "Final PO confirmation: correction authority B (original author or currently responsible counselor; mandatory controlled reason and original-event reference); reviewed semantics B (confirmation of actual performance only, not quality/mastery); due-date B (student request, responsible counselor approval before official change, auditable request/decision/change history); reason-code governance A (Platform-only controlled vocabulary).",
           "scope": "PRODUCT_POLICY_ONLY_NO_SCHEMA_API_RUNTIME_WRITE_GRANT_OR_PRODUCTION_AUTHORIZATION"
+        },
+        {
+          "date": "2026-12-17",
+          "document": "docs/phase2/G17_M01_PRODUCT_OWNER_DECISIONS_SUPPLEMENT_2026-12-17.md",
+          "decision": "Final approval of G17-M01: StudySession A3 (student performer and separate authenticated recorder); TestAttempt B1 (student only); ExamResult C4 (no MVP writes/actor attribution); Review D3 (student completion and counselor review separate); ClassSessionAttendance E2 (student self-check-in plus separate authorized verification); corrections A (none in MVP); historical actor visibility A (protected audit, hide former counselor identity from destination counselor); historical backfill A (never infer/backfill); external/automated sources prohibited in MVP, later versions only through separately approved authenticated APIs with distinct integration identity, scoped authorization, evidence and audit; no direct DB writes.",
+          "scope": "PRODUCT_POLICY_DECIDED_ONLY_NO_SCHEMA_API_RUNTIME_DML_GRANT_PRODUCTION_TRUST_MIGRATION_DEPLOYMENT_OR_REAL_DATA_AUTHORIZATION"
         }
       ],
       "finding_disposition": {
@@ -1211,7 +1217,7 @@
         "G17-H02": "POLICY_APPROVED_TRUSTED_COMMAND_BOUNDARY_AND_IMPLEMENTATION_OPEN",
         "G17-H03": "POLICY_CLOSED_READ_MODEL_IMPLEMENTATION_AND_TESTS_OPEN",
         "G17-H04": "OPEN_HIGH_NO_APPEND_ONLY_EVENT_LEDGER_OR_COMMANDS",
-        "G17-M01": "OPEN_PROGRESS_SOURCE_COVERAGE_AND_ACTOR_PROVENANCE",
+        "G17-M01": "PRODUCT_OWNER_POLICY_DECISIONS_COMPLETE_IMPLEMENTATION_AND_SECURITY_EVIDENCE_OPEN",
         "G17-M02": "POLICY_CLOSED_IMPLEMENTATION_AND_REPRODUCIBILITY_TESTS_OPEN"
       }
     },
