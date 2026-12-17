@@ -196,3 +196,10 @@ ExamResult C4 remains a deliberate no-application-write/no-actor-attribution MVP
 The consolidated matrix documents all five families and 93 proposed family-specific acceptance cases (19 StudySession, 18 TestAttempt, 14 ExamResult, 19 Review, 23 Attendance). These are design IDs, NOT executed tests. Existing CI success does not imply these cases passed. ExamResult C4's indirect function/API/import/worker absence and exhaustive role privilege boundary still need catalog/integration evidence.
 
 No schema/API/DML/grants/migration or application behavior was changed.
+
+ 
+### Review D3 correction — preserve G-15 status-transition authority (2026-12-17)
+
+A cross-check of `PO_DECISION_G15_REVIEW_SERIES_2026-12-03.md` and `PRODUCT_OWNER_APPROVAL_G15_G17_2026-12-12.md` confirms that the persisted status vocabulary is `scheduled/completed/cancelled` and `missed` is derived, but exact actor authority for execution-status transitions remains unresolved. The G17-M01 D3 decision establishes separate student completion and counselor assessment events; it does not itself assign either event permission to mutate `reviews.state` or `completed_at`.
+
+The Review D3 contract was corrected: both events are separate immutable actions; neither automatically changes Review status. The exact actor/transition authority for `completed` remains OPEN pending a separate G-15-compatible decision. This preserves the user's explicit requirement that the existing Review status contract not change.
