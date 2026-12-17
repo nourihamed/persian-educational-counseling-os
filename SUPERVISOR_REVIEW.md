@@ -1784,3 +1784,56 @@ Continue Phase 2 documentation and disposable PostgreSQL test work only. Do not 
 The generic `iso_counselor_scope` restrictive policy checks only whether the verified counselor can reach the subject student. It does not require `in_app_notifications.recipient_platform_user_id` to equal the Platform User bound to the verified principal. Thus the same counselor may see notifications about an assigned student addressed to a guardian or another recipient. Existing ISO-RLS-04a only tests another counselor's student's notification and does not cover same-student/different-recipient isolation.
 
 Also, `notification_preferences` is not student-scoped, has Runtime SELECT, and has no self-only RLS read policy in the reviewed SQL. This is HIGH/OPEN under RF-01. Required: recipient-bound restrictive RLS, self-only preferences RLS or revoke Runtime SELECT, and synthetic same-student/different-recipient negative tests. No grants/schema changes made. D-014 synthetic-only; Phase 2 NOT READY; Phase 3 NOT AUTHORIZED.
+
+
+---
+
+# SUPERVISOR REVIEW ADDENDUM — EXACT-HEAD VERIFICATION AND REMAINING PROTECTED ACCESS GAPS (2026-12-17)
+
+## Phase
+Phase 2 — Database & Domain Model.
+
+## Scope Reviewed
+- Live PR #15 metadata and exact head/base SHAs.
+- Exact-head GitHub Actions run #50039670062 and all 34 job steps.
+- Workspace role bootstrap, private file/notification metadata grants, protected-read inventory, current unresolved findings and repository tree for backend/frontend/tests/deployment.
+
+## Summary
+The latest PR head `78ab3dd04a02eed7cd923c691c582024d5193d41` has a successful exact-head CI run (#50039670062; 34/34 steps). The green run is limited to the currently wired synthetic PostgreSQL draft suites and repository checks. It does not prove end-to-end protected-data release or close open authorization findings.
+
+The repository tree still contains only `.gitkeep` under backend, frontend, tests and deployment. Therefore no executable API, storage/download, export, notification delivery or cache/search service can be independently reviewed or tested at this stage.
+
+## Passed
+- Exact-head CI #50039670062: SUCCESS on the exact PR head; all 34 steps succeeded.
+- Exporter has no base-table grants in the reviewed role bootstrap.
+- Worker is limited to notification-related SELECT grants and has no student-domain table access through the reviewed grants.
+- Runtime file metadata and notification/preference writes remain revoked.
+- D-012/Q-013 already settle MVP ProgramTemplate/ProgramVersion as Workspace-owned only; the current review does not reopen that Product Owner decision.
+
+## Findings — still OPEN
+### CRITICAL
+- RF-01 — authoritative online ownership/read fence and complete mediation remain unimplemented/unproven.
+- LIFECYCLE-ACTOR-01 — verified human actor binding, object authorization and authorization-before-replay remain unproven.
+- WS-ISO-01 production principal trust — production verifier, key lifecycle and deployment separation remain unapproved.
+
+### HIGH
+- PRIVATE-DATA-ACCESS-01 — no storage byte-serving, signed URL/download gateway, export pipeline or notification delivery service; no revocation proof for already-issued capabilities.
+- NOTIFICATION-RECIPIENT-READ-01 — same-student/different-recipient confidentiality is not enforced by the generic student-scope policy; preferences lack self-only read enforcement.
+- AUDIT-ACTOR-ATTRIBUTION-01 — Runtime direct audit INSERT remains caller-attributed and not bound to a verified principal.
+- PROGRAM-PLAN-AUTHORITY-01 — broad template/version write authority and creator/approver attribution lack trusted command enforcement and dedicated regression tests.
+- CURRICULUM-OWNERSHIP-01 — Platform-reference versus Workspace-custom write boundaries and child ownership are not fully enforced/tested.
+- RUNTIME-WRITE-01 and G17-H04 remain open as tracked.
+
+## Required Changes
+1. Keep Exporter base-table access, file metadata writes, notification writes/delivery, and untrusted audit writes fail-closed.
+2. Resolve recipient-bound notification RLS and preference self-read policy before enabling reads through Runtime.
+3. Revoke or replace direct Runtime audit INSERT with a verified-principal command before relying on audit_events for accountability.
+4. Narrow curriculum/program/plan write grants only after the approved per-command actor/object/tenant contract and PostgreSQL regression suite exist.
+5. Implement service-level authorization and revocation tests for every protected API, file, export, notification, worker and cache path after Platform Security approves the trust boundary.
+6. Re-run CI on the resulting exact head and repeat independent review.
+
+## Recommendation
+Continue only documentation and synthetic disposable PostgreSQL work. Do not enable production reads/writes, external storage, signed URLs, exports, delivery workers, migrations or deployment. Do not merge PR #15 or modify main.
+
+## Gate Status
+**Phase 2 NOT READY. Phase 3 NOT AUTHORIZED. D-014 synthetic-only.**
