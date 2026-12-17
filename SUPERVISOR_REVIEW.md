@@ -1924,3 +1924,12 @@ The Product Owner selected **A — currently responsible counselor only** for MV
 - A future instructor-verification role requires a separate Product Owner decision and Platform Security review.
 
 This closes the product-policy question only. Separate claim/verification event representation, anti-abuse controls, trusted-principal command implementation and positive/negative acceptance tests remain OPEN. No schema change, DML, grants, migration, production enablement or real-data use is authorized.
+
+
+### Attendance claim/verification contract — 2026-12-17
+
+The Product Owner's Attendance verifier decision (A: currently responsible counselor only) is now reflected in the G17-M01 implementation contract and unresolved-item register. Added `docs/phase2/G17_ATTENDANCE_CLAIM_VERIFICATION_CONTRACT_2026-12-17.md` as a design-only contract. It separates student self-check-in claim from counselor verification, prohibits instructor authority inferred from `instructor_label`, defines command-time responsibility freshness and transfer-race acceptance cases, and specifies negative tenant/student/replay/abuse tests.
+
+This is documentation and test-design work only. The existing `class_session_participants.attendance` single-value representation remains insufficient; no new event tables, commands, RLS/grants, API or tests were implemented. Anti-abuse thresholds and Platform Security trust approval remain open. No runtime writes or real data authorized.
+
+Latest PR #15 head: `f88af99d549a50d7a207a9803a0360df1a8dc8ab`. No push-triggered workflow run was returned for this exact SHA at review time. PR remains Draft/Open/Unmerged and GitHub reports `mergeable=false`; branch comparison is diverged (646 ahead / 2 behind). Do not merge, rebase or retarget automatically. Phase 2 NOT READY; Phase 3 NOT AUTHORIZED; D-014 synthetic-only.
