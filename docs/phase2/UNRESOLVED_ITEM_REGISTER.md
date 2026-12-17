@@ -1118,10 +1118,10 @@ All nine G17-M01 policy decisions were explicitly approved. Authoritative record
 - TestAttempt B1: authenticated student only may originate own attempt.
 - ExamResult C4: no MVP actor attribution/application writes.
 - Review D3: student completion acknowledgement and counselor review are separate typed actions.
-- ClassSessionAttendance E2: student self-check-in plus separate authorized counselor/instructor verification; self-check-in alone is not verified attendance.
+- ClassSessionAttendance E2: student self-check-in plus separate verification by the currently responsible counselor only; instructors are out of MVP. Self-check-in alone is not verified attendance. Decision closed 2026-12-17; see G17_ATTENDANCE_CLAIM_VERIFICATION_CONTRACT_2026-12-17.md.
 - Correction A: no correction path in MVP.
 - Historical actor visibility A: protected audit attribution; former counselor identity hidden from destination counselor.
 - Historical backfill A: never infer/backfill; unknown actor remains NULL.
 - External/automated sources: prohibited in MVP; future integrations only via separately approved authenticated APIs with distinct integration principal, scoped authorization, source/evidence attribution and audit. No direct DB writes.
 
-This resolves policy selection only. Trusted commands, provenance implementation, protected reads, API authorization, verifier-role definition, abuse controls and tests remain open. Application DML remains denied. RF-01 and LIFECYCLE-ACTOR-01 remain CRITICAL/OPEN/BLOCKING; Phase 2 NOT READY; Phase 3 NOT AUTHORIZED; D-014 synthetic-only.
+This resolves policy selection only. Trusted commands, provenance implementation, protected reads, API authorization, anti-abuse controls and tests remain open. The counselor-only verifier role is no longer an open Product Owner question. Application DML remains denied. RF-01 and LIFECYCLE-ACTOR-01 remain CRITICAL/OPEN/BLOCKING; Phase 2 NOT READY; Phase 3 NOT AUTHORIZED; D-014 synthetic-only.
