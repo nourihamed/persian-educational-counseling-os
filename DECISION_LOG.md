@@ -856,3 +856,22 @@ Reference: docs/phase2/G16_TRANSFER_DATA_PRODUCT_OWNER_DECISION_2026-12-11.md. X
 - **Reason-code governance — Option A:** official reason codes are defined and managed only by Platform; Workspaces and counselors cannot add or modify them. Applicable code is mandatory; explanatory text is optional.
 
 **Scope:** This resolves the remaining Product Owner policy questions in the original G17-H04 brief. It does not approve a concrete reason-code catalogue, SQL/schema, API/runtime commands, grants, production trust keys, migration, deployment or real-data use. The trusted verified-principal command boundary, append-only event ledger, atomic state projection, due-date request/history implementation, executable acceptance tests and independent review remain mandatory. RF-01 and LIFECYCLE-ACTOR-01 remain blocking; G17-H04 remains HIGH/OPEN; Phase 2 NOT READY; Phase 3 NOT AUTHORIZED; D-014 synthetic-only.
+
+
+---
+
+## 2026-12-17 — Product Owner final decisions: G17-M01 five-family provenance
+
+**Authority:** Explicit Product Owner approval of the consolidated nine-decision set (Option A) on 2026-12-17. Full record: `docs/phase2/G17_M01_PRODUCT_OWNER_DECISIONS_SUPPLEMENT_2026-12-17.md`.
+
+- StudySession — A3: student is performer; authenticated entrant is separately recorded as recorder.
+- TestAttempt — B1: only the authenticated student may originate their own attempt; counselor may view/analyze but cannot submit on their behalf.
+- ExamResult — C4: no MVP actor attribution or application write path.
+- Review — D3: student completion acknowledgement and counselor review are separate typed actions/events.
+- ClassSessionAttendance — E2: student self-check-in is a claim; separately authorized counselor/instructor verification is required. Self-check-in alone is not verified attendance.
+- Correction — A: no correction path in MVP for these five families.
+- Historical actor visibility — A: retain attribution in a separately protected/audited view; hide former counselor identity from destination counselor.
+- Historical backfill — A: never infer/backfill; unknown historical actor remains NULL.
+- External/automated sources — prohibited in MVP. Later versions may consider integrations only through separately approved authenticated APIs with distinct integration principals, narrow tenant/student/object scope, source/evidence attribution, audit and replay protections. No direct DB writes.
+
+**Scope boundary:** Policy selection only. No schema/API/runtime DML, grants, production trust keys, migration, deployment, integration enablement or real-data use is authorized. Each future integration requires its own Product Owner and Platform Security approval. E2 requires an explicitly authorized verifier role and self-check-in abuse controls before implementation. RF-01 and LIFECYCLE-ACTOR-01 remain CRITICAL/OPEN/BLOCKING; G17-M01 implementation/evidence remains OPEN; Phase 2 NOT READY; Phase 3 NOT AUTHORIZED; D-014 synthetic-only.
