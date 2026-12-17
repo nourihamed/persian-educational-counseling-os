@@ -2341,3 +2341,15 @@ The Product Owner confirmed four supplemental G17-H04 policy decisions, recorded
 4. A student's completion report is effective without prior counselor approval; the responsible counselor may review later.
 
 These are policy decisions only. They do not authorize event SQL/schema, API/runtime writes, grants, production trust, migration, deployment or real data. The separate open questions in the original G17-H04 decision brief remain open, including correction authority, Assignment `reviewed` semantics and due-date edit authority/history. G17-H04 remains HIGH/OPEN; RF-01 and LIFECYCLE-ACTOR-01 remain CRITICAL/OPEN/BLOCKING; Phase 2 NOT READY; Phase 3 NOT AUTHORIZED; D-014 synthetic-only. PR #15 remains Open/Draft/Unmerged.
+
+
+## 2026-12-17 — G17-H04 final Product Owner decision reconciliation
+
+The Product Owner explicitly confirmed the consolidated G17-H04 decision set. The earlier four-item supplement remains valid and is extended by the following final decisions:
+
+1. **Correction authority — B:** original event author or currently responsible counselor may append a corrective event. Mandatory controlled reason code and explicit reference to original event are required. Current verified identity and scope are rechecked at command time; original event is immutable.
+2. **Assignment `reviewed` — B:** means the currently responsible counselor reviewed and confirmed actual performance of the reported activity; it does not certify quality, correctness, mastery or learning outcome.
+3. **Due-date change — B:** student may request; only currently responsible counselor may approve and change the official due date. Request, rejection/approval and approved change history must preserve prior/new date, requester, decision-maker, timestamps and reason.
+4. **Reason-code governance — A:** official controlled vocabulary is Platform-defined/managed; Workspace and counselor additions/edits are prohibited. Applicable code mandatory; explanatory text optional.
+
+The original G17-H04 Product Owner policy questions are now DECIDED. This does not close G17-H04 implementation/security acceptance: trusted verified-principal command boundary, append-only event ledger, atomic projection update, due-date request/history implementation, code-catalogue specification, exhaustive PostgreSQL tests and independent review remain open. No schema/API/runtime write/grant/production trust/migration/deployment/real-data authorization. RF-01 and LIFECYCLE-ACTOR-01 remain CRITICAL/OPEN/BLOCKING; G17-H04 HIGH/OPEN; Phase 2 NOT READY; Phase 3 NOT AUTHORIZED; D-014 synthetic-only.
