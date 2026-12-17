@@ -1096,3 +1096,15 @@ The Product Owner confirmed four supplemental G17-H04 policy decisions; see `doc
 - A student's completion report is effective without prior counselor approval; the responsible counselor may review it later.
 
 These decisions do not resolve the separate open questions in the original G17-H04 decision brief (including correction authority, Assignment `reviewed` semantics and due-date edit authority/history). No schema, SQL, API, runtime write path, grant, migration, production trust material, deployment or real data is authorized. G17-H04 remains HIGH/OPEN; Phase 2 NOT READY; Phase 3 NOT AUTHORIZED; D-014 synthetic-only.
+
+
+## 2026-12-17 — G17-H04 final Product Owner policy decisions
+
+The Product Owner explicitly approved the consolidated G17-H04 policy set. Together with the four decisions in the earlier supplement, the remaining Product Owner questions in the original G17-H04 decision brief are now resolved:
+
+- **Correction authority (B):** the original event author or the currently responsible counselor may append a corrective event; mandatory controlled reason code and reference to the original event; current verified identity and scope must be rechecked. Original event remains immutable.
+- **Assignment `reviewed` (B):** the currently responsible counselor has reviewed and confirmed that the reported activity was actually performed. This is not confirmation of quality, correctness, mastery or learning outcome.
+- **Due-date change (B):** student may request a change; only the currently responsible counselor may approve and alter the official due date. Requests, rejection/approval decisions and approved changes must be auditable, including old/new due date, requester, decision-maker, timestamps and reason.
+- **Reason-code governance (A):** official controlled codes are defined and managed only by Platform; Workspaces and counselors cannot add or change them. Applicable reason code is mandatory; explanatory text optional.
+
+These decisions settle Product Owner policy only. The exact code catalogue/versioning/applicability remains an implementation specification. No SQL/schema, API/runtime command, grants, production trust, migration, deployment or real data is authorized. G17-H04 remains HIGH/OPEN pending the trusted command boundary, append-only implementation, atomicity, executable acceptance evidence and independent review. RF-01 and LIFECYCLE-ACTOR-01 remain CRITICAL/OPEN/BLOCKING; D-014 synthetic-only; Phase 2 NOT READY; Phase 3 NOT AUTHORIZED.
