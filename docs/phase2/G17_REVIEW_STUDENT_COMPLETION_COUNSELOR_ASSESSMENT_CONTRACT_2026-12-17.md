@@ -23,18 +23,20 @@ Only the student's own verified principal may acknowledge completion. Only the c
 
 Existing `workspace_review_progress_tests.sql` verifies Review Series idempotency, date/timezone snapshots, generated-history immutability, the persisted state vocabulary and derived `missed` status. It does not test positive student completion or separate counselor review. The schema alone cannot safely represent both D3 actions.
 
-## 3. Explicit mapping to the existing G-15 Review state contract
+## 3. Compatibility boundary with the existing G-15 Review state contract
 
-To avoid silently redefining G-15, the proposed mapping is:
+The G-15 Product Owner decisions establish the persisted vocabulary `scheduled`, `completed`, and `cancelled`, with `missed` derived read-only. They explicitly leave the exact execution-status transition authority open. The later G17-M01 D3 decision adds two distinct typed actions but does not, by itself, settle which action or actor may mutate `reviews.state` or `completed_at`.
 
-- `scheduled` remains the persisted state before student completion.
-- A valid student completion acknowledgement is the only G17-M01 action that may drive the existing `scheduled` → `completed` transition and set `completed_at` from trusted server time.
-- `cancelled` remains a separate G-15 terminal state; neither student acknowledgement nor counselor review may turn a cancelled Review into completed.
-- The G-15 read-only `review_effective_status` may continue to derive `missed` from overdue `scheduled` records; `missed` is never persisted.
-- Counselor review/assessment is a separate append-only event and does not change `reviews.state`, `completed_at`, or the student's completion actor.
-- Any mastery/result semantics beyond the already approved nullable fields remain out of scope; do not infer mastery or update `student_topic_mastery` from a counselor review event.
+Therefore this contract does **not** assign a new status transition:
 
-This mapping is a design proposal requiring explicit G-15 compatibility review before implementation. If the approved G-15 contract already assigns a different meaning to `completed`, stop and resolve the conflict rather than silently changing it.
+- Preserve the existing G-15 persisted vocabulary and `review_effective_status` derivation unchanged.
+- The student completion acknowledgement is a distinct immutable action event. Recording it must not automatically update `reviews.state` or `completed_at` under this contract.
+- The counselor assessment is a distinct immutable action event. It must not impersonate the student acknowledgement or automatically update `reviews.state` or `completed_at`.
+- `cancelled` and derived `missed` retain their existing G-15 semantics; this contract adds no transition out of either state.
+- The exact actor authority and transition that may set `completed` / `completed_at` remain OPEN and require an explicit G-15-compatible PO/authorization decision before implementation.
+- No mastery inference or update to `student_topic_mastery` is authorized by either D3 event.
+
+This preserves the user's instruction that the Review status contract must not change and avoids inferring transition authority from the D3 dual-action policy.
 
 ## 4. Recommended normalized event model (design proposal only)
 
@@ -60,7 +62,7 @@ Each action must preserve business actor separately from technical executor. Use
 ### `acknowledge_own_review_completion`
 - Resolve verified student principal and map to the exact local student record.
 - Require the Review belongs to that student and remains in `scheduled` state.
-- Atomically create the immutable completion acknowledgement and perform the approved G-15 `scheduled` → `completed` state transition with trusted server time.
+- Atomically create the immutable completion acknowledgement only. Do not mutate `reviews.state` or `completed_at` unless a separate G-15-compatible transition-authority decision explicitly authorizes that actor and transition.
 - Recheck authorization before idempotency replay disclosure. Same key/same payload returns the original acknowledgement; changed payload conflicts.
 
 ### `record_responsible_counselor_review`
@@ -76,7 +78,7 @@ Neither command is enabled for application roles until Platform Security approve
 
 | ID | Scenario | Expected result |
 |---|---|---|
-| RV-D3-P01 | Verified student acknowledges own scheduled Review | Accept; student actor recorded; Review becomes completed per G-15 mapping |
+| RV-D3-P01 | Verified student acknowledges own eligible Review | Accept immutable student action event; no Review status mutation under this contract |
 | RV-D3-P02 | Current responsible counselor reviews an existing student acknowledgement | Accept separate counselor event; Review state unchanged |
 | RV-D3-N01 | Student attempts counselor assessment | Deny |
 | RV-D3-N02 | Counselor attempts student completion acknowledgement | Deny |
@@ -98,7 +100,7 @@ Neither command is enabled for application roles until Platform Security approve
 
 ## 7. Open dependencies
 
-- Explicitly reconcile this mapping with the approved G-15 Review lifecycle contract before any schema change.
+- Exact actor authority for G-15 status transitions, including who may set `completed` / `completed_at`, remains unresolved and requires an explicit decision before any state-changing implementation.
 - Platform Security approval is required for verified student/counselor identity, current responsibility freshness, serialization and technical-executor attribution.
 - The exact student principal-to-local-student mapping remains to be demonstrated.
 - Assessment outcome vocabulary and whether a second counselor assessment/reassessment is allowed must not be invented; keep the event minimal until separately decided.
