@@ -2121,3 +2121,16 @@ The G-15 PO decision records `scheduled/completed/cancelled` as persisted values
 - Exact-head push and pull_request workflow lookup for `fc784e63...` returned no runs. Therefore current HEAD CI is **NOT VERIFIED**.
 - Previous run #1512 succeeded on earlier HEAD `832ba45dd61a6c3818fc376627cbdc3ad2c13832`; it does not validate commits after that SHA.
 - Do not infer success from the previous CI. No merge, rebase, retarget, or main-branch change is authorized.
+
+
+## 2026-12-17 — Focused LIFECYCLE-ACTOR-01 remediation review
+
+Reviewed the exact draft implementations of `archive_student_enrollment` and `reactivate_student_enrollment`, principal assertion helpers and role EXECUTE containment. Confirmed: both lifecycle SECURITY DEFINER functions accept caller-supplied actor membership UUIDs; Archive returns an idempotency replay before Student-first locks and current actor authorization; Reactivation returns a replay before current actor authorization/target-counselor validation. The synthetic principal helper is not a production verifier and does not yet expose an approved command-specific trusted actor boundary.
+
+Added `docs/phase2/LIFECYCLE_ACTOR_BINDING_REMEDIATION_CONTRACT_2026-12-17.md` with normative design ordering, actor/executor separation, command-specific current authorization, Student-first locking, authorization-before-replay, intent-bound idempotency and 26 proposed acceptance tests. This is documentation-only. No SQL/API/schema/grant/migration/runtime change; no test in the new contract has been run. Existing NOLOGIN synthetic-only containment remains mandatory. Lifecycle actor policy itself is not changed by this technical contract.
+
+### CRITICAL
+- **LIFECYCLE-ACTOR-01 — OPEN / BLOCKING:** concrete actor-parameter and replay-order defects remain in the draft SQL; remediation is specified but not implemented or tested.
+- **RF-01 — OPEN / BLOCKING:** authoritative online ownership read fence and complete API/service/storage/notification/export/cache/worker mediation remain unimplemented or unverified.
+
+**Gate:** Phase 2 NOT READY; Phase 3 NOT AUTHORIZED; D-014 synthetic-only. PR #15 remains Draft/Open/Unmerged. No production verifier/key, runtime grants, migrations, deployment, merge or real student data is authorized.
