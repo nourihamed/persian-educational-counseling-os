@@ -2283,3 +2283,18 @@ Required closure evidence: recipient-bound restrictive RLS (or Runtime SELECT re
 - Keep PR #15 Open / Draft / Unmerged. Do not merge, retarget, rebase, force-push or modify `main`.
 - No production verifier/key material, grants, Runtime/Worker/Exporter write enablement, protected read enablement, migrations or deployment.
 - A green run #1454 does not close any of the findings above.
+
+
+## 2026-12-17 — Additional independent finding: AUDIT-ACTOR-ATTRIBUTION-01
+
+The reviewed Workspace role bootstrap grants Runtime direct INSERT on `audit_events`. The table's `actor_membership_id` is nullable and caller-supplied; the append-only trigger prevents UPDATE/DELETE but does not bind INSERT attribution to the verified principal. The reviewed RLS generator does not include `audit_events` in the student-scoped policy catalog. No trusted audit command or INSERT-time principal-binding guard is demonstrated.
+
+- **AUDIT-ACTOR-ATTRIBUTION-01 — HIGH / OPEN.**
+- Required containment: revoke direct Runtime INSERT until a verified-principal audit command exists, or implement a narrowly scoped trusted command deriving actor identity internally, with target-scope validation and negative/atomicity/concurrency tests.
+- No ACL/schema change made. This is a draft authorization/provenance gap; no production exposure is claimed.
+- Finding document: `docs/phase2/AUDIT_ACTOR_ATTRIBUTION_FINDING_2026-12-17.md`; recorded in `docs/phase2/unresolved_items.json` and `docs/phase2/UNRESOLVED_ITEM_REGISTER.md`.
+- Platform Security approval remains required for the trusted actor boundary. No new Product Owner choice is required.
+
+## CI follow-up
+
+Actions run #1455 (ID `50013753940`) was observed in progress on exact SHA `542be56271c4fe6c85e6016141edad17879e78f5`; it does not validate subsequent documentation commits. A new exact-head run is required for the current PR head after the audit finding/register/state documentation commits.
