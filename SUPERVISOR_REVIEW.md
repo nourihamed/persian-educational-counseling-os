@@ -1978,3 +1978,41 @@ Continue with TestAttempt B1 and Review D3 as separate design-only contracts. Do
 
 ## Gate
 **Phase 2 NOT READY. Phase 3 NOT AUTHORIZED. D-014 synthetic-only.**
+
+ 
+---
+
+# SUPERVISOR REVIEW ADDENDUM — G17-M01 TESTATTEMPT B1 STUDENT-ORIGIN CONTRACT (2026-12-17)
+
+## Scope reviewed
+Workspace TestAttempt schema and triggers; `workspace_assessment_exam_draft.sql`; Runtime role bootstrap; assessment/guardian test suites; new B1 design contract.
+
+## Summary
+The database has useful structural controls for published-version binding, response/question integrity, submission completeness, scoring snapshot consistency and submitted-record immutability. Runtime direct DML on attempts/responses is revoked. However, the existing `submit_test_attempt` SECURITY INVOKER function does not verify that its caller is the student owning the attempt, and the schema has no verified student/submitter provenance. Thus structural correctness is not equivalent to B1 actor authorization.
+
+## Passed
+- Attempt and response rows are bound to student/version/question identities through existing keys and triggers.
+- Submission and response integrity tests cover multiple invalid structural states and idempotent retry.
+- Runtime direct DML remains denied.
+
+## Findings
+### MEDIUM / OPEN
+- G17-M01 TestAttempt B1: no trusted student-originated start/submit command or verified student provenance.
+- Existing `analyst_membership_id` is not itself verified analyst attribution; analysis remains a separate authority contract.
+
+### CRITICAL / OPEN / BLOCKING
+- LIFECYCLE-ACTOR-01: no verified business actor binding for attempt start/submit.
+- RF-01: protected reads across direct/indirect surfaces remain unproven.
+
+## Required changes
+1. Platform Security to approve student-principal mapping and trusted command execution.
+2. Do not expose `submit_test_attempt` to Runtime as a stand-in for actor authorization.
+3. Add positive verified-student start/submit tests and counselor/other-student/guardian/Worker negative tests.
+4. Add authorization-before-replay, revocation, transfer-race and protected-read tests.
+5. Keep ExamResult C4 and all external/automated source writes fail-closed.
+
+## Recommendation
+Continue with Review D3 design next. No schema, API, grant, migration, production trust or real-data change is approved.
+
+## Gate
+**Phase 2 NOT READY. Phase 3 NOT AUTHORIZED. D-014 synthetic-only.**
