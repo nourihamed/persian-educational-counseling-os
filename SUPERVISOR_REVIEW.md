@@ -2105,3 +2105,8 @@ G17-M01 policy/design documentation is complete enough for a consolidated design
 
 ## Gate
 **Phase 2 NOT READY. Phase 3 NOT AUTHORIZED. D-014 synthetic-only.**
+
+ 
+### Review D3 / G-15 compatibility correction (2026-12-17)
+
+The G-15 PO decision records `scheduled/completed/cancelled` as persisted values and `missed` as derived, but leaves exact actor authority for status transitions unresolved. G17-M01 D3 adds separate student completion and counselor assessment actions; it does not grant either action status-transition authority. The Review D3 contract was corrected so neither event mutates `reviews.state` or `completed_at`. A separate G-15-compatible decision is required before implementing a status transition. The existing status vocabulary/read model remains unchanged.
