@@ -1683,3 +1683,8 @@ Continue Phase 2 remediation on the existing PR branch only. Do not merge, chang
 
 ## Gate Status
 **Phase 2 NOT READY. Phase 3 NOT AUTHORIZED. D-014 synthetic-only.**
+
+
+## Scope clarification — PROGRAM-PLAN-AUTHORITY-01
+
+D-012 / Q-013 already settle the MVP product scope: ProgramTemplate and ProgramVersion are tenant/Workspace-owned only; Platform/shared templates are outside MVP. No new PO choice is requested. The open technical issue is enforcement/testing of Workspace-local isolation and member write authority, together with StudentPlan responsible-counselor and trusted creator/approver provenance. This supersedes any sentence above that could imply the template source scope is undecided.
