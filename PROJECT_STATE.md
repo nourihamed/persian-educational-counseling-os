@@ -2186,3 +2186,12 @@ Actions run #1424 passed on exact PR #15 head `85f0197e49245f6d3a4a0a3c1dd132e86
 - Recommendations are non-binding. No source-family actor, correction policy, schema, API, grant or write path is selected or enabled. If undecided, source actor remains NULL and application DML remains denied.
 - This commit is later than Actions #1429's tested head and requires its own exact-head CI before verification can be claimed.
 - G17-M01 remains MEDIUM/OPEN; G17-H04 HIGH/OPEN; RF-01 and LIFECYCLE-ACTOR-01 CRITICAL/OPEN/BLOCKING; RUNTIME-WRITE-01 HIGH/OPEN. Phase 2 NOT READY; Phase 3 NOT AUTHORIZED; D-014 synthetic-only.
+
+
+## 2026-12-17 — CURRICULUM-OWNERSHIP-01 supervisor finding
+
+- Added `docs/phase2/CURRICULUM_OWNERSHIP_RUNTIME_WRITE_FINDING_2026-12-17.md` at commit `241ea3f7bfb62d855b5a14bd6d9e2762cac8f656`.
+- Independent source review found that `subjects` carries a source_kind discriminator, while `chapters` and `topics` have only parent FKs; Runtime receives broad INSERT/UPDATE grants on all three.
+- The curriculum test file explicitly excludes platform-vs-Workspace ownership, licensing and cross-Workspace custom-curriculum isolation. The domain contract requires Platform reference immutability but remains DRAFT / NOT APPROVED; WS-DOM-05 is open.
+- Classified CURRICULUM-OWNERSHIP-01 as HIGH / OPEN within RUNTIME-WRITE-01. No ACL/schema change was made. Supervisor recommendation is interim Runtime write denial on subjects/chapters/topics until ownership and command semantics are approved and enforced; this is not a PO decision.
+- Latest exact-head CI is required for this documentation commit. Phase 2 NOT READY; Phase 3 NOT AUTHORIZED; PR #15 Open/Draft/Unmerged; D-014 synthetic-only.
