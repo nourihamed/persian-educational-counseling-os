@@ -2176,3 +2176,13 @@ Actions run #1424 passed on exact PR #15 head `85f0197e49245f6d3a4a0a3c1dd132e86
 - The brief records recommendations as recommendations only; no Product Owner option has been selected. Existing approved G-17 actor/from/to policy is unchanged.
 - The new brief commit is later than run #1427 and therefore has **no exact-head CI claim yet**; its own push-triggered run must complete before recording verification.
 - G17-H04 remains HIGH/OPEN. RF-01 and LIFECYCLE-ACTOR-01 remain CRITICAL/OPEN/BLOCKING. RUNTIME-WRITE-01 remains HIGH/OPEN. Phase 2 NOT READY; Phase 3 NOT AUTHORIZED; D-014 synthetic-only.
+
+
+## 2026-12-17 — G17-M01 per-family decision matrix
+
+- Added `docs/phase2/G17_M01_FIVE_FAMILY_PRODUCT_OWNER_DECISION_MATRIX_2026-12-17.md` at commit `d9d1c10e7e59b089ab6d96224a4af61e03cfa768`.
+- The matrix preserves already approved G17-PO-01 Option A (event-specific provenance roles) and G17-PO-04 safe baseline; it does not re-open those decisions.
+- It separates unresolved actor semantics for StudySession, TestAttempt, ExamResult, Review and ClassSessionAttendance, and explicitly treats correction, transfer visibility, historical backfill and external/Worker-originated writes as separate decisions.
+- Recommendations are non-binding. No source-family actor, correction policy, schema, API, grant or write path is selected or enabled. If undecided, source actor remains NULL and application DML remains denied.
+- This commit is later than Actions #1429's tested head and requires its own exact-head CI before verification can be claimed.
+- G17-M01 remains MEDIUM/OPEN; G17-H04 HIGH/OPEN; RF-01 and LIFECYCLE-ACTOR-01 CRITICAL/OPEN/BLOCKING; RUNTIME-WRITE-01 HIGH/OPEN. Phase 2 NOT READY; Phase 3 NOT AUTHORIZED; D-014 synthetic-only.
