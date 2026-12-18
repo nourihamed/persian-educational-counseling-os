@@ -10,14 +10,14 @@
 |---|---|
 | PR #15 | Open / Draft / Unmerged; https://github.com/nourihamed/persian-educational-counseling-os/pull/15 |
 | PR #15 head branch | `implementation/phase2-supervisor-remediation-2026-12-04` |
-| PR #15 head SHA | `7487b436737442f1d0913f4535a9cc702f395f27` |
+| Latest CI-tested PR head SHA | `7487b436737442f1d0913f4535a9cc702f395f27` (run #1539) |
 | PR #15 base branch | `supervisor/phase2-independent-review-2026-12-03`; not `main` |
-| Latest completed exact-head CI | Actions run #1539 (ID `50126673030`), exact SHA `7487b436737442f1d0913f4535a9cc702f395f27`, SUCCESS; PostgreSQL 16 `postgres-draft-tests`, 34 steps, zero failed steps |
+| Latest completed CI | Actions run #1539 (ID `50126673030`), SUCCESS on SHA `7487b436737442f1d0913f4535a9cc702f395f27`; PostgreSQL 16 `postgres-draft-tests`, 34 steps, zero failed steps |
 | PR-event CI for this SHA | No `pull_request`-triggered run returned; the successful run is a `push` event linked by GitHub metadata to PR #15 |
 | Mergeability | `false`; no merge/rebase/retarget/force-push authorized or performed |
 | `main` | No change is authorized or claimed by this Phase 2 continuation |
 
-Run #1539 verifies the exact current PR head and the currently wired PostgreSQL 16 draft suites only. It does not execute proposed LA-01..LA-26, the full G17-M01 family acceptance proposals, or the RF-01 complete mediation/read-cutover acceptance suite unless those are explicitly implemented in the workflow. No CI run closes unresolved security/domain findings or proves proposed future acceptance cases are implemented.
+Run #1539 verified the exact PR head at the time of that run and the currently wired PostgreSQL 16 draft suites only. It does not execute proposed LA-01..LA-26, the full G17-M01 family acceptance proposals, or the RF-01 complete mediation/read-cutover acceptance suite unless those are explicitly implemented in the workflow. Subsequent documentation-only reconciliation commits have advanced the PR branch beyond the CI-tested SHA; the latest pre-this-update documentation head was `5946600a1d33e7f1d0faa719a8a4f5a657e457b9`. Exact-head CI for the reconciliation commits is not yet verified. No CI run closes unresolved security/domain findings or proves proposed future acceptance cases are implemented.
 
 ### Product Owner decisions now approved
 
@@ -2400,3 +2400,8 @@ Added `docs/phase2/RF01_PLATFORM_SECURITY_RESPONSE_TEMPLATE_2026-12-17.md`. It c
 GitHub PR #15 was rechecked: Open / Draft / Unmerged; head `7487b436737442f1d0913f4535a9cc702f395f27`; base `supervisor/phase2-independent-review-2026-12-03`; mergeable=false. Actions run #1539 (ID `50126673030`) completed SUCCESS on this exact SHA via the `push` event; its sole PostgreSQL 16 job `postgres-draft-tests` completed 34 steps with zero failures. GitHub run metadata links this exact head/base to PR #15. No pull_request-triggered run was returned for the SHA. This documentation update is subsequent to the tested SHA and requires its own exact-head CI.
 
 The RF-01 response template passed documentation QA: RF01-D01..D12 remain OPEN; Option A and strict read-release/cutover serialization remain the Product Owner invariant; no Platform Security technical approval or named individual approver is evidenced. The original RF-01 source inspection remains a historical snapshot at `0430737...`; later commits in this continuation are documentation-only and do not change the inspected SQL finding. RF-01, LIFECYCLE-ACTOR-01 and WS-ISO-01 remain CRITICAL/OPEN/BLOCKING; RUNTIME-WRITE-01 remains HIGH/OPEN. Phase 2 NOT READY; Phase 3 NOT AUTHORIZED; D-014 synthetic-only. No SQL/API/schema/grant/migration/runtime/key/deployment/data change.
+
+
+## 2026-12-18 — Project State snapshot correction
+
+Corrected the top-level snapshot to distinguish the latest CI-tested commit (`7487b436737442f1d0913f4535a9cc702f395f27`, run #1539) from later documentation-only reconciliation commits. The last observed PR head before this update was `5946600a1d33e7f1d0faa719a8a4f5a657e457b9`; this Project State edit itself advances the branch and therefore requires a fresh exact-head CI check. No code, SQL, schema, API, grants, migration, runtime, key, deployment or data-boundary change.
