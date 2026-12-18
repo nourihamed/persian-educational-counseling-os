@@ -2239,3 +2239,36 @@ No named Platform Security approver was found in the reviewed decision records; 
 
 ## Gate
 **RF-01 CRITICAL / OPEN / BLOCKING. Phase 2 NOT READY. Phase 3 NOT AUTHORIZED. D-014 synthetic-only.**
+
+
+# SUPERVISOR REVIEW ADDENDUM — EXACT-HEAD CI AND RF-01 RECONCILIATION (2026-12-18)
+
+## Scope reviewed
+
+- Live PR #15 metadata and exact current head/base.
+- GitHub Actions run #1539 (ID `50126673030`) and its job summary.
+- RF-01 Platform Security response template, current-head RF-01 review, unresolved-item register and Project State snapshot.
+
+## Verified
+
+- PR #15 remains Open / Draft / Unmerged; head `7487b436737442f1d0913f4535a9cc702f395f27`; base `supervisor/phase2-independent-review-2026-12-03`; mergeable=false.
+- Actions run #1539 is a `push` event on the exact current PR head, linked by GitHub metadata to PR #15. The PostgreSQL 16 `postgres-draft-tests` job completed SUCCESS with 34 steps and zero failures.
+- No `pull_request`-triggered run was returned for this SHA. Do not mislabel run #1539 as a PR-event run.
+- The current run tests only the workflow's wired draft suites. It does not prove proposed lifecycle actor tests, full G17-M01 acceptance, RF-01 complete mediation or read-release/cutover serialization.
+- RF01-D01..D12 remain OPEN; no Platform Security approval or named individual approver is evidenced.
+- The earlier RF-01 source review remains scoped to its stated historical source SHA. No implementation change to the RF-01 read fence is present in the documentation-only commits reviewed here.
+
+## Findings and gate
+
+RF-01 and LIFECYCLE-ACTOR-01 remain CRITICAL / OPEN / BLOCKING. WS-ISO-01 production principal trust remains CRITICAL / OPEN / BLOCKING. RUNTIME-WRITE-01 and G17-H04 remain HIGH / OPEN. Green exact-head CI is useful draft regression evidence, not phase approval or production readiness.
+
+## Required changes
+
+1. Obtain Platform Security's versioned, evidence-backed decisions for RF01-D01..D12, including deterministic read-release/cutover serialization.
+2. Supply any external service repositories and map every protected-data release path before implementation.
+3. Keep actor-bound lifecycle commands fail-closed until verified-principal and object-level authorization are implemented and tested.
+4. Require a new exact-head CI run after these documentation commits; do not reuse run #1539 as evidence for their SHA.
+
+## Gate Status
+
+**Phase 2 NOT READY. Phase 3 NOT AUTHORIZED. D-014 synthetic-only. PR #15 Open/Draft/Unmerged.**
