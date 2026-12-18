@@ -80,3 +80,10 @@ These are documentation freshness issues, not reasons to change the underlying s
 ## 6. Next safe action
 
 Reconcile the stale top-level Project State snapshot and the RF-01 review header/addendum to the verified PR head and run #1538, then require exact-head CI again for that documentation commit. Do not begin RF-01 implementation until Platform Security supplies an approved versioned design and the relevant service/read-path repositories are available for complete mediation review.
+
+
+## 7. Follow-up verification — 2026-12-18
+
+The previously reported pending CI for head `7487b436737442f1d0913f4535a9cc702f395f27` has now completed: GitHub Actions run #1539 (ID `50126673030`) SUCCESS, push event, PostgreSQL 16 `postgres-draft-tests`, 34 steps, zero failures. Run metadata links the exact head/base to PR #15. No pull_request-triggered run was returned. The current Project State, unresolved register, Supervisor Review and RF-01 historical review have been reconciled in subsequent documentation-only commits. Those new commits require their own exact-head CI; run #1539 does not cover them.
+
+The PR remains Open/Draft/Unmerged and mergeable=false. RF-01, LIFECYCLE-ACTOR-01 and WS-ISO-01 remain CRITICAL/OPEN/BLOCKING; RUNTIME-WRITE-01 and G17-H04 remain HIGH/OPEN. Phase 2 NOT READY; Phase 3 NOT AUTHORIZED; D-014 synthetic-only.
