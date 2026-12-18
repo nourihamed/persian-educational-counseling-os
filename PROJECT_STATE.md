@@ -1,3 +1,42 @@
+<!-- 2026-12-18 exact-head reconciliation -->
+# CURRENT PROJECT STATE — PHASE 2 (Supervisor reconciliation, 2026-12-18)
+
+## Latest verified repository and CI facts
+
+- PR #15 is **OPEN / DRAFT / UNMERGED**, with `mergeable=false`. Its base is `supervisor/phase2-independent-review-2026-12-03`, not `main`.
+- Reviewed PR head before this documentation reconciliation: `be5fd728e301128bd05fcaeb6a2904f8507509d4`.
+- GitHub Actions run **#1546** (ID `50250151661`) completed **SUCCESS** on that exact SHA, event `push`, job `postgres-draft-tests`. All 34 workflow steps completed successfully.
+- Run #1546 is draft PostgreSQL regression evidence only. It does not prove production verifier/key custody, production API/read mediation, RF-01 read/cutover serialization, or the 93 proposed G17-M01 family acceptance cases.
+- The commit `be5fd728...` itself changes only `docs/phase2/PHASE2_INDEPENDENT_QA_CI_G17_LIFECYCLE_REVIEW_2026-12-18.md`; run #1546 checks the branch tree at that exact commit, not a later commit.
+
+## Current supervisor gate
+
+- Phase 2: **NOT READY**.
+- Phase 3: **NOT AUTHORIZED**.
+- D-014: **SYNTHETIC-ONLY**; no real student/customer data.
+- RF-01: **CRITICAL / OPEN / BLOCKING**.
+- LIFECYCLE-ACTOR-01: **CRITICAL / OPEN / BLOCKING**.
+- WS-ISO-01 production principal/verifier trust: **CRITICAL / OPEN / BLOCKING**.
+- G17-M01 policy decisions: approved by the Product Owner; implementation/acceptance remains **OPEN**.
+- G17-H04: **HIGH / OPEN**; Assignment/Activity append-only event ledger and atomic verified-principal command path remain incomplete.
+- RUNTIME-WRITE-01: **HIGH / OPEN**; remaining command-specific actor/object/tenant/column authorization remains unresolved.
+- G-16: **DESIGN ONLY / NOT APPROVED**.
+- Alembic is the selected migration tool only; WS-MIG-01 remains a mandatory first Phase 3 entry gate, not permission to migrate now.
+
+## G17-M01 executable evidence boundary
+
+The current draft has explicit NULL actor projection for all five Progress source branches. Existing SQL tests verify source structure, selected-student RLS visibility, Runtime denial, and the NULL projection. The role-privilege suite additionally checks table-level and column-level DML containment for Runtime, Worker, Exporter and Function Owner identities.
+
+Those tests do **not** implement or prove the Product Owner's positive A3/B1/D3/E2 workflows. The 93 proposed family acceptance cases remain design-only. ExamResult C4 remains no-application-write/fail-closed. Do not infer provenance from technical executor, database role, creator labels or timestamps.
+
+No schema/API/write-grant/production-trust change is authorized by this reconciliation. Keep PR #15 Draft and unmerged, and do not modify `main`.
+
+## Exact-head caveat
+
+This reconciliation is being committed after run #1546. Therefore run #1546 remains evidence for SHA `be5fd728...`, not for the new documentation commit created by this update. A new exact-head Actions result is required before claiming the updated documentation head is CI-verified.
+
+---
+
 # CURRENT PROJECT STATE — PHASE 2 (verified 2026-12-18; exact-head Actions run #1539)
 
 ## Authoritative current snapshot
