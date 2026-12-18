@@ -1,7 +1,7 @@
 # Unresolved-item register — Phase 2
 
 **Date:** 2026-11-18
-**Updated:** 2026-12-12 — reconciled G-15-M03 exact-head CI and G-17/lifecycle findings. Latest implementation commit `b0453dda7a891642b1cd494fbb3f534dbf7629e5` passed push-triggered PostgreSQL 16 draft CI run #1187 (`48981395920`). A subsequent documentation-only refresh updated `PROJECT_STATE.md` (commit `085b2739eaf684b4c970a3f56bf6e9208353e45c`) and this register's reconciliation metadata; no CI claim is made for those documentation-only commits. Production trust boundaries remain open.
+**Updated:** 2026-12-18 — exact PR #15 head `7487b436737442f1d0913f4535a9cc702f395f27` passed push-triggered PostgreSQL 16 draft CI run #1539 (ID `50126673030`), 34 steps / 0 failures. The run is linked by GitHub metadata to PR #15; no pull_request-event run was returned. This register update is a later documentation-only commit and requires its own exact-head CI. Production trust boundaries remain open.
 **Written by:** the implementation agent. This is **not** a Supervisor review and **not** a Product Owner decision.
 **Machine-readable twin:** `docs/phase2/unresolved_items.json` (same items, same fields; the JSON is authoritative for tooling, this file for reading).
 
@@ -1193,3 +1193,10 @@ Added `docs/phase2/LIFECYCLE_ACTOR_BINDING_EXISTING_TEST_GAP_REVIEW_2026-12-17.m
 ## 2026-12-17 — RF-01 Platform Security decision readiness
 
 Added `RF01_PLATFORM_SECURITY_RESPONSE_TEMPLATE_2026-12-17.md` to operationalize the existing RF01-D01..D12 decision matrix. The Product Owner's Option A direction is already decided; no completed Platform Security technical approval for D01..D12 is evidenced in the reviewed repository. All twelve remain OPEN pending versioned decisions, named accountable approvers and evidence. D02 must explicitly prove read-release/cutover serialization; request-start authorization alone is insufficient if protected data may be released after cutover. The complete mediation inventory must include any external service repositories and every indirect release path. No individual Platform Security approver was found and none is inferred. Documentation-only; no implementation or runtime authority change. RF-01 remains CRITICAL/OPEN/BLOCKING; Phase 2 NOT READY; Phase 3 NOT AUTHORIZED; D-014 synthetic-only.
+
+
+## 2026-12-18 — Exact-head CI and RF-01 decision-register reconciliation
+
+PR #15 current head `7487b436737442f1d0913f4535a9cc702f395f27` passed GitHub Actions run #1539 (ID `50126673030`): push event, PostgreSQL 16 `postgres-draft-tests`, 34 steps, zero failed steps. GitHub run metadata confirms the run's head and base correspond to PR #15. No pull_request-triggered run was returned for this SHA. This is scoped draft-suite evidence only; it does not execute every proposed acceptance contract or close security findings. This register edit is a subsequent documentation-only commit and requires a fresh exact-head CI result.
+
+RF-01 Platform Security response register RF01-D01..D12 remains entirely OPEN. Product Owner Option A remains the approved invariant. Platform Security approval, named approver, complete read-path inventory, read-release/cutover serialization proof and executable integration/race evidence remain absent. RF-01 and LIFECYCLE-ACTOR-01 remain CRITICAL/OPEN/BLOCKING; WS-ISO-01 production principal trust remains CRITICAL/OPEN/BLOCKING. RUNTIME-WRITE-01 and G17-H04 remain HIGH/OPEN. Phase 2 NOT READY; Phase 3 NOT AUTHORIZED; D-014 synthetic-only.
