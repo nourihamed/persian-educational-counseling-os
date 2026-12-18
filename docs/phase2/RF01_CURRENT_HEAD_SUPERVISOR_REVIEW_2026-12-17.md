@@ -138,3 +138,14 @@ PR #15 remains Open / Draft / Unmerged. No merge, rebase, retarget, main-branch 
 - Phase 2: **NOT READY**.
 - Phase 3: **NOT AUTHORIZED**.
 - D-014: **synthetic-only**.
+
+
+## 9. Subsequent documentation/CI reconciliation — 2026-12-18
+
+The source inspection above is intentionally retained as a historical snapshot of the exact source tree reviewed at `0430737463280cd5d41809f5e50f6953e7702734`. Later changes through PR head `7487b436737442f1d0913f4535a9cc702f395f27` in this continuation are documentation-only; no SQL, RLS, grants, API, runtime, service or deployment implementation was added to resolve RF-01.
+
+GitHub Actions run #1539 (ID `50126673030`) completed SUCCESS on exact PR #15 head `7487b436737442f1d0913f4535a9cc702f395f27` via `push`, with the PostgreSQL 16 `postgres-draft-tests` job completing 34 steps and zero failures. Run metadata links the exact head/base to PR #15. No `pull_request`-triggered run was returned. This run validates the wired draft workflow only and does not prove RF-01 read fencing, complete mediation, destination activation, read/cutover serialization or the proposed service-level tests.
+
+The RF-01 Platform Security response template is now present at `RF01_PLATFORM_SECURITY_RESPONSE_TEMPLATE_2026-12-17.md`; all RF01-D01..D12 remain OPEN. The Product Owner's Option A invariant remains unchanged. No named Platform Security approver or technical approval response is evidenced. The exact current PR head at this reconciliation is `7487b436737442f1d0913f4535a9cc702f395f27`; this addendum is documentation-only and is not itself covered by run #1539.
+
+**Current disposition:** RF-01 remains CRITICAL / OPEN / BLOCKING. Phase 2 NOT READY; Phase 3 NOT AUTHORIZED; D-014 synthetic-only. No merge, rebase, retarget, production trust material, grants, migration, deployment or real data is authorized.
