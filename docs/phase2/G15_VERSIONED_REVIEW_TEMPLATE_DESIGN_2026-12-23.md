@@ -159,3 +159,17 @@ These are proposed acceptance cases, not executable tests and not passed evidenc
 ## 9. Gate
 
 This document records the Product Owner's Option A decision and a supervisor design proposal. It is not implementation, migration, production authorization, or Phase 2 acceptance. G-15 remains incomplete. RF-01 and LIFECYCLE-ACTOR-01 remain CRITICAL/OPEN/BLOCKING; Phase 2 remains NOT READY; Phase 3 remains NOT AUTHORIZED; D-014 remains synthetic-only.
+
+
+## 10. Product Owner role-mapping decision — 2026-12-23
+
+The Product Owner selected **Option A** for Workspace-shared Template management: reuse the already-approved **Organization Manager** role, scoped strictly to that manager's own Workspace. This is a mapping of the conceptual “Workspace manager” label in this design to the existing approved role; it does not create a new role.
+
+- Organization Manager may create, publish new versions of, and archive Workspace-shared Review Templates only within their own Workspace, through authenticated and audited commands.
+- This capability does not grant general Workspace write access, unrestricted student-record access, or access to counselor-private Templates.
+- Counselors may select Workspace-shared Templates and their own private Templates only. They cannot inspect, select, manage or infer another counselor's private Templates.
+- Existing restrictions on Organization Manager appointment/delegation remain unchanged. The Platform Admin's narrow appointment approval is not Template-management authority.
+- The existing schema's free-text role_key still requires implementation-time binding to the canonical Organization Manager identity and verified membership. Do not treat a caller-supplied role string or membership UUID as proof.
+- This PO decision does not approve production DML, API activation, migration, deployment, merge, or real data. Synthetic-only/fail-closed restrictions remain.
+
+The role/permission mapping decision is now **PO-DECIDED**. Schema, command, object-level authorization, private-template isolation and executable acceptance evidence remain OPEN.
