@@ -21,6 +21,15 @@ At reviewed PR head `11fd4d4697d00e9c591cd0f03c7f1862774429ed`, `start_review_se
 
 Consequently, a Series cannot prove which approved template version supplied its cadence. The current function remains synthetic-only and must not be treated as production-ready.
 
+## 2.1 Existing authorization vocabulary — unresolved implementation mapping
+
+Inspection of the current Workspace draft schema confirms that `membership_roles.role_key` is free text and has no CHECK constraint or in-schema canonical role catalog. The inspected role bootstrap grants SELECT to Runtime but does not define a concrete `workspace_manager` role key or a dedicated Template-management permission. Therefore:
+
+- “Workspace manager” is the Product Owner-approved conceptual owner for shared templates, but its exact existing role/permission mapping is **not verified** in the inspected repository.
+- Do not silently add a new role key, platform-admin role, or broad governance permission as part of this design.
+- Before implementation, map Workspace-template management to the already approved role/permission vocabulary and verify it against the authorization contract and governance workflow. If no approved mapping exists, record a separate PO decision rather than inventing one.
+- Counselor-private template visibility is a resource-level boundary and cannot rely only on the current student-scoped RLS generator. It needs an explicit private-template policy/command authorization path with tests for guessed IDs, joins, exports and direct object access.
+
 ## 3. Proposed logical model (design only)
 
 ### 3.1 ReviewTemplate
