@@ -173,3 +173,17 @@ The Product Owner selected **Option A** for Workspace-shared Template management
 - This PO decision does not approve production DML, API activation, migration, deployment, merge, or real data. Synthetic-only/fail-closed restrictions remain.
 
 The role/permission mapping decision is now **PO-DECIDED**. Schema, command, object-level authorization, private-template isolation and executable acceptance evidence remain OPEN.
+
+
+## 11. Product Owner decision — Draft then Published lifecycle (2026-12-23)
+
+The Product Owner selected **Option A — Draft then Published**:
+
+- A Template version is first created in Draft state.
+- The authorized owner/manager may edit the Draft before publication.
+- Publication is a separate explicit action, not an implicit side effect of saving.
+- Once Published, the version is immutable; any subsequent content change requires a new Draft version followed by a separate publication action.
+- Only Published versions may be selected when creating a new Review Series.
+- Draft versions are never selectable by counselors for Series creation.
+
+This decision defines the product lifecycle. It does not grant any production write authority, approve a runtime principal, authorize migration/deployment/merge, or change D-014 synthetic-only restrictions. Database-level transition enforcement and executable tests remain required.
