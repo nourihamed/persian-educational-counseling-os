@@ -1,12 +1,12 @@
-<!-- supervisor exact-head overlay 2026-12-23 -->
-## Supervisor exact-head overlay — 2026-12-23
+<!-- supervisor exact-head overlay 2026-12-23; supersedes prior 2026-12-23 overlay -->
+## Supervisor exact-head overlay — 2026-12-23 (run #1550 reconciliation)
 
-This overlay supersedes older CI/head metadata below where it conflicts; it does not close unresolved items.
+This overlay supersedes older CI/head metadata and policy-status summaries below where they conflict; it does not close technical/security blockers.
 
-- PR #15 is **OPEN / DRAFT / UNMERGED**, base `supervisor/phase2-independent-review-2026-12-03`, head branch `implementation/phase2-supervisor-remediation-2026-12-04`.
-- Exact verified pre-reconciliation head: `fa15c11171a7226e424179cb82ae06eed3662006`.
-- GitHub Actions run #1548 (ID `50250732350`) completed **SUCCESS** on that exact SHA: `postgres-draft-tests`, all 34 workflow steps successful. This is draft PostgreSQL regression evidence only.
-- Documentation reconciliation commit `ee109fd41ec6d917906182f788dc6062e919fa70` updates `PROJECT_STATE.md`. This register update is a subsequent documentation-only commit; its own exact-head CI must be checked separately.
+- PR #15 is **OPEN / DRAFT / UNMERGED**, base `supervisor/phase2-independent-review-2026-12-03`, head branch `implementation/phase2-supervisor-remediation-2026-12-04`, current verified HEAD `dbc6658b619543af2dcaed86e1879d9cd244aa6f`; `mergeable=false`.
+- GitHub Actions run #1550 (ID `51291647723`) completed **SUCCESS** on that exact SHA, event `push`, job `postgres-draft-tests`; all 34 workflow steps completed successfully. This is draft PostgreSQL regression evidence only, not production trust/read mediation or Phase 2 acceptance.
+- G-15 Product Owner policy decisions were approved on 2026-12-12. Older entries below that describe starter/status/correction/cadence/mastery policy as undecided are superseded by `PRODUCT_OWNER_APPROVAL_G15_G17_2026-12-12.md` and the approved G-15 brief. Product approval does not close implementation/security dependencies.
+- G-15 implementation remains incomplete: `start_review_series` accepts caller-supplied cadence offsets rather than resolving a selected validated/versioned Workspace/counselor template and recording its version snapshot. Trusted responsible-counselor binding, event/correction infrastructure and production authorization remain absent. Keep these paths synthetic-only/fail-closed.
 - G17-M01 Product Owner policy decisions are approved, but the 93 family-specific acceptance cases remain design-only. Existing G17 tests prove selected RLS/privilege containment and explicit NULL actor projection, not positive A3/B1/D3/E2 business-actor workflows. ExamResult C4 remains no-application-write/fail-closed.
 - **RF-01**, **LIFECYCLE-ACTOR-01**, and **WS-ISO-01 production principal/verifier trust** remain **CRITICAL / OPEN / BLOCKING**.
 - **RUNTIME-WRITE-01** and **G17-H04** remain **HIGH / OPEN**. G-16 remains **DESIGN ONLY / NOT APPROVED**. D-014 remains synthetic-only.
@@ -80,7 +80,7 @@ One item below is marked **FACTUALLY CORRECTED** rather than open or resolved: a
 | TRANSFER-EXC-AUTH | Who may authorize an approval-conflict exception | OPEN | HIGH | Yes, exception impossible to enable | Product Owner |
 | PR-8-11-DISPOSITION | Disposition of PR #8–#11 | OPEN | Process only | Yes, no PR touched | Product Owner on Supervisor advice |
 | BRANCH-SYNC | PR #12 branch is behind main by 2 commits, zero net content | OPEN | None technical; reporting integrity | Yes | Product Owner |
-| WS-REV-01 | Review Series/Review schema and idempotent generation implemented synthetic-only; starter/status/correction policies remain open | OPEN | Data integrity; no production write authority | Yes, synthetic-only | Supervisor / Product Owner |
+| WS-REV-01 | Review Series/Review schema and idempotent generation implemented synthetic-only; G-15 PO policy approved; versioned-template linkage and trusted actor/event/correction implementation remain open | OPEN | Data integrity; no production write authority | Yes, synthetic-only | Supervisor / Product Owner / Platform Security |
 | WS-MIG-01 | No migration framework; drafts plus a CI load order | DEFERRED | Schema drift risk; mandatory Phase 3 entry gate | Yes, draft-only until migrations exist | Supervisor (phase) |
 | OPS-HOLD-AUTH | Who may place and who may release a legal hold | OPEN | HIGH at pilot; zero today | Yes, nobody can write the table | Product Owner + legal |
 | OPS-DISP-AUTH | Who authorizes and who executes an irreversible disposition | OPEN | HIGH at pilot; zero today | Yes, the gate is uncallable | Product Owner + operations |
