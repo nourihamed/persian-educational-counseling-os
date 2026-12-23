@@ -4,10 +4,10 @@
 ## Latest verified repository and CI facts
 
 - PR #15 is **OPEN / DRAFT / UNMERGED**, `mergeable=false`. Base: `supervisor/phase2-independent-review-2026-12-03`; head branch: `implementation/phase2-supervisor-remediation-2026-12-04`.
-- Current verified PR HEAD: `dbc6658b619543af2dcaed86e1879d9cd244aa6f`.
+- Latest CI-tested SHA before the documentation-only reconciliation: `dbc6658b619543af2dcaed86e1879d9cd244aa6f`.
 - GitHub Actions run **#1550** (ID `51291647723`) completed **SUCCESS** on that exact SHA, event `push`, job `postgres-draft-tests`. All 34 workflow steps completed successfully.
+- Two subsequent documentation-only commits reconcile `UNRESOLVED_ITEM_REGISTER.md` and this state file; the current PR head after the first reconciliation pass was `9d26f6d7925417e6d3f5111d7de23f366e8af7e7`, and this further register correction advances it again. Exact-head CI for the final documentation head is pending.
 - Run #1550 is draft PostgreSQL regression evidence only. It does not prove production verifier/key custody, production API/read mediation, RF-01 read/cutover serialization, or the 93 proposed G17-M01 family acceptance cases.
-- The latest PR head is the exact SHA tested by run #1550. Any subsequent commit will require a new exact-head CI result before it can be called CI-verified.
 
 ## Current supervisor gate
 
