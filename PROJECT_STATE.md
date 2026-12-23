@@ -4,10 +4,10 @@
 ## Latest verified repository and CI facts
 
 - PR #15 is **OPEN / DRAFT / UNMERGED**, `mergeable=false`. Base: `supervisor/phase2-independent-review-2026-12-03`; head branch: `implementation/phase2-supervisor-remediation-2026-12-04`.
-- Current verified head before this reconciliation: `fa15c11171a7226e424179cb82ae06eed3662006`.
-- GitHub Actions run **#1548** (ID `50250732350`) completed **SUCCESS** on that exact SHA, event `push`, job `postgres-draft-tests`. All 34 workflow steps completed successfully.
-- Run #1548 is draft PostgreSQL regression evidence only. It does not prove production verifier/key custody, production API/read mediation, RF-01 read/cutover serialization, or the 93 proposed G17-M01 family acceptance cases.
-- The latest commit `fa15c111...` changes only `docs/phase2/UNRESOLVED_ITEM_REGISTER.md`. This reconciliation changes only this state document; exact-head CI for the new commit must be checked separately.
+- Current verified PR HEAD: `dbc6658b619543af2dcaed86e1879d9cd244aa6f`.
+- GitHub Actions run **#1550** (ID `51291647723`) completed **SUCCESS** on that exact SHA, event `push`, job `postgres-draft-tests`. All 34 workflow steps completed successfully.
+- Run #1550 is draft PostgreSQL regression evidence only. It does not prove production verifier/key custody, production API/read mediation, RF-01 read/cutover serialization, or the 93 proposed G17-M01 family acceptance cases.
+- The latest PR head is the exact SHA tested by run #1550. Any subsequent commit will require a new exact-head CI result before it can be called CI-verified.
 
 ## Current supervisor gate
 
@@ -17,6 +17,7 @@
 - RF-01: **CRITICAL / OPEN / BLOCKING**.
 - LIFECYCLE-ACTOR-01: **CRITICAL / OPEN / BLOCKING**.
 - WS-ISO-01 production principal/verifier trust: **CRITICAL / OPEN / BLOCKING**.
+- G-15 Product Owner policy decisions: **APPROVED**; implementation remains incomplete. The current draft still lacks validated/versioned template selection and immutable template-version linkage for Review Series, as well as trusted responsible-counselor binding and event/correction infrastructure.
 - G17-M01 policy decisions: Product Owner-approved; implementation/acceptance remains **OPEN**.
 - G17-H04: **HIGH / OPEN**; Assignment/Activity append-only correction-event and verified-principal command path remain incomplete.
 - RUNTIME-WRITE-01: **HIGH / OPEN**; command-specific actor/object/tenant/column authorization remains unresolved.
@@ -31,9 +32,13 @@ Those tests do **not** implement or prove the Product Owner's positive A3/B1/D3/
 
 No schema/API/write-grant/production-trust change is authorized by this reconciliation. Keep PR #15 Draft and unmerged, and do not modify `main`.
 
-## Exact-head caveat
+## G-15 implementation evidence boundary
 
-This reconciliation is being committed after run #1548. Run #1548 applies only to SHA `fa15c111...`, not to the new documentation commit created by this update. A new exact-head Actions result is required before claiming the updated documentation head is CI-verified.
+The Product Owner-approved policy package is recorded in `docs/phase2/PRODUCT_OWNER_APPROVAL_G15_G17_2026-12-12.md`. The current SQL draft implements synthetic-only Review Series creation/generation, idempotency, immutable date/timezone snapshots, and derived `missed` status. It does not yet resolve cadence offsets through a validated/versioned Workspace or counselor template and snapshot the selected template version. It also does not bind the responsible counselor as a verified human principal. Correction/event infrastructure and production execution authority remain disabled. The G-15 draft must remain fail-closed and synthetic-only until those gaps and the independent security blockers are resolved.
+
+## Exact-head CI boundary
+
+Run #1550 verifies only SHA `dbc6658b619543af2dcaed86e1879d9cd244aa6f` and the currently wired PostgreSQL 16 draft workflow. It does not close RF-01, LIFECYCLE-ACTOR-01, WS-ISO-01 production trust, RUNTIME-WRITE-01, G17-H04 or the G17-M01 positive family workflows.
 
 ---
 
