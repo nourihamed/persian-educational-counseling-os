@@ -1,3 +1,19 @@
+<!-- supervisor exact-head overlay 2026-12-23 -->
+## Supervisor exact-head overlay — 2026-12-23
+
+This overlay supersedes older CI/head metadata below where it conflicts; it does not close unresolved items.
+
+- PR #15 is **OPEN / DRAFT / UNMERGED**, base `supervisor/phase2-independent-review-2026-12-03`, head branch `implementation/phase2-supervisor-remediation-2026-12-04`.
+- Exact verified pre-reconciliation head: `fa15c11171a7226e424179cb82ae06eed3662006`.
+- GitHub Actions run #1548 (ID `50250732350`) completed **SUCCESS** on that exact SHA: `postgres-draft-tests`, all 34 workflow steps successful. This is draft PostgreSQL regression evidence only.
+- Documentation reconciliation commit `ee109fd41ec6d917906182f788dc6062e919fa70` updates `PROJECT_STATE.md`. This register update is a subsequent documentation-only commit; its own exact-head CI must be checked separately.
+- G17-M01 Product Owner policy decisions are approved, but the 93 family-specific acceptance cases remain design-only. Existing G17 tests prove selected RLS/privilege containment and explicit NULL actor projection, not positive A3/B1/D3/E2 business-actor workflows. ExamResult C4 remains no-application-write/fail-closed.
+- **RF-01**, **LIFECYCLE-ACTOR-01**, and **WS-ISO-01 production principal/verifier trust** remain **CRITICAL / OPEN / BLOCKING**.
+- **RUNTIME-WRITE-01** and **G17-H04** remain **HIGH / OPEN**. G-16 remains **DESIGN ONLY / NOT APPROVED**. D-014 remains synthetic-only.
+- Phase 2 remains **NOT READY**; Phase 3 remains **NOT AUTHORIZED**. No real student/customer data, production keys/verifier, runtime write enablement, migrations, deployment, merge or main-branch change is authorized.
+
+---
+
 <!-- supervisor exact-head overlay 2026-12-18 -->
 ## Supervisor exact-head overlay — 2026-12-18
 
