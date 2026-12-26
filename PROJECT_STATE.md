@@ -1,3 +1,29 @@
+<!-- 2026-12-27 G15 notification decisions reconciliation -->
+# CURRENT PROJECT STATE — G15 NOTIFICATION POLICY UPDATE (2026-12-27)
+
+## Latest Product Owner decisions now recorded
+
+The Product Owner approved the G15 notification Outbox, delivery, privacy, retry, DLQ, provider and secret-handling policy decisions. Canonical detail:
+`docs/phase2/G15_NOTIFICATION_OUTBOX_DELIVERY_DECISIONS_2026-12-27.md`.
+
+Key policy points:
+- Series operation + Outbox event must commit atomically; delivery failure never rolls back the committed Series operation.
+- Platform-owned shared Outbox; each Workspace-scoped event has validated `workspace_id`; tenant isolation enforced at DB and Worker boundaries.
+- Delivery-time revalidation of recipient authorization, current student responsibility and notification preferences; delivery serialized against ownership transfer; fail closed on uncertainty.
+- Minimal, fresh, recipient-scoped content; no stale payload, former-counselor identity or unrelated recipient data.
+- Suppression is terminal, privacy-safe and minimally audited; detailed audit access is restricted.
+- Transient technical failures use configurable bounded exponential backoff and DLQ; only authorized Platform operations may reprocess after full revalidation.
+- Delivery idempotency/reconciliation; no unsupported Exactly-once claim.
+- Event provider/configuration binding; Secret Manager only; no silent provider switch or secret fallback.
+
+## Evidence boundary and gate
+
+These are Product Owner policy approvals and documentation only. They do not prove Outbox schema, Worker, provider adapter, production Secret Manager, serialization with Control Plane transfer, or delivery implementation/tests. The exact RF-01 delivery/ownership serialization mechanism remains subject to Platform Security approval. Retry values and provider-specific guarantees remain configuration/design work.
+
+Phase 2 remains **NOT READY**. Phase 3 remains **NOT AUTHORIZED**. D-014 remains **SYNTHETIC-ONLY**. No production delivery, real student/customer data, production key/verifier, migration or Runtime/Worker privilege enablement is authorized.
+
+---
+
 <!-- 2026-12-23 exact-head reconciliation -->
 # CURRENT PROJECT STATE — PHASE 2 (Supervisor reconciliation, 2026-12-23)
 
