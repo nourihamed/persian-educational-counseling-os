@@ -875,3 +875,12 @@ Reference: docs/phase2/G16_TRANSFER_DATA_PRODUCT_OWNER_DECISION_2026-12-11.md. X
 - External/automated sources — prohibited in MVP. Later versions may consider integrations only through separately approved authenticated APIs with distinct integration principals, narrow tenant/student/object scope, source/evidence attribution, audit and replay protections. No direct DB writes.
 
 **Scope boundary:** Policy selection only. No schema/API/runtime DML, grants, production trust keys, migration, deployment, integration enablement or real-data use is authorized. Each future integration requires its own Product Owner and Platform Security approval. E2 requires an explicitly authorized verifier role and self-check-in abuse controls before implementation. RF-01 and LIFECYCLE-ACTOR-01 remain CRITICAL/OPEN/BLOCKING; G17-M01 implementation/evidence remains OPEN; Phase 2 NOT READY; Phase 3 NOT AUTHORIZED; D-014 synthetic-only.
+
+
+## G15 — Notification Outbox and delivery privacy policy (2026-12-27)
+
+**Status: ACCEPTED — Product Owner policy decisions. Implementation/security verification OPEN.**
+
+The Product Owner approved the complete policy package recorded in `docs/phase2/G15_NOTIFICATION_OUTBOX_DELIVERY_DECISIONS_2026-12-27.md`: atomic Series+Outbox commit; Platform-owned tenant-scoped Outbox; DB/Worker tenant enforcement; delivery-time recipient/responsibility/preference revalidation and serialization with transfer; minimal fresh content; terminal suppression and restricted audit; bounded configurable retries/DLQ; delivery idempotency and provider reconciliation; versioned provider binding; Secret Manager-only credentials and fail-closed recovery.
+
+This decision record does not close RF-01 or authorize Production delivery, migrations, production credentials, Runtime/Worker grants, or real student data. Exact serialization with Control Plane transfer remains subject to Platform Security approval.
