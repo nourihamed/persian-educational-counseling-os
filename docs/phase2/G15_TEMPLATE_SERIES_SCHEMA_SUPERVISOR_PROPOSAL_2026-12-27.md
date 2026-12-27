@@ -1,0 +1,227 @@
+# G15 Template and Series Schema — Supervisor Architecture Proposal
+
+Date: 2026-12-27  
+Repository: `nourihamed/persian-educational-counseling-os`  
+Target: PR #15 synthetic Phase 2 draft only  
+Status: **PROPOSAL — NOT IMPLEMENTED, NOT MIGRATED, NOT PRODUCTION-APPROVED**
+
+## 1. Why this proposal exists
+
+The inspected Workspace schema has `review_series` with caller-supplied `cadence_offsets`, `idempotency_key`, a 32-byte `payload_fingerprint`, and `created_by_db_role`. It has no Review Template or Review Template Version relation. The current G15 SQL creates a Series separately from per-offset Review generation. This does not satisfy the approved Product Owner policy.
+
+This proposal defines a normalized Workspace-local model for the next synthetic implementation increment. It does not claim that any SQL has been applied or tested.
+
+## 2. Data ownership and trust boundary
+
+The Workspace database is the physical tenant boundary. Every Template and Version belongs to exactly one Workspace database and carries the local `workspace_id` as a defense-in-depth key tied to the singleton `workspace_profile`.
+
+Two Template scopes are supported:
+
+- `workspace_shared`: `owner_membership_id` is NULL; management is limited to the canonical Organization Manager identity for this same Workspace.
+- `counselor_private`: `owner_membership_id` is required; only that owning counselor may manage/select it while their membership is active and ownership has been explicitly revalidated after rejoin.
+
+Do not authorize by a caller-supplied membership UUID or free-text `membership_roles.role_key`. The current schema does not yet provide a canonical verified Organization Manager/actor binding. All command paths remain synthetic-only and fail-closed until LIFECYCLE-ACTOR-01 / WS-ISO-01 and command-specific authorization contracts are approved.
+
+The Workspace database cannot prove Control Plane global ownership. `workspace_id` FKs prove local consistency only; they are not a substitute for RF-01.
+
+## 3. Proposed normalized tables
+
+### 3.1 `review_templates`
+
+Suggested columns:
+
+- `template_id uuid PRIMARY KEY`
+- `workspace_id uuid NOT NULL`
+- `scope_key text NOT NULL CHECK (scope_key IN ('workspace_shared','counselor_private'))`
+- `owner_membership_id uuid NULL REFERENCES workspace_memberships(membership_id)`
+- `display_name text NOT NULL`
+- `lifecycle_state text NOT NULL CHECK (lifecycle_state IN ('active','archived','owner_locked','workspace_inactive'))`
+- `created_by_membership_id uuid NOT NULL REFERENCES workspace_memberships(membership_id)`
+- `created_at timestamptz NOT NULL DEFAULT clock_timestamp()`
+- `archived_at timestamptz NULL`
+- `ownership_revalidated_at timestamptz NULL`
+- `ownership_revalidated_by_membership_id uuid NULL REFERENCES workspace_memberships(membership_id)`
+- `row_revision bigint NOT NULL DEFAULT 1 CHECK (row_revision > 0)`
+
+Required constraints:
+
+- Composite FK `(workspace_id) REFERENCES workspace_profile(workspace_id)`.
+- Composite unique key `(template_id, workspace_id)` for tenant-bound child FKs.
+- Scope check: shared iff owner is NULL; private iff owner is NOT NULL.
+- Private owner must be an active Workspace membership at each management/selection command; membership loss locks the Template through an audited command/event, not by granting access to another counselor.
+- `workspace_shared` management requires the canonical Organization Manager command authorization, scoped to this Workspace.
+- Archive/restore and workspace activation transitions are explicit commands and audited; no cascade delete.
+- A locked owner Template is not visible/selectable to other counselors or Workspace managers.
+
+### 3.2 `review_template_versions`
+
+Suggested columns:
+
+- `template_version_id uuid PRIMARY KEY`
+- `template_id uuid NOT NULL`
+- `workspace_id uuid NOT NULL`
+- `version_number integer NOT NULL CHECK (version_number > 0)`
+- `version_state text NOT NULL CHECK (version_state IN ('draft','published','discarded'))`
+- `display_title text NOT NULL`
+- `cadence_offsets integer[] NOT NULL`
+- `scheduled_local_time time NOT NULL`
+- `timezone_name text NOT NULL`
+- `temporal_rules jsonb NOT NULL` (strictly versioned, canonical schema; no arbitrary executable expressions)
+- `revision bigint NOT NULL DEFAULT 1 CHECK (revision > 0)`
+- `created_by_membership_id uuid NOT NULL`
+- `created_at timestamptz NOT NULL DEFAULT clock_timestamp()`
+- `published_at timestamptz NULL`
+- `discarded_at timestamptz NULL`
+- `copied_from_version_id uuid NULL`
+
+Required constraints:
+
+- Composite FK `(template_id, workspace_id)` to `review_templates(template_id, workspace_id)`.
+- Unique `(template_id, version_number)`; version numbers are monotonic and never reused, including discarded versions.
+- Partial unique index allowing at most one active Draft per Template.
+- Draft may transition to Published only through a validated atomic Publish command using the exact observed `revision`; stale revision returns conflict.
+- Draft may transition to Discarded; Discarded is terminal. No reactivation or publish.
+- Published content and scheduling fields are immutable. New work copies the latest Published version into the next Draft.
+- The owner/manager and scope rules come from the parent Template and must be rechecked at transaction serialization point.
+
+### 3.3 Append-only Template audit
+
+Use a dedicated `review_template_events` table with:
+
+- event ID, Template ID, Workspace ID, optional Version ID;
+- typed event code (created, draft_created, draft_edited, published, discarded, archived, restored, owner_locked, ownership_revalidated, workspace_inactivated);
+- verified actor reference and authentication event reference (opaque references are not themselves proof);
+- prior/new revision and minimal reason/evidence references;
+- `recorded_at`, `txid_current()`, policy/command version.
+
+Append-only trigger and deferred constraint triggers must ensure each projection state transition has the matching event in the same transaction. Do not copy private notes or sensitive data into audit payloads.
+
+## 4. Series relation and immutable snapshot
+
+Add to `review_series`:
+
+- `template_id uuid NOT NULL`
+- `template_version_id uuid NOT NULL`
+- `template_version_number integer NOT NULL`
+- `snapshot_display_title text NOT NULL`
+- `snapshot_cadence_offsets integer[] NOT NULL`
+- `snapshot_local_start_date date NOT NULL`
+- `snapshot_local_time time NOT NULL`
+- `snapshot_timezone_name text NOT NULL`
+- `snapshot_utc_instants timestamptz[] NOT NULL` (one element per generated Review, in cadence order)
+- `snapshot_utc_offsets_seconds integer[] NOT NULL` (one element per generated Review)
+- `snapshot_temporal_rules jsonb NOT NULL`
+- `status text NOT NULL CHECK (status IN ('scheduled','completed','cancelled'))`
+- `cancel_reason_code text NULL`
+- `replaces_series_id uuid NULL`
+- `replacement_reason_code text NULL`
+- `request_hash_version smallint NOT NULL`
+- `canonical_request_hash bytea NOT NULL CHECK (octet_length(canonical_request_hash)=32)`
+
+Implementation note: the arrays are a compact immutable snapshot option, but a normalized child schedule table (one row per Review occurrence) may be preferable for FK integrity and per-occurrence DST evidence. Before implementation, compare both. Do not use parallel arrays unless a deferred constraint guarantees equal cardinality and deterministic ordering.
+
+Required constraints/indexes:
+
+- Exact Template version FK, same Workspace.
+- Series student/Workspace composite identity.
+- One active Series per `(workspace_id, student_id)` where status = scheduled.
+- Replacement FK within same Workspace and Student; unique successor index on `replaces_series_id` where non-NULL (linear chain, no branching).
+- Prior Series must already be cancelled before replacement; enforce in a serialized command, not a CHECK constraint.
+- `replaces_series_id` cannot point to itself; prevent cycles through command-level locking and recursive validation.
+- No manual Review date/time update command in MVP.
+
+**Important:** The current `review_series` table has no `status` column in the inspected excerpt. The exact existing definition and dependent functions must be reconciled before any ALTER script is authored. This proposal is not an executable migration.
+
+## 5. Preferred schedule normalization
+
+Prefer a child table such as `review_series_occurrences` over parallel arrays:
+
+- `occurrence_id uuid PRIMARY KEY`
+- `workspace_id uuid NOT NULL`
+- `review_series_id uuid NOT NULL`
+- `student_id uuid NOT NULL`
+- `sequence_number integer NOT NULL CHECK (sequence_number > 0)`
+- `cadence_offset_days integer NOT NULL CHECK (cadence_offset_days > 0)`
+- `scheduled_local_date date NOT NULL`
+- `scheduled_local_time time NOT NULL`
+- `timezone_name text NOT NULL`
+- `utc_offset_seconds integer NOT NULL`
+- `scheduled_at timestamptz NOT NULL`
+- `dst_disambiguation text NULL CHECK (dst_disambiguation IN ('earlier','later'))`
+- `created_at timestamptz NOT NULL DEFAULT clock_timestamp()`
+
+Constraints: unique `(review_series_id, sequence_number)`, unique `(review_series_id, cadence_offset_days)`, and unique `(review_series_id, scheduled_local_date, scheduled_local_time)`. The command validates all dates and instants before inserts. DST gaps are rejected. DST folds are rejected unless explicit offset/instant evidence identifies the intended occurrence; a generic `earlier/later` flag alone is insufficient unless it resolves to a validated concrete offset. The stored UTC instant is authoritative for execution; original local/timezone context remains immutable.
+
+Each Review should FK to its occurrence or carry a unique occurrence ID. A Series command inserts the Series, all occurrences, all Reviews, the permanent idempotency outcome, and any local Outbox event in one Workspace transaction where relevant. Any failure rolls back the entire set.
+
+## 6. Idempotency and command boundary
+
+Do not reuse the existing partial `(original_activity_id, idempotency_key)` contract as the production G15 command. The new command needs a canonical, versioned intent including:
+
+- Workspace, Student, original Activity;
+- exact Template and Published Version;
+- start local date/time, IANA timezone, captured temporal/calendar rule version;
+- all cadence/scheduling inputs;
+- replacement linkage and reason;
+- all fields affecting authorization/eligibility or resulting persisted schedule.
+
+Exclude request IDs, receipt timestamps and irrelevant transport metadata. Persist a cryptographic hash, not the full request body. Same key/hash returns the same durable outcome; same key/different hash conflicts. Retain the key and terminal outcome permanently. Transient infrastructure uncertainty is reconciled from authoritative committed state; never expire or blindly replay.
+
+Revalidate actor, current responsible-counselor assignment, Student eligibility, Template scope/owner membership, Template active state and exact Published version at the transaction serialization point before commit. Replay must not bypass current authorization.
+
+## 7. Required synthetic acceptance tests before implementation can be accepted
+
+### Template ownership/visibility
+- Shared Template: only canonical Organization Manager in same Workspace can manage.
+- Counselor can list/select shared plus own private only.
+- Other counselors cannot list, inspect by guessed UUID, select, count, infer existence, or obtain version/audit details of another counselor's private Template.
+- Workspace manager cannot inspect/manage counselor-private Template.
+- Private owner loses membership: Template locks; no other actor inherits it.
+- Rejoin alone does not unlock; explicit ownership revalidation is required.
+- Workspace deactivate archives/inactivates all Templates; reactivation alone does not restore.
+- Cross-Workspace guessed IDs and FK combinations fail.
+
+### Version lifecycle
+- At most one Draft under concurrent creation.
+- Version number monotonic and never reused after discard.
+- Discarded is terminal.
+- Publish validates exact revision and is atomic.
+- Concurrent edit vs Publish: stale Publish conflicts.
+- Published content UPDATE/DELETE rejected even by ordinary owner/command role; test trigger/privilege bypass boundaries.
+- Archive preserves active Draft exactly; restore does not mutate it.
+
+### Series
+- Series references exact Published version and immutable minimal snapshot.
+- All occurrences and Reviews commit together or all roll back.
+- One active Series per Workspace+Student.
+- Cancel with completed/in-progress Reviews preserves those records and state.
+- Replacement only after cancellation, same Workspace+Student, required reason, linear no-branch chain.
+- Zero-Review Series cannot complete; must cancel with reason.
+- Only completed/cancelled Reviews permit Series completion; missed blocks completion.
+- Full-intent idempotency under same-key concurrency and crash uncertainty.
+- Platform-configured maximum count and minimum interval; max and max+1 boundaries.
+- Duplicate resolved local date/time rejection; no holiday shifts.
+- DST gap/fold rejection/disambiguation; timezone-rule changes do not rewrite stored UTC instants.
+
+### Tenant and actor security
+- All reads and writes scoped by local Workspace and current object authorization.
+- Caller-supplied membership UUID and DB role are not accepted as human actor proof.
+- Current actor authorization is checked before replay and again at serialization point.
+- No Production grants, real data or delivery in this synthetic increment.
+
+## 8. Required design corrections before executable DDL
+
+1. Confirm exact existing `reviews` columns, indexes, triggers, RLS policies and function dependencies.
+2. Confirm whether each Review currently represents a single Series occurrence and how `review_id` is linked to `activities`.
+3. Define canonical role/permission vocabulary and trusted Organization Manager identity without relying on free-text `role_key`.
+4. Define exact time-of-day source: version-level fixed local time vs per-Series caller selection. The approved snapshot contract requires a deterministic value, but the current product decision set has not explicitly chosen who sets the time of day.
+5. Define typed reason-code registry and Platform-configured cadence limits without inventing numeric values.
+6. Define immutable schedule occurrence rows and their exact FK relationship to Review.
+7. Define how owner-lock/archive/workspace-inactive events are triggered and serialized with membership/workspace lifecycle changes.
+8. Define the command-level lock order consistent with Student-first lifecycle/transfer lock order; do not introduce a Template-first vs Student-first deadlock cycle.
+9. Define how transaction-local verified principal context is bound without caller-controlled GUC spoofing.
+10. Add a dedicated G15 PostgreSQL test harness and run it against the exact PR head.
+
+## 9. Gate
+
+This proposal is **not implementation**, does not resolve WS-REV-01 or G15-OUTBOX-01, and does not authorize migration or runtime writes. G15 remains **NOT ACCEPTED**; Phase 2 remains **NOT READY**; Phase 3 remains **NOT AUTHORIZED**; D-014 remains synthetic-only. RF-01, LIFECYCLE-ACTOR-01 and WS-ISO-01 remain separate critical gates.
