@@ -95,3 +95,17 @@ The following must be designed, implemented where in scope, and independently te
 ## 10. Decision status
 
 The policies in sections 1–7 are approved Product Owner decisions. Sections 8–9 are implementation, test, operational and Platform Security requirements—not claims of completion. G-15 remains open until the approved policies are reflected in the authoritative design, implemented at the correct boundaries, and independently verified on an exact GitHub commit with relevant tests.
+
+
+## 11. Physical Outbox topology — Product Owner decision (2026-12-27)
+
+**Decision: Option A.** The Outbox is logically shared and Platform-governed, but its transactional table is physically located in each Workspace database. “Platform-owned/shared” describes governance, schema contract, policy and centrally operated processing; it does **not** mean one physical central table in a separate Platform database.
+
+1. The Review Series state transition and corresponding Outbox insert occur in the same Workspace-database transaction.
+2. A central Platform-operated Relay/Worker discovers and processes Workspace-local Outbox events only through controlled, least-privilege tenant-scoped access. The relay forwards delivery work to the central processing/provider path using stable event and idempotency identifiers.
+3. Each event is bound to its Workspace/database identity and validated workspace_id; no tenant can read or mutate another tenant’s Outbox.
+4. Central forwarding is asynchronous and retryable. The local Outbox remains the durable source until a confirmed relay/acknowledgement state is recorded. Relay crash, duplicate pickup, uncertain acknowledgement and replay must be safe and tested.
+5. No cross-database distributed transaction is required or permitted as a prerequisite for the Series commit. The local domain transaction is authoritative; downstream delivery remains eventual.
+6. This topology does not weaken delivery-time recipient/responsibility/preference revalidation or RF-01. Exact serialization with Control Plane ownership transfer remains Platform Security-owned and OPEN.
+
+This decision resolves the physical-placement ambiguity in §§1 and 8. It does not authorize implementation grants, production Worker access, migration, deployment or real data. Schema, relay protocol, database discovery, tenant credential isolation, acknowledgements, retention and acceptance tests remain design/implementation work.
