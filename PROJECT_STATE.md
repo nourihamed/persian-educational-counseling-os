@@ -2560,3 +2560,18 @@ Appended a policy reconciliation addendum to `docs/phase2/G15_VERSIONED_REVIEW_T
 The addendum explicitly labels these as policy decisions, not implementation or Platform Security approval. It also identifies the existing date-only SQL model as non-compliant with the later approved temporal contract. No SQL, schema, API, grant, migration, production runtime, deployment or data operation was changed.
 
 The exact-head CI result #1571 remains evidence only for pre-review SHA `1979b838112146fa40522c606a1b6d5309879c1e`; it does not verify subsequent documentation commits. Latest branch head must receive its own exact-head workflow result.
+
+
+### G15 Template/Series schema proposal — 2026-12-27
+
+Added `docs/phase2/G15_TEMPLATE_SERIES_SCHEMA_SUPERVISOR_PROPOSAL_2026-12-27.md`. This is a normalized, Workspace-local schema proposal for Review Templates, immutable versions, append-only audit, Series linkage/snapshot, normalized schedule occurrences, replacement linkage and full-intent idempotency.
+
+Key architecture recommendations:
+- Template ownership is explicit: Workspace-shared (no counselor owner) or counselor-private (required owner membership); Workspace-local tenant key and composite child FKs are defense in depth.
+- Do not use free-text role keys or caller-supplied membership IDs as proof of Organization Manager/human actor authorization.
+- Enforce one active Draft per Template, monotonic never-reused version numbers, terminal discard, optimistic Publish concurrency, and immutable Published versions.
+- Prefer normalized Review Series occurrence rows over parallel arrays so every Review date/time, IANA timezone, offset and UTC instant has referential integrity.
+- Series creation must atomically insert the Series, all occurrences, all Reviews and permanent idempotency outcome; no partial generation.
+- The proposal deliberately does not author an executable ALTER/migration because exact existing Review dependencies, actor binding, role vocabulary, lock ordering and the time-of-day source need reconciliation first.
+
+This is a design artifact only. No SQL was applied, no schema/migration/grant/API/Runtime/Worker/notification delivery was changed, and no production authority was enabled. WS-REV-01 remains OPEN/BLOCKING; G15-OUTBOX-01 remains OPEN/BLOCKING; RF-01, LIFECYCLE-ACTOR-01 and WS-ISO-01 remain CRITICAL/OPEN/BLOCKING. D-014 synthetic-only; Phase 2 NOT READY; Phase 3 NOT AUTHORIZED.
