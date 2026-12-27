@@ -75,18 +75,19 @@ SELECT g15_expect_error('G15-21 missed is not a persistable Review state',
        'a4320000-0000-0000-0000-000000000001',statement_timestamp(),'missed')$q$,
   '23514');
 
--- G-15: multiple independently-started series for one original Activity; offsets are captured per series.
+-- G-15: a Series idempotency key is unique within this Workspace database/command namespace.
+-- A changed intent (including a different Activity) must conflict rather than create a second Series.
 SET SESSION AUTHORIZATION :"domain_role";
 SELECT start_review_series('d9100000-0000-0000-0000-000000000001',
   'a4400000-0000-0000-0000-000000000001',ARRAY[7,1,3],'g15-series-key-1','scheduled_review') AS series_one \gset
 SELECT g15_assert('G15-01 series creation returns an identity',
   :'series_one'::uuid='d9100000-0000-0000-0000-000000000001'::uuid);
-SELECT start_review_series('d9100000-0000-0000-0000-000000000003',
-  'a4400000-0000-0000-0000-000000000002',ARRAY[1,3,7],'g15-series-key-1','scheduled_review') AS series_other_activity \gset
-SELECT g15_assert('G15-02 same idempotency key is reusable for a different Activity in the same Workspace',
-  :'series_other_activity'::uuid='d9100000-0000-0000-0000-000000000003'::uuid
-  AND (SELECT count(*)=2 FROM review_series WHERE idempotency_key='g15-series-key-1')
-  AND (SELECT count(DISTINCT original_activity_id)=2 FROM review_series WHERE idempotency_key='g15-series-key-1'));
+SELECT g15_expect_error('G15-02 same idempotency key with a different Activity conflicts',
+  $q$SELECT start_review_series('d9100000-0000-0000-0000-000000000003',
+    'a4400000-0000-0000-0000-000000000002',ARRAY[1,3,7],'g15-series-key-1','scheduled_review')$q$,
+  '23505');
+SELECT g15_assert('G15-02a changed-intent replay did not create a second Series',
+  (SELECT count(*)=1 FROM review_series WHERE idempotency_key='g15-series-key-1'));
 SELECT g15_assert('G15-03 same-key/same-payload retry on the same Activity returns original identity',
   start_review_series('d9100000-0000-0000-0000-000000000099',
     'a4400000-0000-0000-0000-000000000001',ARRAY[1,3,7],'g15-series-key-1','scheduled_review')=:'series_one'::uuid);
