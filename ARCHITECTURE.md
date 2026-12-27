@@ -1,3 +1,5 @@
+> **G15 OUTBOX TOPOLOGY OVERRIDE — Product Owner decision 2026-12-27:** The notification Outbox is logically shared and Platform-governed, but its transactional table is physically located in each Workspace database. Series mutation + local Outbox insert are one local transaction. A centrally operated, least-privilege Relay/Worker asynchronously forwards events to central delivery processing with tenant binding, idempotency and delivery-time revalidation. There is no cross-database distributed transaction for the Series commit. This supersedes any interpretation of “Platform-owned/shared Outbox” as one physical central table. Relay implementation and Platform Security approval remain OPEN; no production enablement. See docs/phase2/G15_NOTIFICATION_OUTBOX_DELIVERY_DECISIONS_2026-12-27.md §11.
+
 # ARCHITECTURE.md
 
 
