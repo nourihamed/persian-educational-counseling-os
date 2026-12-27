@@ -2535,3 +2535,19 @@ This is a documentation and Product Owner decision update only. No SQL, schema, 
 Added docs/phase2/G15_WORKSPACE_LOCAL_OUTBOX_RELAY_SUPERVISOR_PROPOSAL_2026-12-27.md. This is a technical proposal, not a Product Owner decision or Platform Security approval. It defines a local transactional Outbox per Workspace database, asynchronous tenant-scoped Relay, deduplicated central Inbox, separate Dispatcher, distinct relay-vs-delivery state machines, least-privilege tenant-scoped access, crash/replay recovery, transfer-time authorization requirements and minimum acceptance tests. It explicitly rejects a global cross-tenant database credential and does not claim exactly-once provider delivery.
 
 No SQL/schema/API/runtime grants/migration/production delivery or real data were changed or authorized. The Relay principal/credential/network/grant design and RF-01 delivery-vs-transfer serialization remain Platform Security blockers. Exact-head CI for the latest documentation commit is pending. Phase 2 NOT READY; Phase 3 NOT AUTHORIZED; D-014 synthetic-only.
+
+
+## 2026-12-27 — G15 current-head independent review and register reconciliation
+
+Reviewed PR #15 exact pre-review head `1979b838112146fa40522c606a1b6d5309879c1e`. GitHub Actions run #1571 (ID `52148925406`) completed SUCCESS on that exact SHA via push event, job `postgres-draft-tests`. The workflow covers existing PostgreSQL draft suites and the unresolved-register consistency check; it does not include dedicated G15 Template lifecycle, atomic Series+all-Reviews, notification Outbox/Relay/Inbox, Dispatcher, or delivery-vs-transfer race suites.
+
+Added `docs/phase2/G15_CURRENT_HEAD_SUPERVISOR_REVIEW_2026-12-27.md` and reconciled `docs/phase2/UNRESOLVED_ITEM_REGISTER.md` with its machine-readable twin `docs/phase2/unresolved_items.json`.
+
+Current G15 findings:
+- **WS-REV-01 remains OPEN / BLOCKING:** the inspected `start_review_series` accepts caller-supplied cadence offsets and has no selected Published Template/version linkage; Series creation is separate from per-offset Review generation, so the approved all-or-nothing Series+all-Reviews transaction is absent; approved cancellation/replacement/completion commands, full-intent idempotency/current authorization-before-replay, date/time + IANA timezone + UTC/DST behavior, and Platform cadence bounds are not implemented in the inspected G15 SQL.
+- **G15-OUTBOX-01 is OPEN / BLOCKING:** Workspace-local Outbox/Relay/central Inbox topology is documented, but no G15 Outbox schema, atomic enqueue, Relay claim/ack, central Inbox deduplication or dedicated tests were found. Notification writes/delivery remain disabled.
+- G15 policy decisions are approved; this does not mean G15 implementation is accepted.
+
+No SQL, schema, API, grants, migration, production credentials, deployment, notification delivery or real data were changed or authorized. RF-01, LIFECYCLE-ACTOR-01 and WS-ISO-01 Production principal/verifier trust remain CRITICAL / OPEN / BLOCKING. RUNTIME-WRITE-01 and G17-H04 remain HIGH / OPEN. PR #15 remains Open/Draft/Unmerged; main untouched; Phase 2 NOT READY; Phase 3 NOT AUTHORIZED; D-014 synthetic-only.
+
+Run #1571 applies to the pre-review SHA `1979b838...`, not the documentation commits that follow it. Exact-head CI is required for the final reconciled branch head.
