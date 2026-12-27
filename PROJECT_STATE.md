@@ -2514,3 +2514,17 @@ The RF-01 response template passed documentation QA: RF01-D01..D12 remain OPEN; 
 ## 2026-12-18 — Project State snapshot correction
 
 Corrected the top-level snapshot to distinguish the latest CI-tested commit (`7487b436737442f1d0913f4535a9cc702f395f27`, run #1539) from later documentation-only reconciliation commits. The last observed PR head before this update was `5946600a1d33e7f1d0faa719a8a4f5a657e457b9`; this Project State edit itself advances the branch and therefore requires a fresh exact-head CI check. No code, SQL, schema, API, grants, migration, runtime, key, deployment or data-boundary change.
+
+
+## 2026-12-27 — G15 transactional Outbox topology decision
+
+The Product Owner approved Option A for the physical Outbox topology. The Outbox is logically shared and Platform-governed, but the transactional Outbox table resides in each Workspace database. Review Series mutation and local Outbox insertion must commit in one local database transaction. A centrally operated, least-privilege Relay/Worker forwards events asynchronously for central delivery processing with tenant/database binding, idempotency, and delivery-time authorization/responsibility/preference/content revalidation. No cross-database distributed transaction is required for the Series commit.
+
+Documentation updated on PR #15 branch:
+- docs/phase2/G15_NOTIFICATION_OUTBOX_DELIVERY_DECISIONS_2026-12-27.md §11.
+- ARCHITECTURE.md G15 topology override.
+- DECISION_LOG.md G15 physical topology clarification.
+
+Current PR #15 is Open / Draft / Unmerged; base remains supervisor/phase2-independent-review-2026-12-03; branch remains implementation/phase2-supervisor-remediation-2026-12-04; current observed head is 684afea55d5e99c8f3325c3adc61d6b2ea52c7ce. The immediately preceding documentation head 59c598818364bc99282781a915c8252ea5742f35 has push workflow run #1567 in progress at last check. No workflow run was returned for the newest head at the time of this snapshot; exact-head CI must be checked again.
+
+This is a documentation and Product Owner decision update only. No SQL, schema, API, runtime grants, migrations, production credentials, deployment, notification delivery activation or real student/customer data were changed or authorized. The relay protocol, tenant-specific credential model, durable acknowledgement/replay, and transfer-vs-delivery serialization remain design/Platform Security work. RF-01 and LIFECYCLE-ACTOR-01 remain CRITICAL/OPEN/BLOCKING; RUNTIME-WRITE-01 remains HIGH/OPEN. Phase 2 NOT READY; Phase 3 NOT AUTHORIZED; D-014 synthetic-only.
