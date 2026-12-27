@@ -1,3 +1,16 @@
+<!-- supervisor current-head overlay 2026-12-27; supersedes prior head/CI summaries where they conflict -->
+## Supervisor current-head overlay — 2026-12-27 (G15 review)
+
+- PR #15 is OPEN / DRAFT / UNMERGED; base `supervisor/phase2-independent-review-2026-12-03`; head branch `implementation/phase2-supervisor-remediation-2026-12-04`; reviewed head `1979b838112146fa40522c606a1b6d5309879c1e`; `mergeable=false`.
+- GitHub Actions run #1571 (ID `52148925406`) completed SUCCESS on that exact head via `push`, job `postgres-draft-tests`. It runs existing draft suites and the register consistency check; it does not contain dedicated G15 Template lifecycle, atomic Series+all-Reviews, notification Outbox/Relay/Inbox, Dispatcher, or delivery-vs-transfer race suites.
+- Added `docs/phase2/G15_CURRENT_HEAD_SUPERVISOR_REVIEW_2026-12-27.md`. G15 policy decisions are approved, but current implementation remains partial synthetic-only. `start_review_series` accepts caller-supplied cadence offsets; it does not resolve a Published Template version; Series creation is separate from per-offset Review generation; approved cancellation/replacement/completion and date/time+UTC/DST behavior are not implemented in the inspected G15 SQL.
+- **WS-REV-01 remains OPEN / BLOCKING** with its acceptance evidence expanded to cover approved Template/version, atomic Series+Reviews, lifecycle, temporal, idempotency and cadence-bound contracts.
+- **G15-OUTBOX-01 is OPEN / BLOCKING**: the Workspace-local Outbox/Relay/central Inbox topology is documented but no G15 Outbox/Relay implementation or dedicated tests were found. Keep notification writes and delivery disabled.
+- RF-01, LIFECYCLE-ACTOR-01 and WS-ISO-01 Production principal/verifier trust remain CRITICAL / OPEN / BLOCKING. RUNTIME-WRITE-01 and G17-H04 remain HIGH / OPEN. Phase 2 NOT READY; Phase 3 NOT AUTHORIZED; D-014 synthetic-only.
+- No migration, deployment, production key/verifier, Runtime/Worker write enablement, notification delivery, merge, main-branch change or real student/customer data is authorized.
+
+---
+
 <!-- supervisor exact-head overlay 2026-12-23; supersedes prior 2026-12-23 overlay -->
 ## Supervisor exact-head overlay — 2026-12-23 (run #1550 reconciliation)
 
@@ -80,7 +93,8 @@ One item below is marked **FACTUALLY CORRECTED** rather than open or resolved: a
 | TRANSFER-EXC-AUTH | Who may authorize an approval-conflict exception | OPEN | HIGH | Yes, exception impossible to enable | Product Owner |
 | PR-8-11-DISPOSITION | Disposition of PR #8–#11 | OPEN | Process only | Yes, no PR touched | Product Owner on Supervisor advice |
 | BRANCH-SYNC | PR #12 branch is behind main by 2 commits, zero net content | OPEN | None technical; reporting integrity | Yes | Product Owner |
-| WS-REV-01 | Review Series/Review schema and idempotent generation implemented synthetic-only; G-15 PO policy approved; versioned-template linkage and trusted actor/event/correction implementation remain open | OPEN | Data integrity; no production write authority | Yes, synthetic-only | Supervisor / Product Owner / Platform Security |
+| WS-REV-01 | G15 Template/version, atomic Series+Reviews, lifecycle, temporal and full-intent idempotency implementation gaps | OPEN | HIGH / BLOCKING; no production write authority | Yes, synthetic-only only | Implementation agent / Supervisor / Product Owner / Platform Security |
+| G15-OUTBOX-01 | Workspace-local transactional notification Outbox and tenant-scoped Relay are design-only | OPEN | HIGH / BLOCKING; notification delivery disabled | Yes, synthetic-only only | Implementation agent / Supervisor / Platform Security |
 | WS-MIG-01 | No migration framework; drafts plus a CI load order | DEFERRED | Schema drift risk; mandatory Phase 3 entry gate | Yes, draft-only until migrations exist | Supervisor (phase) |
 | OPS-HOLD-AUTH | Who may place and who may release a legal hold | OPEN | HIGH at pilot; zero today | Yes, nobody can write the table | Product Owner + legal |
 | OPS-DISP-AUTH | Who authorizes and who executes an irreversible disposition | OPEN | HIGH at pilot; zero today | Yes, the gate is uncallable | Product Owner + operations |
@@ -688,7 +702,8 @@ named decision, the remaining work is ordinary implementation with tests.
 | TRANSFER-EXC-AUTH | PRODUCT_OWNER_DECISION | no | NON_BLOCKING_FAIL_CLOSED | A decided authority, then tests that only it can authorize and that every exception is audited. |
 | PR-8-11-DISPOSITION | PRODUCT_OWNER_DECISION | no | BLOCKING | A Product Owner instruction per PR (merge, close as superseded, or rebase) and its execution by the Product Owner. |
 | BRANCH-SYNC | PRODUCT_OWNER_DECISION | partly | NON_BLOCKING_FAIL_CLOSED | An authorized merge (or the PR #8-#11 disposition moving main) and a re-verification that the branch contains main. |
-| WS-REV-01 | IMPLEMENTATION_DEFECT | yes | BLOCKING | Synthetic-only Review Series/Review schema, idempotent generation, local-calendar offsets and immutable history; exact-head CI and PO decisions for starter authority, execution vocabulary, correction/history and offset policy. |
+| WS-REV-01 | IMPLEMENTATION_DEFECT, SUPERVISOR_FINDING | yes | BLOCKING | Template/Version schema and visibility; one atomic command creating Series plus all Reviews; approved cancellation/replacement/completion; full-intent idempotency and authorization-before-replay; local date/time + IANA zone + offset/UTC/DST; Platform cadence max/min; exact-head CI and independent review. |
+| G15-OUTBOX-01 | IMPLEMENTATION_DEFECT, SUPERVISOR_FINDING | yes | BLOCKING | Workspace-local Outbox atomic with Series mutation; tenant-scoped Relay claim/ack; central Inbox deduplication; crash/replay/uncertain-ack recovery; cross-Workspace denial; exact-head synthetic CI; actual delivery separately gated by RF-01/Platform Security. |
 | WS-MIG-01 | IMPLEMENTATION_DEFECT | yes | LATER_PHASE | Alembic is the first mandatory Phase 3 entry task; before runtime work, prove clean upgrade, catalog diff, latest-revision rollback and migration lock/rewrite safety. |
 | OPS-HOLD-AUTH | PRODUCT_OWNER_DECISION | no | NON_BLOCKING_FAIL_CLOSED | A decided authority, a grant to exactly that role, and tests that every other role is refused. |
 | OPS-DISP-AUTH | PRODUCT_OWNER_DECISION, LATER_OPERATIONAL_DEPENDENCY | no | NON_BLOCKING_FAIL_CLOSED | A decided authority matrix with requester != approver, an executor identity, and tests that self-approval is refused. |
