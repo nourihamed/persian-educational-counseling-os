@@ -247,3 +247,38 @@ These are Product Owner policy decisions, not implementation evidence or securit
 
 The implementation remains synthetic-only under D-014. RF-01, LIFECYCLE-ACTOR-01 and WS-ISO-01 Production principal/verifier trust remain separate CRITICAL / OPEN / BLOCKING gates. No migration, deployment, production DML, Runtime/Worker grant or real data is authorized by this addendum.
 
+
+## 13. Product Owner decision — versioned Review local time-of-day (2026-12-28)
+
+**Decision: Option A — the Published Review Template Version is the authoritative source of local time-of-day.**
+
+- Each Draft Template Version carries one required local_time_of_day value. It is editable only while Draft and becomes immutable on Publish.
+- Every Review occurrence generated from a Series uses the local_time_of_day belonging to the exact selected Published Template Version. A later Template Version may use a different time, but must never rewrite an existing Series or occurrence.
+- The currently authorized Workspace IANA timezone is captured and revalidated at Series creation; it is not caller- or viewer-controlled. The captured timezone is immutable for that Series.
+- The Template Version owns the clock time; the Workspace scheduling context owns the IANA timezone. This prevents a Template copied between Workspaces from silently imposing a different tenant timezone.
+- Each occurrence must persist original local date, local time, IANA timezone, resolved UTC instant, UTC offset and any explicit DST-fold disambiguation evidence. A normalized occurrence record is preferred over parallel arrays.
+- A nonexistent local datetime (DST gap) is rejected and never shifted automatically. An ambiguous local datetime (DST fold) is rejected unless the Series request explicitly supplies the intended offset/instant for that affected local date. The system must not guess earlier/later.
+- The per-date disambiguation map is part of the canonical idempotency intent. It is required only for ambiguous occurrences; unexpected or contradictory offsets are rejected. Resolve and validate all occurrences before any Series/Review/Outbox write.
+- Store the resolved UTC instant as the authoritative execution instant. Future timezone database changes never recalculate it. Preserve original local/timezone/offset evidence; if current timezone rules render a different local display, warn without rewriting the stored schedule.
+- If any generated occurrence is nonexistent, ambiguous without explicit disambiguation, duplicated by local date, or violates captured cadence rules, the entire Series creation fails atomically; no partial Series, Reviews or Outbox event may remain.
+
+This is a Product Owner policy decision, not implementation or security approval. It does not authorize migrations, production DML, Runtime/Worker grants, deployment, merge or real student data. D-014 remains synthetic-only.
+
+## 14. Implementation reconciliation required
+
+The current draft schema is date-only for Series-generated Reviews: scheduled_at must be NULL while scheduled_local_date and timezone_name are populated. The current start command accepts caller-supplied cadence offsets and derives its local start date from current date/timezone. These structures cannot satisfy §13.
+
+Before G-15 can be accepted, implementation must:
+
+1. Add local_time_of_day to Draft/Published Template Version content and enforce Draft-only mutation / Published immutability.
+2. Link each Series to the exact selected Template and Published Version; copy immutable title/cadence/time snapshots without copying private notes or owner identity.
+3. Capture the authorized Workspace timezone and scheduling-policy version in the Series request/snapshot, and revalidate it at the transaction serialization point.
+4. Resolve all cadence dates using the exact Template Version time + captured Workspace timezone; validate DST gap/fold for every generated occurrence.
+5. Persist one normalized immutable schedule occurrence per generated Review, with local date/time, timezone, UTC instant, offset and disambiguation evidence; link it one-to-one to the generated Review.
+6. Make the UTC instant non-NULL for every Series-generated scheduled Review. Preserve legacy absolute-time Reviews separately.
+7. Include Template/version, local time, Workspace timezone/policy version, all occurrence dates and all required fold offsets in the versioned canonical idempotency hash.
+8. Keep Series, all occurrence snapshots, all Reviews, permanent idempotency outcome and the Workspace-local Outbox event in one transaction. Any failure rolls back all rows.
+9. Add tests for Template time immutability, later-version non-retroactivity, timezone capture, DST gap, DST fold with/without explicit offset, invalid offset, UTC preservation after tzdb change, duplicate dates, full-intent idempotency and concurrent retries.
+10. Keep the command synthetic-only and fail-closed until verified actor binding, current responsible-counselor authorization, Platform Security gates and independent acceptance criteria are satisfied.
+
+No executable SQL or migration was added by this decision record. G15 remains unaccepted until implementation and exact-head test evidence are independently reviewed.
