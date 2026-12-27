@@ -2575,3 +2575,11 @@ Key architecture recommendations:
 - The proposal deliberately does not author an executable ALTER/migration because exact existing Review dependencies, actor binding, role vocabulary, lock ordering and the time-of-day source need reconciliation first.
 
 This is a design artifact only. No SQL was applied, no schema/migration/grant/API/Runtime/Worker/notification delivery was changed, and no production authority was enabled. WS-REV-01 remains OPEN/BLOCKING; G15-OUTBOX-01 remains OPEN/BLOCKING; RF-01, LIFECYCLE-ACTOR-01 and WS-ISO-01 remain CRITICAL/OPEN/BLOCKING. D-014 synthetic-only; Phase 2 NOT READY; Phase 3 NOT AUTHORIZED.
+
+### G15 local time-of-day source decision — 2026-12-28
+
+The Product Owner selected **Option A**: local time-of-day is stored in each Published Review Template Version and is used by every Review generated from a Series using that exact version. A later Template Version may change the time only for future Series. The Series captures the authorized Workspace IANA timezone at creation; the Template supplies the local clock time and the Workspace supplies the timezone context.
+
+The approved temporal contract requires immutable per-occurrence local date/time, IANA timezone, resolved UTC instant, UTC offset and DST-fold disambiguation evidence where applicable. DST gaps are rejected; DST folds require explicit intended offset/instant for the affected occurrence. The canonical idempotency intent includes these scheduling inputs. Existing UTC instants are never recalculated after timezone database changes.
+
+Design record: docs/phase2/G15_VERSIONED_REVIEW_TEMPLATE_DESIGN_2026-12-23.md §§13–14. This is a Product Owner policy decision only. Current SQL remains date-only and therefore does not implement it. No schema, SQL, migration, API, grant, deployment or production operation was changed by this decision. G15 remains OPEN; RF-01, LIFECYCLE-ACTOR-01 and WS-ISO-01 remain CRITICAL/OPEN/BLOCKING; Phase 2 NOT READY; Phase 3 NOT AUTHORIZED; D-014 synthetic-only.
