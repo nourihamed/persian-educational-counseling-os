@@ -2551,3 +2551,12 @@ Current G15 findings:
 No SQL, schema, API, grants, migration, production credentials, deployment, notification delivery or real data were changed or authorized. RF-01, LIFECYCLE-ACTOR-01 and WS-ISO-01 Production principal/verifier trust remain CRITICAL / OPEN / BLOCKING. RUNTIME-WRITE-01 and G17-H04 remain HIGH / OPEN. PR #15 remains Open/Draft/Unmerged; main untouched; Phase 2 NOT READY; Phase 3 NOT AUTHORIZED; D-014 synthetic-only.
 
 Run #1571 applies to the pre-review SHA `1979b838...`, not the documentation commits that follow it. Exact-head CI is required for the final reconciled branch head.
+
+
+### G15 Template and Series policy-document reconciliation — 2026-12-27
+
+Appended a policy reconciliation addendum to `docs/phase2/G15_VERSIONED_REVIEW_TEMPLATE_DESIGN_2026-12-23.md`. It supersedes the earlier open-question wording for decisions the Product Owner has since approved: one active Draft, copied monotonic next versions, terminal discard, atomic validation and optimistic publish concurrency, archive/restore and ownership-loss behavior, minimal historical Series snapshot, cancellation/replacement/completion semantics, atomic Series+all-Reviews creation, full-intent idempotency/recovery, actor/Template revalidation, Platform cadence bounds, and local date/time + IANA timezone + offset/UTC/DST behavior.
+
+The addendum explicitly labels these as policy decisions, not implementation or Platform Security approval. It also identifies the existing date-only SQL model as non-compliant with the later approved temporal contract. No SQL, schema, API, grant, migration, production runtime, deployment or data operation was changed.
+
+The exact-head CI result #1571 remains evidence only for pre-review SHA `1979b838112146fa40522c606a1b6d5309879c1e`; it does not verify subsequent documentation commits. Latest branch head must receive its own exact-head workflow result.
