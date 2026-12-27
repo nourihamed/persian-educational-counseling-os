@@ -888,3 +888,15 @@ This decision record does not close RF-01 or authorize Production delivery, migr
 ### G15 — Physical Outbox topology clarification (2026-12-27)
 
 **Product Owner decision: Option A.** The Outbox is logically shared and Platform-governed, while its transactional table is physically located in each Workspace database. Series state change and Outbox insert commit atomically in that same local transaction. A centrally operated, least-privilege Relay/Worker asynchronously forwards events for central delivery processing with tenant/database binding, idempotency and delivery-time authorization revalidation. No cross-database distributed transaction is required for the Series commit. This clarifies “Platform-owned/shared” and supersedes any interpretation that requires a single physical central Outbox table. Relay design, isolation, acknowledgement/replay, implementation and Platform Security approval remain OPEN. No production access, migration, deployment or real-data use is authorized. Full record: docs/phase2/G15_NOTIFICATION_OUTBOX_DELIVERY_DECISIONS_2026-12-27.md §11.
+
+## G15 — Review Template time-of-day source (2026-12-28)
+
+**Status: ACCEPTED — Product Owner decision; implementation and verification OPEN.**
+
+The Product Owner selected Option A: each Published Review Template Version stores its own required local time-of-day. Every Review generated from a Series uses the time belonging to the exact selected Published Version. A later Template Version may change the time only for future Series; existing Series and occurrences remain immutable.
+
+The Series captures the currently authorized Workspace IANA timezone at creation. Thus the Template Version supplies the local clock time, while the Workspace supplies the timezone context. Each occurrence must preserve local date/time, IANA timezone, resolved UTC instant, offset and any explicit DST-fold disambiguation evidence. Nonexistent local times are rejected; ambiguous local times require explicit intended offset/instant for the affected date. All scheduling fields participate in canonical idempotency. Existing UTC instants are never recalculated after timezone database changes.
+
+Full design and implementation reconciliation: docs/phase2/G15_VERSIONED_REVIEW_TEMPLATE_DESIGN_2026-12-23.md §§13–14.
+
+This is policy approval only. It does not authorize migrations, production writes, Runtime/Worker grants, deployment, merge or real data. D-014 synthetic-only; G15 implementation/acceptance OPEN; Phase 2 NOT READY; Phase 3 NOT AUTHORIZED.
