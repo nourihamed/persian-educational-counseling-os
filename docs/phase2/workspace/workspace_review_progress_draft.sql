@@ -209,9 +209,10 @@ BEGIN
   -- the current Workspace timezone. Timezone is a server-derived snapshot, not part of a retry's
   -- mutable request: a Workspace timezone change must not invalidate replay of an earlier Series.
   SELECT * INTO v_existing FROM public.review_series
-   WHERE original_activity_id=p_original_activity_id AND idempotency_key=p_idempotency_key;
+   WHERE idempotency_key=p_idempotency_key;
   IF FOUND THEN
-    IF v_existing.student_id IS DISTINCT FROM v_student
+    IF v_existing.original_activity_id IS DISTINCT FROM p_original_activity_id
+       OR v_existing.student_id IS DISTINCT FROM v_student
        OR v_existing.cadence_offsets IS DISTINCT FROM v_offsets
        OR v_existing.start_reason_code IS DISTINCT FROM p_start_reason_code THEN
       RAISE EXCEPTION 'Review Series idempotency key was reused with a different payload'
@@ -234,8 +235,9 @@ BEGIN
       p_idempotency_key,v_fp,current_user);
   EXCEPTION WHEN unique_violation THEN
     SELECT * INTO v_existing FROM public.review_series
-   WHERE original_activity_id=p_original_activity_id AND idempotency_key=p_idempotency_key;
-    IF FOUND AND v_existing.student_id IS NOT DISTINCT FROM v_student
+   WHERE idempotency_key=p_idempotency_key;
+    IF FOUND AND v_existing.original_activity_id IS NOT DISTINCT FROM p_original_activity_id
+       AND v_existing.student_id IS NOT DISTINCT FROM v_student
        AND v_existing.cadence_offsets IS NOT DISTINCT FROM v_offsets
        AND v_existing.start_reason_code IS NOT DISTINCT FROM p_start_reason_code THEN
       -- A concurrent first request may have captured a different Workspace timezone snapshot.
