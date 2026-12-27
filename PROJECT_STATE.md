@@ -2528,3 +2528,10 @@ Documentation updated on PR #15 branch:
 Current PR #15 is Open / Draft / Unmerged; base remains supervisor/phase2-independent-review-2026-12-03; branch remains implementation/phase2-supervisor-remediation-2026-12-04; current observed head is 684afea55d5e99c8f3325c3adc61d6b2ea52c7ce. The immediately preceding documentation head 59c598818364bc99282781a915c8252ea5742f35 has push workflow run #1567 in progress at last check. No workflow run was returned for the newest head at the time of this snapshot; exact-head CI must be checked again.
 
 This is a documentation and Product Owner decision update only. No SQL, schema, API, runtime grants, migrations, production credentials, deployment, notification delivery activation or real student/customer data were changed or authorized. The relay protocol, tenant-specific credential model, durable acknowledgement/replay, and transfer-vs-delivery serialization remain design/Platform Security work. RF-01 and LIFECYCLE-ACTOR-01 remain CRITICAL/OPEN/BLOCKING; RUNTIME-WRITE-01 remains HIGH/OPEN. Phase 2 NOT READY; Phase 3 NOT AUTHORIZED; D-014 synthetic-only.
+
+
+### G15 — Workspace-local Outbox Relay supervisor proposal (2026-12-27)
+
+Added docs/phase2/G15_WORKSPACE_LOCAL_OUTBOX_RELAY_SUPERVISOR_PROPOSAL_2026-12-27.md. This is a technical proposal, not a Product Owner decision or Platform Security approval. It defines a local transactional Outbox per Workspace database, asynchronous tenant-scoped Relay, deduplicated central Inbox, separate Dispatcher, distinct relay-vs-delivery state machines, least-privilege tenant-scoped access, crash/replay recovery, transfer-time authorization requirements and minimum acceptance tests. It explicitly rejects a global cross-tenant database credential and does not claim exactly-once provider delivery.
+
+No SQL/schema/API/runtime grants/migration/production delivery or real data were changed or authorized. The Relay principal/credential/network/grant design and RF-01 delivery-vs-transfer serialization remain Platform Security blockers. Exact-head CI for the latest documentation commit is pending. Phase 2 NOT READY; Phase 3 NOT AUTHORIZED; D-014 synthetic-only.
