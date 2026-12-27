@@ -187,3 +187,63 @@ The Product Owner selected **Option A — Draft then Published**:
 - Draft versions are never selectable by counselors for Series creation.
 
 This decision defines the product lifecycle. It does not grant any production write authority, approve a runtime principal, authorize migration/deployment/merge, or change D-014 synthetic-only restrictions. Database-level transition enforcement and executable tests remain required.
+
+
+## 12. Product Owner decisions superseding the earlier open questions (2026-12-23 to 2026-12-27)
+
+The questions listed in §8 are no longer open Product Owner questions where the decisions below apply. They remain implementation and independent-verification requirements. Do not read the earlier wording as permission for the implementation agent to choose a different policy.
+
+### 12.1 Template lifecycle and concurrency
+
+- At most one active Draft version per Template; enforce with a database partial unique constraint/index and concurrency test.
+- After a Published version, create the next Draft by copying the latest Published content. Version numbers are monotonically increasing and never reused.
+- Draft may be edited only by its authorized owner/manager. Publish is a separate explicit command.
+- Publish validates the entire Draft atomically and returns precise validation errors without mutating an invalid Draft.
+- Publish uses optimistic concurrency against the exact Draft revision observed by the caller. A stale revision must fail with conflict; never last-write-wins.
+- A Draft may be discarded, but Discarded is terminal, audited, non-reusable and its version number remains consumed.
+- Published content is immutable. A change requires a new Draft and a separate Publish.
+- Archive prevents selection for new Series but preserves all versions, Draft state, audit and historical Series references. Restore is explicit, authorized and audited; it does not rewrite versions.
+- Archiving with an active Draft preserves that Draft exactly. Restore does not publish, discard or edit it.
+
+### 12.2 Ownership loss and Workspace lifecycle
+
+- If a private Template owner loses active Workspace membership, the private Template becomes locked/inactive for management and selection by that former owner. No other counselor or Workspace manager gains access merely because the owner left.
+- Rejoining does not automatically restore access. Active membership plus an explicit audited ownership revalidation command is required.
+- Workspace deactivation archives/inactivates both shared and private Templates without physical deletion, transfer or cascade deletion. Workspace reactivation does not automatically restore Templates; each requires an explicit authorized/audited restore.
+- Historical Series remain accessible only under current student-data authorization. The current responsible counselor may see the minimal immutable snapshot actually used by that Series, but not the full private Template, unrelated versions, private notes or former-owner identity.
+- The snapshot contains only `template_version_id`, version number, display title, cadence offsets, timezone, local start date and temporal rules needed to interpret Review dates. Do not copy private notes, internal explanations or owner identity.
+
+### 12.3 Review Series lifecycle and replacement
+
+- In MVP, at most one active Series per `(workspace_id, student_id)`; only persisted `scheduled` is active. `completed` and `cancelled` are inactive. `missed` is a derived Review state and does not deactivate the Series.
+- Cancellation requires a reason and an audited command by the currently authorized responsible counselor. Completed Reviews remain unchanged. An in-progress Review is not deleted, auto-completed or auto-cancelled by Series cancellation; it may later complete under ordinary Review rules, or be cancelled only through a separate authorized/audited Review command.
+- A replacement Series must reference the cancelled prior Series through `replaces_series_id`, include a reason, and have the same Workspace and Student. A prior Series must already be cancelled. The chain is linear: one successor at most per prior Series; no branching.
+- Cancellation without replacement is allowed. No automatic replacement is created.
+- Series completion requires every Review to be `completed` or `cancelled`. A `missed` Review remains unresolved and blocks completion. A zero-Review Series must be explicitly cancelled with a reason; it must never be completed or padded with a synthetic Review.
+- Manual Review date or time-of-day edits are prohibited in MVP. Schedule changes require cancellation with reason and a new replacement Series; history and completed work remain unchanged.
+
+### 12.4 Atomic creation, idempotency and serialization
+
+- Creating a Series and every Review generated from the exact selected Published Template version is one database transaction. Any validation or insert failure rolls back the entire operation; partial Series/Review creation is prohibited.
+- Series creation requires an idempotency key retained permanently. Same key + same canonical intent returns the original outcome; same key + changed intent returns conflict. Terminal non-recoverable failures are retained; transient infrastructure failures are not converted to permanent failures.
+- Canonical intent includes every field affecting the result or authorization, including Workspace, Student, exact Template version, start date/time, timezone and temporal rules, scheduling parameters, replacement linkage and reason. Transport-only request IDs/timestamps are excluded. Canonicalization and hash format must be versioned and deterministic.
+- If processing outcome is uncertain after a crash, recover by checking the authoritative persisted transaction/result. Elapsed time alone must not mark the key failed or permit blind replay.
+- Revalidate actor authorization, current responsible-counselor relationship, Student eligibility, Template activity/visibility and Published-version eligibility at the transaction serialization point before commit. Replay must not bypass current authorization.
+- A newer Published Template version does not silently replace the exact selected version; the selected version may be used if it remains Published, active, eligible and authorized.
+- Captured Workspace timezone/calendar rules must be revalidated at serialization. If no longer permitted, reject; do not silently substitute new settings.
+
+### 12.5 Cadence and temporal semantics
+
+- Platform controls a configurable maximum Review count per Series and a configurable minimum interval between Reviews. Values are intentionally unset here. Reject over-limit or too-close cadence before persistence; do not truncate, split or silently adjust.
+- Duplicate resolved calendar dates are invalid and rejected. Holidays/non-working days do not shift cadence automatically.
+- Preserve the original local date/time, IANA timezone, applicable offset and corresponding UTC instant. Viewer-timezone display conversion must not alter the stored schedule.
+- Reject nonexistent DST local times. Reject ambiguous local times unless the request explicitly identifies the intended offset/instant; never choose or shift silently.
+- Future official timezone-rule changes do not rewrite existing UTC instants or original local/timezone snapshots. If current local-clock display differs, show a clear warning; rescheduling requires the approved cancel-and-replace workflow.
+- The existing date-only SQL model is not accepted as satisfying these later approved time-of-day/DST decisions. It must be reconciled before any production scheduling path is considered.
+
+### 12.6 Authority and gate
+
+These are Product Owner policy decisions, not implementation evidence or security approvals. The Organization Manager mapping remains scoped to its own Workspace and does not grant general Workspace/student access. Counselor-private Template access remains owner-only. All commands require a verified human principal and object/tenant authorization; a database role or caller-supplied membership UUID is not proof.
+
+The implementation remains synthetic-only under D-014. RF-01, LIFECYCLE-ACTOR-01 and WS-ISO-01 Production principal/verifier trust remain separate CRITICAL / OPEN / BLOCKING gates. No migration, deployment, production DML, Runtime/Worker grant or real data is authorized by this addendum.
+
