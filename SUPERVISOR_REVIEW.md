@@ -2272,3 +2272,63 @@ RF-01 and LIFECYCLE-ACTOR-01 remain CRITICAL / OPEN / BLOCKING. WS-ISO-01 produc
 ## Gate Status
 
 **Phase 2 NOT READY. Phase 3 NOT AUTHORIZED. D-014 synthetic-only. PR #15 Open/Draft/Unmerged.**
+
+# SUPERVISOR REVIEW ADDENDUM — G15 TEMPLATE TIME-OF-DAY DECISION AND IMPLEMENTATION GAP (2026-12-28)
+
+## Phase
+Phase 2 — G15 Review Template / Review Series (synthetic draft only).
+
+## Scope reviewed
+- Live PR #15 metadata, changed-file inventory and current branch documents.
+- G15 versioned Template design, Workspace schema draft, Series command draft and Review progress tests.
+- Product Owner's 2026-12-28 selection of Option A for local time-of-day source.
+
+## Summary
+The Product Owner resolved the G15 time-of-day source decision: the exact Published Template Version owns the local clock time used by all Reviews in its Series. The Workspace IANA timezone is captured when the Series is created. This is policy clarification only; inspected SQL still models Series-generated Reviews as date-only and does not resolve or persist per-occurrence UTC instants.
+
+## Passed
+- The decision is consistent with immutable Published Template Versions and non-retroactive Series snapshots.
+- The design separates Template clock time from Workspace timezone context, avoiding caller/viewer-controlled timezone selection.
+- DST gap/fold behavior and immutable UTC preservation are specified as acceptance requirements.
+
+## Findings
+
+### CRITICAL
+- Existing blockers remain: RF-01 authoritative ownership/read fencing, LIFECYCLE-ACTOR-01 verified actor binding/current authorization/replay ordering, and WS-ISO-01 production principal/verifier trust. No evidence in this G15 review closes them.
+
+### HIGH
+- **G15-TIME-01 remains OPEN.** Series-generated Review rows require scheduled_at IS NULL and store only scheduled_local_date + timezone_name. The start command derives local start date from current date/Workspace timezone rather than consuming the approved Template Version's local time and a fully captured schedule intent. Current tests leave wall-clock/DST resolution out of scope.
+- **G15-TEMPLATE-01 remains OPEN.** The inspected schema has no implemented Review Template / immutable Template Version linkage proving which Published Version supplied cadence and local time.
+- **G15-IDEMPOTENCY-01 remains OPEN.** The narrow unique-key correction does not implement the full canonical request hash containing exact Template Version, local time, captured timezone/policy, occurrence-level DST disambiguation, replacement intent and current actor authorization.
+- **G15-OUTBOX-01 remains OPEN.** The approved Workspace-local transactional Outbox and central least-privilege Relay topology is policy/design, not verified executable delivery.
+
+### MEDIUM
+- The schema needs a normalized immutable schedule-occurrence record (one per generated Review), with constraints tying the occurrence to its Series, Student and Review.
+
+## Architecture / Database / API
+- Template Version is authoritative for local time-of-day; Workspace configuration is authoritative for the IANA timezone captured at Series creation.
+- Resolve every cadence occurrence before persistence. Reject nonexistent local datetimes; ambiguous local datetimes require an explicit offset/instant for that occurrence.
+- Persist local date/time, timezone, resolved UTC instant, offset and disambiguation evidence. UTC is authoritative after creation and must not be rewritten by timezone database updates.
+- The command must accept the exact Published Template Version and any required fold-disambiguation map, not caller-authoritative cadence offsets or timezone values.
+- All resolved scheduling inputs belong in the versioned canonical idempotency hash.
+- Series, all Reviews, occurrence snapshots, permanent idempotency outcome and Workspace-local Outbox event must commit atomically.
+
+## Security / Testing
+- Do not use caller-supplied membership IDs, role strings, timezone or template identifiers as proof of authorization.
+- Revalidate verified principal, current responsible-counselor authority, Student eligibility, Template visibility/publication and captured Workspace temporal policy at the serialization point.
+- Required tests include version immutability/non-retroactivity, timezone capture, DST gap/fold, invalid offsets, tzdb-change UTC preservation, duplicate dates, same-key identical replay, changed-intent conflict, concurrent requests, rollback/retry and Outbox atomicity.
+- These are requirements, not evidence that tests currently exist or pass.
+
+## Required changes
+1. Reconcile Template Version schema and Publish lifecycle with the exact existing Workspace role/authorization model.
+2. Add immutable local_time_of_day to Template Version and exact Series-to-Version linkage.
+3. Replace date-only Series occurrence representation with normalized per-Review local/UTC snapshots and DST validation.
+4. Implement full canonical idempotency and atomic Series + Reviews + Outbox creation.
+5. Add executable regression/race/security tests and run them on the exact PR head.
+6. Keep all work synthetic-only; do not enable Production principals, DML, migrations or deployment.
+
+## Recommendation
+Continue G15 implementation design/remediation on PR #15 only. The PO decision is recorded; no further PO clarification is required for the time-of-day source. Do not treat this policy decision as implementation acceptance.
+
+## Gate Status
+**Phase 2 NOT READY. Phase 3 NOT AUTHORIZED. D-014 synthetic-only. PR #15 must remain Open/Draft/Unmerged.**
