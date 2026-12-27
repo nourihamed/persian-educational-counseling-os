@@ -969,43 +969,45 @@
     },
     {
       "id": "WS-REV-01",
-      "title": "Review records lack the approved fields and duplicate-generation prevention (master prompt section 28)",
+      "title": "G15 Review Template, Series lifecycle and atomic Series+Review generation remain incomplete",
       "status": "OPEN",
-      "why_unresolved": "The Product Owner-approved Review Series/Review data model has a synthetic-only implementation slice. Series and generated Review history are append-only; generation is idempotent and calendar-day offsets are anchored to the series start date in the Workspace timezone. Runtime write access is disabled. G15-M01 is CLOSED: the Product Owner selected Option A `(original_activity_id, idempotency_key)` and the unique constraint, initial replay lookup, race-recovery lookup and sequential regression use that exact scope. G15-M02 is CLOSED for tested scenarios: deterministic two-session same-key replay, alias-key generation, rollback recovery and measured no-lock negative control passed run #1042 and reran in run #1061. G-15 remains OPEN/BLOCKING for unresolved product semantics: who may start a Series, execution-status vocabulary/authority, correction/reschedule/result history, offset configuration, and local midnight/DST details. See `G15_INDEPENDENT_REVIEW_2026-12-10.md`; the closure of M01/M02 does not grant production Review writes.",
-      "security_impact": "HIGH — data integrity and educational-history correctness. Duplicate or unattributable review records corrupt progress history and downstream analysis.",
+      "why_unresolved": "The Product Owner has now approved the G15 Template ownership/visibility model, Organization Manager mapping, Draft→Published immutable version lifecycle, archive/restore and ownership-loss rules; Series snapshot fields; cancellation/replacement/completion semantics; atomic creation of the Series and all Reviews; permanent intent-bound idempotency; temporal/timezone/DST rules; Platform-configurable cadence bounds; and notification policies. The inspected SQL remains synthetic-only: start_review_series accepts caller-supplied cadence_offsets and has no template/version linkage; it inserts the Series separately from per-offset generate_review_for_offset calls; it lacks the approved cancellation/replacement/completion command set, full canonical request hash and approved local date/time + UTC/DST model. No verified human actor/current-authorization-before-replay path exists. These are implementation gaps, not unanswered PO policy questions.",
+      "security_impact": "HIGH for data integrity, auditability and tenant privacy. Without exact Template version linkage, atomic generation and trusted actor authorization, a Series may be unattributable, partially generated, or created from a cadence that was never published/authorized. A production write path would permit cross-tenant/object authorization failures and irreproducible historical scheduling.",
       "implementation_may_continue": true,
-      "continue_conditions": "Only unrelated Phase 2 work may continue. Do not expose or generate Review records until the approved G-15 domain fields and duplicate-prevention invariant are implemented. Keep unresolved G-15 semantics fail-closed; do not add mastery formulas or infer missing values.",
-      "decision_owner": "Supervisor (scope classification); implementation agent for schema/tests; Product Owner for the remaining G-15 semantic decisions.",
+      "continue_conditions": "Continue only synthetic design/schema/test work. Keep Runtime/Worker/Exporter production DML and all Review/notification delivery paths fail-closed. Do not treat caller-supplied cadence offsets or synthetic DB role identity as production authority. Do not enable migrations, deployment, production keys/verifier or real student data.",
+      "decision_owner": "Implementation agent / Supervisor / Product Owner / Platform Security (each within its authority)",
       "options": [
-        "A. Implement in Phase 2: source-activity link (typed FK like plan items), method, mastery before/after, result, and a uniqueness rule on (source, scheduled review point), with tests.",
-        "B. Record as LATER_PHASE (Phase 11 Review Engine) with the data-model requirement carried forward."
+        " A. Implement the approved Template/version, atomic Series+Reviews, lifecycle and temporal contracts in synthetic-only schema/tests; keep production authority disabled.",
+        "B. Defer the remaining G15 model and accept that Phase 2 cannot close."
       ],
       "recommended_option": "A",
-      "rationale": "Review is part of the core Plan → Execute → Record → Analyze → Learn → Adjust loop. Phase 2 is the database/domain-model phase; the source link, series identity, approved record fields and duplicate-generation constraint must exist before a later engine can write rows. The already-approved G-15 decisions remove the need to invent the core relationship or uniqueness boundary.",
+      "rationale": "G15 is a core Phase 2 domain contract. The Product Owner has already decided the business rules; the remaining work is implementation and independent evidence. Keeping writes synthetic-only preserves the security boundary while allowing the domain model to be completed.",
       "item_class": [
-        "IMPLEMENTATION_DEFECT"
+        "IMPLEMENTATION_DEFECT",
+        "SUPERVISOR_FINDING"
       ],
       "code_can_resolve": "yes",
-      "code_resolution_note": "Schema and regression-test work can implement the approved G-15 fields and uniqueness/idempotency invariant. The Review Engine, generation schedule and unresolved semantics remain later work.",
+      "code_resolution_note": "Schema, constraints, synthetic commands and PostgreSQL acceptance/race tests can implement the approved G15 policy. Production actor binding and read/transfer fencing remain dependent on Platform Security-approved trust mechanisms.",
       "recommended_gate_impact": "BLOCKING",
-      "closure_evidence": "Exact-head PostgreSQL 16 evidence: G15-M01 Activity-scoped idempotency tests passed run #1061 (ID 48623682156) on exact SHA cb87f22522167223df71fa047b9411114651b507; G15-M02 deterministic two-session race cases G15-RACE-01/02/03 and G15-RACE-NC-01 passed run #1042 (ID 48610738567) and were rerun in run #1061. Independent static review must confirm the SQL, RLS, constraints and synthetic-only role boundary. Remaining Product Owner decisions: starter authority, execution vocabulary, correction/history, offset policy and midnight/DST. No runtime write path until those decisions and Platform Security trust boundary are approved.",
-      "supervisor_decision": "2026-12-10 independent review: G15-M01 CLOSED by Product Owner Option A and exact implementation/CI evidence for `(original_activity_id, idempotency_key)`. G15-M02 CLOSED for the tested deterministic concurrency scenarios by runs #1042 and #1061. G-15 remains OPEN/BLOCKING only for remaining human actor and policy gates; no production Review write authority is approved.",
+      "closure_evidence": "Template/Version schema and role/object-authorization contracts; Published immutability and Draft concurrency tests; one atomic create-from-template command that persists Series plus every Review or rolls back all; approved cancellation/replacement/completion constraints and tests; canonical full-intent idempotency and authorization-before-replay; local date/time + IANA timezone + offset/UTC/DST tests; Platform cadence max/min tests; exact-head CI and independent Supervisor review. Production remains disabled until RF-01, LIFECYCLE-ACTOR-01 and WS-ISO-01 gates are separately approved.",
+      "supervisor_decision": "2026-12-27 current-head review: Product Owner G15 policies are approved; current SQL does not satisfy the approved Template linkage, atomic Series+Reviews, lifecycle, temporal/DST or full-intent idempotency contract. Keep WS-REV-01 OPEN/BLOCKING and synthetic-only. Exact-head CI #1571 passed but does not include dedicated G15 Template/Outbox/transfer-vs-delivery acceptance suites.",
       "open_semantics": [
-        "who may start a Review Series and whether reason/evidence is required",
-        "execution-status vocabulary and transition authority",
-        "offset list/configuration and cadence policy/versioning",
-        "Workspace-local date, timezone changes, midnight and DST boundary behavior",
-        "correction, cancellation, rescheduling and result-history semantics",
-        "mastery vocabulary, range and versioning",
-        "whether a Series start may be edited after generation; generated history remains immutable"
+        "implementation of hybrid Workspace-shared and counselor-private Template ownership, canonical Organization Manager binding and private-template isolation",
+        "Draft/Published lifecycle, one active Draft, discard terminality, optimistic concurrency, archive/restore and ownership-loss handling",
+        "atomic Series + all Reviews creation from exact selected Published Template version",
+        "authorized cancellation/replacement/completion commands and linear replacement chain",
+        "canonical request fingerprint covering all approved intent fields and current authorization before replay",
+        "approved local date/time, IANA timezone, offset/UTC instant, DST ambiguity and timezone-rule-change behavior",
+        "Platform-configured maximum Review count and minimum interval enforcement",
+        "verified human actor binding and RF-01 transfer/read serialization"
       ],
-      "implementation_status": "PARTIAL_SYNTHETIC_ONLY_CI_VERIFIED",
+      "implementation_status": "PARTIAL_SYNTHETIC_ONLY_CI_VERIFIED; G15 ACCEPTANCE OPEN",
       "implementation_evidence": [
-        "Added review_series, review_generation_commands, Review series linkage, cadence_offset_days, scheduled_local_date/timezone, separate result/method/mastery fields.",
-        "Added NOLOGIN synthetic-only start_review_series and generate_review_for_offset functions, per-series row locking, immutable history and idempotent generation.",
-        "G15-M01: Product Owner Option A `(original_activity_id, idempotency_key)` implemented consistently in unique constraint, initial replay lookup, unique-violation recovery lookup and sequential regression. PostgreSQL 16 Actions run #1061 (48623682156) passed on exact SHA cb87f22522167223df71fa047b9411114651b507.",
-        "G15-M02: deterministic two-session harness covers same-key replay, alias-key generation, rollback recovery and measured no-lock negative control. Run #1042 (48610738567) passed on exact SHA 8843aa16953d4c7dda4fb98dea6b328c7b9f1db8; rerun passed in run #1061.",
-        "Independent static review dated 2026-12-10 confirms M01/M02 closure for tested scenarios; remaining G-15 product semantics and production authority remain open."
+        "Current PR head 1979b838112146fa40522c606a1b6d5309879c1e: start_review_series accepts caller-supplied p_cadence_offsets; no template_id/template_version_id is resolved or persisted.",
+        "Current SQL has a separate generate_review_for_offset command for one cadence offset; Series creation does not atomically create every Review.",
+        "Current generated Review model stores scheduled_local_date and timezone_name while scheduled_at is NULL; tests state local wall-clock/DST gap-fold resolution is not applicable. This does not satisfy the later approved date/time + UTC/DST contract.",
+        "GitHub Actions run #1571 passed on exact head 1979b838112146fa40522c606a1b6d5309879c1e, but its workflow has no dedicated G15 Template, atomic all-Reviews, notification Outbox/Relay or delivery-vs-transfer tests.",
+        "Notification write paths remain fail-closed; no production notification delivery is implemented."
       ]
     },
     {
