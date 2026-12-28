@@ -990,7 +990,7 @@
       "code_resolution_note": "Schema, constraints, synthetic commands and PostgreSQL acceptance/race tests can implement the approved G15 policy. Production actor binding and read/transfer fencing remain dependent on Platform Security-approved trust mechanisms.",
       "recommended_gate_impact": "BLOCKING",
       "closure_evidence": "Template/Version schema and role/object-authorization contracts; Published immutability and Draft concurrency tests; one atomic create-from-template command that persists Series plus every Review or rolls back all; approved cancellation/replacement/completion constraints and tests; canonical full-intent idempotency and authorization-before-replay; local date/time + IANA timezone + offset/UTC/DST tests; Platform cadence max/min tests; exact-head CI and independent Supervisor review. Production remains disabled until RF-01, LIFECYCLE-ACTOR-01 and WS-ISO-01 gates are separately approved.",
-      "supervisor_decision": "2026-12-27 current-head review: Product Owner G15 policies are approved; current SQL does not satisfy the approved Template linkage, atomic Series+Reviews, lifecycle, temporal/DST or full-intent idempotency contract. Keep WS-REV-01 OPEN/BLOCKING and synthetic-only. Exact-head CI #1571 passed but does not include dedicated G15 Template/Outbox/transfer-vs-delivery acceptance suites.",
+      "supervisor_decision": "2026-12-28 continuation: Added fail-closed structural Template/Version tables and a separate legacy-vs-template_versioned Series model with composite Template-Version FK, immutable temporal snapshot columns, normalized occurrence rows and Review occurrence FK. Structural SQL includes local/UTC/offset consistency and immutable occurrence guards. This is partial schema only: no trusted command creates the new model; exact Published-version/actor authorization, complete atomic Series+all occurrences+all Reviews, full-intent idempotency, lifecycle and Outbox remain open. Dedicated occurrence CI run is pending on current exact head. Keep OPEN/BLOCKING.",
       "open_semantics": [
         "implementation of hybrid Workspace-shared and counselor-private Template ownership, canonical Organization Manager binding and private-template isolation",
         "Draft/Published lifecycle, one active Draft, discard terminality, optimistic concurrency, archive/restore and ownership-loss handling",
@@ -1001,13 +1001,17 @@
         "Platform-configured maximum Review count and minimum interval enforcement",
         "verified human actor binding and RF-01 transfer/read serialization"
       ],
-      "implementation_status": "PARTIAL_SYNTHETIC_ONLY_CI_VERIFIED; G15 ACCEPTANCE OPEN",
+      "implementation_status": "PARTIAL_SYNTHETIC_SCHEMA_DRAFT; G15 ACCEPTANCE OPEN",
       "implementation_evidence": [
         "Current PR head 1979b838112146fa40522c606a1b6d5309879c1e: start_review_series accepts caller-supplied p_cadence_offsets; no template_id/template_version_id is resolved or persisted.",
         "Current SQL has a separate generate_review_for_offset command for one cadence offset; Series creation does not atomically create every Review.",
         "Current generated Review model stores scheduled_local_date and timezone_name while scheduled_at is NULL; tests state local wall-clock/DST gap-fold resolution is not applicable. This does not satisfy the later approved date/time + UTC/DST contract.",
         "GitHub Actions run #1571 passed on exact head 1979b838112146fa40522c606a1b6d5309879c1e, but its workflow has no dedicated G15 Template, atomic all-Reviews, notification Outbox/Relay or delivery-vs-transfer tests.",
-        "Notification write paths remain fail-closed; no production notification delivery is implemented."
+        "Notification write paths remain fail-closed; no production notification delivery is implemented.",
+        "Commit 7953905a3aa49f5ef59430c8db32372fa6834ca3 adds workspace_review_series_occurrences_draft.sql: scheduling_model separates legacy_date_only from template_versioned; review_series has composite Template-Version FK and temporal snapshot fields; review_series_occurrences stores immutable local date/time, IANA zone, offset, UTC instant and DST resolver evidence; reviews.occurrence_id is bound by composite FK.",
+        "Occurrence trigger rejects UPDATE/DELETE/TRUNCATE and checks UTC-to-local wall-time and offset consistency; FORCE RLS has no policies and no application grants. Legacy Series are preserved and cannot receive normalized occurrence rows.",
+        "Dedicated GitHub Actions occurrence suite was added to workflow. At the time of this register update, latest observed run was queued; no success or failure is claimed.",
+        "The new structure does not change the legacy start_review_series/generate_review_for_offset command. No Template-versioned Series creation command, exact Published-version/active-Template validation, verified actor authorization, all-occurrence/all-Review atomic generation, permanent full-intent idempotency, cancellation/replacement/completion, or Outbox is implemented."
       ]
     },
     {
