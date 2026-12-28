@@ -51,7 +51,7 @@ INSERT INTO review_template_versions(
  'e2500000-0000-0000-0000-000000000001','d2500000-0000-0000-0000-000000000001',
  (SELECT workspace_id FROM workspace_profile WHERE singleton=true),
  1,'DST gap fixture',ARRAY[DATE '2027-03-14' - (clock_timestamp() AT TIME ZONE 'America/New_York')::date],'02:30','{"schema_version":1}'::jsonb,
- 'b4000000-0000-0000-0000-000000000010'
+ 'b2500000-0000-0000-0000-000000000001'
 );
 UPDATE review_template_versions SET version_state='published',revision=2
  WHERE template_version_id='e2500000-0000-0000-0000-000000000001';
@@ -63,7 +63,7 @@ INSERT INTO review_template_versions(
  'e2500000-0000-0000-0000-000000000002','d2500000-0000-0000-0000-000000000001',
  (SELECT workspace_id FROM workspace_profile WHERE singleton=true),
  2,'DST fold fixture',ARRAY[DATE '2027-11-07' - (clock_timestamp() AT TIME ZONE 'America/New_York')::date],'01:30','{"schema_version":1}'::jsonb,
- 'b4000000-0000-0000-0000-000000000010'
+ 'b2500000-0000-0000-0000-000000000001'
 );
 UPDATE review_template_versions SET version_state='published',revision=2
  WHERE template_version_id='e2500000-0000-0000-0000-000000000002';
@@ -87,7 +87,7 @@ SELECT g15_occ_expect_error('legacy Series cannot receive a versioned occurrence
 SET SESSION AUTHORIZATION :"domain_role";
 DO $occurrence_fixtures$
 DECLARE
-  v_student uuid := 'e4000000-0000-0000-0000-000000000001';
+  v_student uuid := 'e2500000-0000-0000-0000-000000000001';
   v_activity uuid := 'a2500000-0000-0000-0000-000000000001';
   v_tz text := 'America/New_York';
   v_start date := (clock_timestamp() AT TIME ZONE 'America/New_York')::date;
@@ -140,7 +140,7 @@ SELECT g15_occ_expect_error('nonexistent spring-forward local time is rejected b
        scheduled_local_date,scheduled_local_time,timezone_name,utc_offset_seconds,scheduled_at,
        resolution_evidence_ref,resolver_version,tzdb_release)
      VALUES('f2600000-0000-0000-0000-000000000001','f2500000-0000-0000-0000-000000000001',
-       'e4000000-0000-0000-0000-000000000001',1,
+       'e2500000-0000-0000-0000-000000000001',1,
        (SELECT cadence_offsets[1] FROM review_series WHERE review_series_id='f2500000-0000-0000-0000-000000000001'),
        DATE '2027-03-14','02:30','America/New_York',-14400,
        timestamptz '2027-03-14 07:30:00+00','resolver-gap-reject','resolver-v1','2026b')$q$,
