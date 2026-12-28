@@ -46,6 +46,32 @@ INSERT INTO review_templates(
 SELECT pg_temp.g15_assert('shared/private scope and owner constraints persist',
   (SELECT count(*)=2 FROM review_templates));
 
+UPDATE review_templates SET display_name='Workspace Shared v2',row_revision=2
+ WHERE template_id='d1500000-0000-0000-0000-000000000001';
+
+SELECT pg_temp.g15_expect_error('Template scope and owner identity cannot be rewritten',
+  $q$UPDATE review_templates SET owner_membership_id='b1500000-0000-0000-0000-000000000002',row_revision=3
+     WHERE template_id='d1500000-0000-0000-0000-000000000001'$q$,
+  '23514');
+
+SELECT pg_temp.g15_expect_error('Template cannot be physically deleted',
+  $q$DELETE FROM review_templates WHERE template_id='d1500000-0000-0000-0000-000000000001'$q$,
+  '23514');
+
+UPDATE review_templates SET lifecycle_state='archived',row_revision=3
+ WHERE template_id='d1500000-0000-0000-0000-000000000001';
+
+SELECT pg_temp.g15_assert('Archive transition stamps time and preserves Template identity',
+  (SELECT lifecycle_state='archived' AND archived_at IS NOT NULL AND row_revision=3
+   FROM review_templates WHERE template_id='d1500000-0000-0000-0000-000000000001'));
+
+UPDATE review_templates SET lifecycle_state='active',row_revision=4
+ WHERE template_id='d1500000-0000-0000-0000-000000000001';
+
+SELECT pg_temp.g15_assert('Restore is explicit and clears only archive timestamp',
+  (SELECT lifecycle_state='active' AND archived_at IS NULL AND row_revision=4
+   FROM review_templates WHERE template_id='d1500000-0000-0000-0000-000000000001'));
+
 SELECT pg_temp.g15_expect_error('shared template cannot have an owner',
   $q$INSERT INTO review_templates(template_id,workspace_id,scope_key,owner_membership_id,display_name,created_by_membership_id)
      VALUES(gen_random_uuid(),'a1500000-0000-0000-0000-000000000001','workspace_shared',
