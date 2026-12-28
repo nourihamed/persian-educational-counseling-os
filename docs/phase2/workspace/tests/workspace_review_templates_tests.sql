@@ -209,6 +209,10 @@ SELECT g15_template_expect_error('Template event ledger is append-only',
      WHERE template_event_id='f1500000-0000-0000-0000-000000000001'$q$,
   '23514');
 
+SELECT g15_template_expect_error('Template event ledger cannot be truncated',
+  $q$TRUNCATE review_template_events$q$,
+  '23514');
+
 SELECT g15_template_assert('Template tables have ENABLE and FORCE RLS with no permissive policy',
   (SELECT bool_and(c.relrowsecurity AND c.relforcerowsecurity)
      FROM pg_class c
