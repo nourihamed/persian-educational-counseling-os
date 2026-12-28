@@ -188,6 +188,10 @@ SELECT g15_occ_expect_error('occurrence rows cannot be deleted',
 SELECT g15_occ_expect_error('occurrence table cannot be truncated while Reviews reference it',
   $q$TRUNCATE review_series_occurrences$q$,
   '0A000');
+-- CASCADE passes the FK pre-check but must still be rejected by the immutable-table trigger.
+SELECT g15_occ_expect_error('occurrence immutability trigger rejects TRUNCATE CASCADE',
+  $q$TRUNCATE review_series_occurrences CASCADE$q$,
+  '23514');
 
 SELECT g15_occ_assert('occurrence table is FORCE RLS and has no permissive policy',
   (SELECT relrowsecurity AND relforcerowsecurity
