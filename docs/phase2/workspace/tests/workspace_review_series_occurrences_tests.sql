@@ -183,9 +183,11 @@ SELECT g15_occ_expect_error('occurrence rows cannot be deleted',
      WHERE occurrence_id='f2600000-0000-0000-0000-000000000002'$q$,
   '23514');
 
-SELECT g15_occ_expect_error('occurrence table cannot be truncated',
+-- PostgreSQL rejects truncating a referenced table before a user TRUNCATE trigger
+-- can provide its custom check_violation. The FK is itself a fail-closed barrier.
+SELECT g15_occ_expect_error('occurrence table cannot be truncated while Reviews reference it',
   $q$TRUNCATE review_series_occurrences$q$,
-  '23514');
+  '0A000');
 
 SELECT g15_occ_assert('occurrence table is FORCE RLS and has no permissive policy',
   (SELECT relrowsecurity AND relforcerowsecurity
