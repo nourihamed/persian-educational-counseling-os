@@ -1,3 +1,16 @@
+<!-- supervisor continuation overlay 2026-12-28 — normalized G15 occurrence schema -->
+## Supervisor continuation overlay — 2026-12-28 (G15 Template/Occurrence structural increment)
+
+- Added `workspace_review_series_occurrences_draft.sql` and `tests/workspace_review_series_occurrences_tests.sql`; wired a dedicated PostgreSQL 16 CI step in `.github/workflows/phase2-schema-tests.yml`.
+- The new structure adds a `legacy_date_only` / `template_versioned` discriminator. Existing Series default to legacy and are not reinterpreted. Template-versioned Series carry composite Template/Version identity and local-time/temporal-rule snapshot columns.
+- `review_series_occurrences` stores one normalized occurrence record with local date/time, IANA timezone, UTC offset, UTC instant, DST-fold choice/evidence, resolver version and tzdb release. `reviews.occurrence_id` is composite-FK bound to the same Series and Student. Occurrence rows reject UPDATE/DELETE/TRUNCATE and validate persisted UTC/local/offset consistency. FORCE RLS has no policies and no application grants.
+- The legacy `start_review_series` and `generate_review_for_offset` commands are unchanged. No trusted command yet creates a Template-versioned Series and all its occurrences/Reviews atomically. Exact Published-Version/active-Template validation and actor authorization are not implemented at the command boundary; DST-fold resolver truth also requires a trusted versioned resolver.
+- WS-REV-01 remains **OPEN / BLOCKING**. This is partial synthetic schema work, not G15 acceptance. Dedicated occurrence CI run is pending on current exact head; do not claim tests passed until exact-head run and job logs confirm.
+- G15-OUTBOX-01 remains **OPEN / BLOCKING**. RF-01, LIFECYCLE-ACTOR-01 and WS-ISO-01 remain CRITICAL / OPEN / BLOCKING. Phase 2 NOT READY; Phase 3 NOT AUTHORIZED; D-014 synthetic-only.
+- No migration, deployment, production Runtime/Worker grant, notification delivery, merge, main-branch change or real student/customer data is authorized.
+
+---
+
 <!-- supervisor current-head overlay 2026-12-27; supersedes prior head/CI summaries where they conflict -->
 ## Supervisor current-head overlay — 2026-12-27 (G15 review)
 
