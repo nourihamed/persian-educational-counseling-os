@@ -69,7 +69,7 @@ INSERT INTO review_template_versions(
  scheduled_local_time,temporal_rules,created_by_membership_id
 ) VALUES (
  'e1500000-0000-0000-0000-000000000001','d1500000-0000-0000-0000-000000000001',
- 'a1500000-0000-0000-0000-000000000001',1,'Initial Review',[1,3,7]::integer[],
+ 'a1500000-0000-0000-0000-000000000001',1,'Initial Review',ARRAY[1,3,7],
  '16:30','{"schema_version":1}'::jsonb,'b1500000-0000-0000-0000-000000000001'
 );
 
