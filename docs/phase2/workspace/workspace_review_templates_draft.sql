@@ -254,6 +254,9 @@ END $body$;
 CREATE TRIGGER review_template_events_append_only
   BEFORE UPDATE OR DELETE ON review_template_events
   FOR EACH ROW EXECUTE FUNCTION reject_review_template_event_mutation();
+CREATE TRIGGER review_template_events_no_truncate
+  BEFORE TRUNCATE ON review_template_events
+  FOR EACH STATEMENT EXECUTE FUNCTION reject_review_template_event_mutation();
 
 -- These are structural draft objects only. No application role, Runtime, Worker, Exporter,
 -- Function Owner or ordinary Workspace user receives direct access. FORCE RLS with no policies
