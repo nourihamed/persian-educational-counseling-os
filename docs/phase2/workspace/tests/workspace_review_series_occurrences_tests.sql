@@ -1,6 +1,6 @@
 -- G15 normalized occurrence structural regression suite.
--- Run after workspace_plan_items_tests.sql and workspace_review_progress_tests.sql,
--- and after the Template + occurrence draft SQL files.
+-- Run after workspace_schema_draft.sql, workspace_roles_setup_draft.sql,
+-- workspace_review_progress_draft.sql, Template draft SQL and occurrence draft SQL.
 \set ON_ERROR_STOP on
 SET app.workspace_key = :'workspace_key';
 SELECT format('ws_%s_synth_domain_writer', :'workspace_key') AS domain_role \gset
@@ -25,14 +25,23 @@ BEGIN
   RAISE EXCEPTION 'G15 occurrence test % expected SQLSTATE %, statement succeeded',label,expected_state;
 END $$;
 
-UPDATE workspace_profile SET timezone_name='America/New_York' WHERE singleton=true;
+INSERT INTO workspace_profile(singleton,workspace_id,workspace_type,timezone_name)
+VALUES(true,'a2500000-0000-0000-0000-000000000001','organization','America/New_York');
+INSERT INTO workspace_memberships(membership_id,platform_user_id,status)
+VALUES('b2500000-0000-0000-0000-000000000001','c2500000-0000-0000-0000-000000000001','active');
+INSERT INTO students(student_id,platform_student_id,display_name,grade_key,lifecycle_state)
+VALUES('e2500000-0000-0000-0000-000000000001','f2500000-0000-0000-0000-000000000001',
+       'G15 Occurrence Student','grade_10','active');
+INSERT INTO activities(activity_id,student_id,activity_kind,title,state)
+VALUES('a2500000-0000-0000-0000-000000000001','e2500000-0000-0000-0000-000000000001',
+       'custom','G15 occurrence source','planned');
 
 INSERT INTO review_templates(
  template_id,workspace_id,scope_key,display_name,created_by_membership_id
 ) VALUES (
  'd2500000-0000-0000-0000-000000000001',
  (SELECT workspace_id FROM workspace_profile WHERE singleton=true),
- 'workspace_shared','G15 occurrence fixture','b4000000-0000-0000-0000-000000000010'
+ 'workspace_shared','G15 occurrence fixture','b2500000-0000-0000-0000-000000000001'
 );
 
 INSERT INTO review_template_versions(
@@ -65,8 +74,8 @@ SELECT g15_occ_expect_error('legacy Series cannot receive a versioned occurrence
        occurrence_id,review_series_id,student_id,sequence_number,cadence_offset_days,
        scheduled_local_date,scheduled_local_time,timezone_name,utc_offset_seconds,scheduled_at,
        resolution_evidence_ref,resolver_version,tzdb_release)
-     VALUES(gen_random_uuid(),'d9100000-0000-0000-0000-000000000001',
-       'e4000000-0000-0000-0000-000000000001',1,1,current_date+1,'01:30','America/New_York',
+     VALUES(gen_random_uuid(),'f2500000-0000-0000-0000-000000000099',
+       'e2500000-0000-0000-0000-000000000001',1,1,current_date+1,'01:30','America/New_York',
        -14400,timestamptz '2027-03-14 05:30:00+00','fixture','resolver-v1','2026b')$q$,
   '23514');
 
@@ -74,7 +83,7 @@ SET SESSION AUTHORIZATION :"domain_role";
 DO $occurrence_fixtures$
 DECLARE
   v_student uuid := 'e4000000-0000-0000-0000-000000000001';
-  v_activity uuid := 'a4400000-0000-0000-0000-000000000001';
+  v_activity uuid := 'a2500000-0000-0000-0000-000000000001';
   v_tz text := 'America/New_York';
   v_start date := (clock_timestamp() AT TIME ZONE 'America/New_York')::date;
   v_gap_offset integer := DATE '2027-03-14' - (clock_timestamp() AT TIME ZONE 'America/New_York')::date;
