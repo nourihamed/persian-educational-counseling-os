@@ -69,6 +69,11 @@ UPDATE review_template_versions SET version_state='published',revision=2
  WHERE template_version_id='e2500000-0000-0000-0000-000000000002';
 
 -- Existing legacy Series remain date-only and cannot receive normalized occurrence rows.
+SET SESSION AUTHORIZATION :"domain_role";
+SELECT start_review_series('f2500000-0000-0000-0000-000000000099',
+  'a2500000-0000-0000-0000-000000000001',ARRAY[1],'g15-occ-legacy','scheduled_review');
+RESET SESSION AUTHORIZATION;
+
 SELECT g15_occ_expect_error('legacy Series cannot receive a versioned occurrence',
   $q$INSERT INTO review_series_occurrences(
        occurrence_id,review_series_id,student_id,sequence_number,cadence_offset_days,
