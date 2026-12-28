@@ -37,7 +37,8 @@ CREATE TABLE review_templates (
       OR (scope_key='counselor_private' AND owner_membership_id IS NOT NULL)),
   CHECK ((lifecycle_state='archived') = (archived_at IS NOT NULL)
       OR lifecycle_state IN ('owner_locked','workspace_inactive')),
-  CHECK ((ownership_revalidated_at IS NULL) = (ownership_revalidated_by_membership_id IS NULL))
+  CHECK ((ownership_revalidated_at IS NULL) = (ownership_revalidated_by_membership_id IS NULL)),
+  CHECK (lifecycle_state<>'owner_locked' OR scope_key='counselor_private')
 );
 
 CREATE TABLE review_template_versions (
@@ -133,6 +134,11 @@ BEGIN
      OR NEW.created_at IS DISTINCT FROM OLD.created_at
      OR NEW.row_revision IS DISTINCT FROM OLD.row_revision+1 THEN
     RAISE EXCEPTION 'Template identity/scope/owner is immutable; every mutable update increments row_revision exactly once'
+      USING ERRCODE='check_violation';
+  END IF;
+  IF NEW.lifecycle_state IS NOT DISTINCT FROM OLD.lifecycle_state
+     AND NEW.archived_at IS DISTINCT FROM OLD.archived_at THEN
+    RAISE EXCEPTION 'Template archive timestamp is immutable outside a lifecycle transition'
       USING ERRCODE='check_violation';
   END IF;
   IF NEW.lifecycle_state IS DISTINCT FROM OLD.lifecycle_state
