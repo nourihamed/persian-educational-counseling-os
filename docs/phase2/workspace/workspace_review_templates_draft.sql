@@ -93,6 +93,45 @@ CREATE TABLE review_template_events (
     REFERENCES review_template_versions(template_id,template_version_id)
 );
 
+CREATE FUNCTION guard_review_template_identity() RETURNS trigger
+LANGUAGE plpgsql AS $body$
+BEGIN
+  IF TG_OP='DELETE' THEN
+    RAISE EXCEPTION 'Review Templates are archived/locked, never physically deleted'
+      USING ERRCODE='check_violation';
+  END IF;
+  IF NEW.template_id IS DISTINCT FROM OLD.template_id
+     OR NEW.workspace_id IS DISTINCT FROM OLD.workspace_id
+     OR NEW.scope_key IS DISTINCT FROM OLD.scope_key
+     OR NEW.owner_membership_id IS DISTINCT FROM OLD.owner_membership_id
+     OR NEW.created_by_membership_id IS DISTINCT FROM OLD.created_by_membership_id
+     OR NEW.created_at IS DISTINCT FROM OLD.created_at
+     OR NEW.row_revision IS DISTINCT FROM OLD.row_revision+1 THEN
+    RAISE EXCEPTION 'Template identity/scope/owner is immutable; every mutable update increments row_revision exactly once'
+      USING ERRCODE='check_violation';
+  END IF;
+  IF NEW.lifecycle_state IS DISTINCT FROM OLD.lifecycle_state
+     AND NOT (
+       (OLD.lifecycle_state='active' AND NEW.lifecycle_state IN ('archived','owner_locked','workspace_inactive'))
+       OR (OLD.lifecycle_state='archived' AND NEW.lifecycle_state IN ('active','workspace_inactive'))
+       OR (OLD.lifecycle_state='owner_locked' AND NEW.lifecycle_state IN ('active','workspace_inactive'))
+       OR (OLD.lifecycle_state='workspace_inactive' AND NEW.lifecycle_state IN ('active','archived'))
+     ) THEN
+    RAISE EXCEPTION 'Invalid Review Template lifecycle transition'
+      USING ERRCODE='check_violation';
+  END IF;
+  IF NEW.lifecycle_state='archived' AND OLD.lifecycle_state<>'archived' THEN
+    NEW.archived_at := clock_timestamp();
+  ELSIF NEW.lifecycle_state<>'archived' THEN
+    NEW.archived_at := NULL;
+  END IF;
+  RETURN NEW;
+END $body$;
+
+CREATE TRIGGER review_template_identity_guard
+  BEFORE UPDATE OR DELETE ON review_templates
+  FOR EACH ROW EXECUTE FUNCTION guard_review_template_identity();
+
 CREATE FUNCTION guard_review_template_version() RETURNS trigger
 LANGUAGE plpgsql AS $body$
 DECLARE n integer; nd integer; positive boolean; sorted integer[];
@@ -181,11 +220,12 @@ BEGIN
   EXECUTE format('ALTER TABLE review_templates OWNER TO %I',t);
   EXECUTE format('ALTER TABLE review_template_versions OWNER TO %I',t);
   EXECUTE format('ALTER TABLE review_template_events OWNER TO %I',t);
+  EXECUTE format('ALTER FUNCTION guard_review_template_identity() OWNER TO %I',f);
   EXECUTE format('ALTER FUNCTION guard_review_template_version() OWNER TO %I',f);
   EXECUTE format('ALTER FUNCTION reject_review_template_event_mutation() OWNER TO %I',f);
   EXECUTE format('REVOKE ALL ON TABLE review_templates,review_template_versions,review_template_events FROM PUBLIC,%I,%I,%I,%I',
     'ws_'||k||'_runtime','ws_'||k||'_worker','ws_'||k||'_exporter',f);
-  EXECUTE format('REVOKE ALL ON FUNCTION guard_review_template_version(),reject_review_template_event_mutation() FROM PUBLIC,%I,%I,%I,%I',
+  EXECUTE format('REVOKE ALL ON FUNCTION guard_review_template_identity(),guard_review_template_version(),reject_review_template_event_mutation() FROM PUBLIC,%I,%I,%I,%I',
     'ws_'||k||'_runtime','ws_'||k||'_worker','ws_'||k||'_exporter',f);
 END $ownership$;
 
