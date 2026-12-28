@@ -1,3 +1,32 @@
+<!-- 2026-12-28 G15 time-of-day source decision and exact-head reconciliation -->
+# CURRENT PROJECT STATE — G15 TIME-OF-DAY POLICY UPDATE (2026-12-28)
+
+## Product Owner decision
+
+The Product Owner selected Option A: the exact Published Review Template Version supplies the local time-of-day for every Review occurrence in a Series. The validated Workspace IANA timezone is captured separately at Series creation and is immutable for that Series. Canonical decision: `docs/phase2/G15_TIME_OF_DAY_SOURCE_DECISION_2026-12-28.md`.
+
+## Required implementation contract
+
+- Template-Version local time is immutable after Publish; a later version cannot change existing Series.
+- Workspace IANA timezone is captured at Series creation, not stored as Template-Version content.
+- Each generated occurrence stores local date/time, IANA timezone, concrete UTC offset, resolved UTC instant and any required DST-fold disambiguation evidence.
+- Reject nonexistent DST local times. Reject ambiguous local times unless explicit disambiguation resolves the intended concrete offset/instant.
+- Timezone database updates and later Workspace timezone changes never rewrite existing occurrence instants or snapshots.
+- Prefer one normalized immutable occurrence row per generated Review, linked one-to-one; do not rely on unchecked parallel arrays.
+- Series, all occurrence rows, Reviews, permanent idempotency outcome and relevant Workspace-local Outbox event must commit atomically.
+- Full canonical idempotency intent includes exact Template Version, versioned local time, start date, captured Workspace timezone and temporal-rule version, occurrence/cadence inputs, and replacement data.
+
+## Reconciliation and evidence boundary
+
+- The older date-only interpretation in `G15_TIMEZONE_DST_SEMANTICS_DECISION_2026-12-12.md` is explicitly superseded for the current G15 contract and retained only as historical evidence.
+- The Template/Series schema and design proposals were aligned with this decision; no executable Template/Series schema, command, migration or production write path was added by this documentation pass.
+- Existing SQL still has no Template/Template-Version relation and still generates Reviews separately with `scheduled_at IS NULL`. This remains a HIGH implementation gap, not accepted functionality.
+- Exact-head CI success only verifies the suites actually wired in that workflow; G15 Template lifecycle, normalized timed occurrences, DST gap/fold, full-intent idempotency and Outbox/Relay acceptance suites remain required.
+
+Phase 2 remains **NOT READY**. Phase 3 remains **NOT AUTHORIZED**. D-014 remains **SYNTHETIC-ONLY**. RF-01, LIFECYCLE-ACTOR-01 and WS-ISO-01 remain CRITICAL / OPEN / BLOCKING. No merge, migration, production grant, deployment, notification delivery or real student/customer data is authorized.
+
+---
+
 <!-- 2026-12-27 G15 notification decisions reconciliation -->
 # CURRENT PROJECT STATE — G15 NOTIFICATION POLICY UPDATE (2026-12-27)
 
