@@ -36,7 +36,8 @@ CREATE TABLE review_templates (
   CHECK ((scope_key='workspace_shared' AND owner_membership_id IS NULL)
       OR (scope_key='counselor_private' AND owner_membership_id IS NOT NULL)),
   CHECK ((lifecycle_state='archived') = (archived_at IS NOT NULL)
-      OR lifecycle_state IN ('owner_locked','workspace_inactive'))
+      OR lifecycle_state IN ('owner_locked','workspace_inactive')),
+  CHECK ((ownership_revalidated_at IS NULL) = (ownership_revalidated_by_membership_id IS NULL))
 );
 
 CREATE TABLE review_template_versions (
@@ -95,10 +96,28 @@ CREATE TABLE review_template_events (
 
 CREATE FUNCTION guard_review_template_identity() RETURNS trigger
 LANGUAGE plpgsql AS $body$
+DECLARE v_status text;
 BEGIN
   IF TG_OP='DELETE' THEN
     RAISE EXCEPTION 'Review Templates are archived/locked, never physically deleted'
       USING ERRCODE='check_violation';
+  END IF;
+  IF TG_OP='INSERT' THEN
+    SELECT status INTO v_status FROM workspace_memberships
+     WHERE membership_id=NEW.created_by_membership_id;
+    IF v_status IS DISTINCT FROM 'active' THEN
+      RAISE EXCEPTION 'Template creator must be an active Workspace membership'
+        USING ERRCODE='check_violation';
+    END IF;
+    IF NEW.scope_key='counselor_private' THEN
+      SELECT status INTO v_status FROM workspace_memberships
+       WHERE membership_id=NEW.owner_membership_id;
+      IF v_status IS DISTINCT FROM 'active' THEN
+        RAISE EXCEPTION 'Private Template owner must be an active Workspace membership'
+          USING ERRCODE='check_violation';
+      END IF;
+    END IF;
+    RETURN NEW;
   END IF;
   IF NEW.template_id IS DISTINCT FROM OLD.template_id
      OR NEW.workspace_id IS DISTINCT FROM OLD.workspace_id
@@ -120,6 +139,21 @@ BEGIN
     RAISE EXCEPTION 'Invalid Review Template lifecycle transition'
       USING ERRCODE='check_violation';
   END IF;
+  IF OLD.lifecycle_state='owner_locked' AND NEW.lifecycle_state='active' THEN
+    IF NEW.ownership_revalidated_at IS NULL
+       OR NEW.ownership_revalidated_by_membership_id IS NULL
+       OR NOT EXISTS (SELECT 1 FROM workspace_memberships
+                       WHERE membership_id=OLD.owner_membership_id AND status='active')
+       OR NOT EXISTS (SELECT 1 FROM workspace_memberships
+                       WHERE membership_id=NEW.ownership_revalidated_by_membership_id AND status='active') THEN
+      RAISE EXCEPTION 'Private Template restore requires active owner and explicit active-membership revalidation evidence'
+        USING ERRCODE='check_violation';
+    END IF;
+  ELSIF NEW.ownership_revalidated_at IS DISTINCT FROM OLD.ownership_revalidated_at
+     OR NEW.ownership_revalidated_by_membership_id IS DISTINCT FROM OLD.ownership_revalidated_by_membership_id THEN
+    RAISE EXCEPTION 'Ownership revalidation evidence may change only during explicit owner-locked restoration'
+      USING ERRCODE='check_violation';
+  END IF;
   IF NEW.lifecycle_state='archived' AND OLD.lifecycle_state<>'archived' THEN
     NEW.archived_at := clock_timestamp();
   ELSIF NEW.lifecycle_state<>'archived' THEN
@@ -129,7 +163,7 @@ BEGIN
 END $body$;
 
 CREATE TRIGGER review_template_identity_guard
-  BEFORE UPDATE OR DELETE ON review_templates
+  BEFORE INSERT OR UPDATE OR DELETE ON review_templates
   FOR EACH ROW EXECUTE FUNCTION guard_review_template_identity();
 
 CREATE FUNCTION guard_review_template_version() RETURNS trigger
