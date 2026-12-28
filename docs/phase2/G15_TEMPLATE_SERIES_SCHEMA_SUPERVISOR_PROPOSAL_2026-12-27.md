@@ -249,7 +249,34 @@ Not implemented by this increment:
 
 - Trusted actor binding, Organization Manager identity resolution, manager/counselor command authorization, Template list/select/read policies, or event emission atomically coupled to every state transition.
 - Automatic owner-loss and Workspace-deactivation integration.
-- `review_series` Template/Version linkage or immutable snapshot fields.
-- One normalized occurrence per Review, UTC/DST resolution, full-intent idempotency, atomic Series + Reviews creation, cancellation/replacement/completion commands, or local Outbox/Relay.
+- Trusted command-level validation that the selected Template is active and the exact Version is Published; actor/owner authorization and atomic event emission.
+- A command that creates a Template-versioned Series and all normalized occurrences/Reviews atomically; full-intent idempotency; cancellation/replacement/completion; local Outbox/Relay.
 
 The first CI run that included the new structural suite completed SUCCESS on its then-current head `8cca5a86c618338e3b86dcbab1defcd2f8944565`. Subsequent hardening refinements and the current branch head require their own exact-head CI evidence. Passing this structural suite is not G15 acceptance or security approval.
+
+
+## 12. Normalized Review occurrence structural increment — 2026-12-28
+
+A second Workspace-local SQL draft now exists:
+
+- \`docs/phase2/workspace/workspace_review_series_occurrences_draft.sql\`
+- \`docs/phase2/workspace/tests/workspace_review_series_occurrences_tests.sql\`
+
+The structural increment:
+
+1. Adds an explicit Series scheduling model. Existing rows default to \`legacy_date_only\`; new Template-based scheduling is represented separately as \`template_versioned\`. Existing date-only data is not silently reinterpreted.
+2. Adds nullable, composite-FK-bound Template and Template-Version identity plus immutable scheduled local time and temporal-rule snapshot fields to \`review_series\`. The current legacy Series command is unchanged and does not create Template-versioned Series.
+3. Adds one normalized \`review_series_occurrences\` row per planned Review occurrence, including sequence, cadence offset, local date/time, IANA timezone, concrete UTC offset, authoritative UTC instant, DST-fold choice/evidence, resolver version and tzdb release.
+4. Adds \`reviews.occurrence_id\` and a composite FK binding the Review to an occurrence belonging to the same Series and Student. A trigger requires occurrence linkage for Template-versioned Reviews while retaining legacy Review behavior.
+5. Rejects occurrence UPDATE, DELETE and TRUNCATE. It validates that the UTC instant maps back to the stored local date/time and that the stored offset is mathematically consistent. A nonexistent spring-forward wall time therefore cannot be persisted. Both concrete instants for a repeated fall-back wall time can be represented distinctly when accompanied by explicit resolver evidence.
+6. Uses FORCE RLS with no policies and no application grants. No new Runtime/Worker write path is enabled.
+
+### Evidence and limits
+
+A dedicated GitHub Actions step was added to load the structural schema and run synthetic occurrence tests for legacy isolation, spring-forward gap rejection, both fall-back fold instants, immutability and RLS posture. At the time this note was authored, the current exact-head workflow was queued; no result is claimed.
+
+The database can validate the persisted local/UTC/offset relationship, but it cannot independently prove that a supplied DST-fold resolver evidence reference is truthful or that the local time was in fact ambiguous. A future trusted scheduling command must use a versioned timezone resolver, verify ambiguity and selected offset/instant, capture the tzdb release, and persist the evidence. It must also revalidate current actor authorization, Student eligibility, Template lifecycle and exact Published Version at the serialization point.
+
+Still not implemented: command-level Template authorization and Published-version validation; a command that creates the Template-versioned Series plus every occurrence and Review in one transaction; complete permanent canonical-intent idempotency; cancellation/replacement/completion; atomic Workspace-local Outbox insertion and Relay; notification delivery-time revalidation.
+
+The legacy \`start_review_series\` and \`generate_review_for_offset\` functions remain the only current G15 creation path and are not upgraded by this structural increment. No production migration, runtime grant, deployment, notification delivery or real data is authorized. This is not G15 acceptance or Phase 2 approval.
