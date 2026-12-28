@@ -900,20 +900,3 @@ The Series captures the currently authorized Workspace IANA timezone at creation
 Full design and implementation reconciliation: docs/phase2/G15_VERSIONED_REVIEW_TEMPLATE_DESIGN_2026-12-23.md §§13–14.
 
 This is policy approval only. It does not authorize migrations, production writes, Runtime/Worker grants, deployment, merge or real data. D-014 synthetic-only; G15 implementation/acceptance OPEN; Phase 2 NOT READY; Phase 3 NOT AUTHORIZED.
-
-
-## D-0XX — G15 Review occurrence local-time source (2026-12-28)
-
-**Status: ACCEPTED — explicit Product Owner choice, Option A.**
-
-1. The exact Published Review Template Version supplies the local time-of-day for every Review occurrence in a Series.
-2. The selected Template Version's local time-of-day is immutable after Publish. A later Template Version may use another time but never changes existing Series or occurrences.
-3. The validated Workspace IANA timezone is captured separately at Series creation and is immutable for that Series; timezone is not Template-Version content.
-4. Each occurrence preserves original local date/time, IANA timezone, concrete UTC offset and resolved UTC instant, plus explicit DST-fold disambiguation evidence where needed.
-5. Reject nonexistent DST local times. Reject ambiguous local times unless explicit disambiguation identifies the intended concrete offset/instant.
-6. Later Workspace timezone changes or timezone-database updates never rewrite existing occurrence UTC instants or snapshots. New Series use the then-current validated Workspace timezone and rules.
-7. Manual Review time edits remain prohibited in MVP; rescheduling requires the approved cancel-and-replacement workflow.
-
-**Implementation/security boundary:** This is a Product Owner policy decision, not proof of implementation or approval of Runtime/Worker authority. The initial structural Template/Version schema draft is fail-closed with FORCE RLS, no policies and no application grants. Series linkage, normalized occurrences, DST resolution, full-intent idempotency, commands and acceptance tests remain open. D-014 synthetic-only, Phase 2 NOT READY, Phase 3 NOT AUTHORIZED.
-
-Canonical record: `docs/phase2/G15_TIME_OF_DAY_SOURCE_DECISION_2026-12-28.md`.
