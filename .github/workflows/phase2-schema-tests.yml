@@ -319,6 +319,26 @@ jobs:
           PGUSER: postgres
           PGPASSWORD: postgres
 
+      - name: G15 normalized Review Occurrences — immutable UTC/DST structural tests
+        run: |
+          set -euo pipefail
+          W=docs/phase2/workspace
+          K=a1000000000000000000000000000064
+          DB=workspace_g15_occurrence_test
+          createdb -h localhost -U postgres "$DB"
+          for f in workspace_schema_draft workspace_activation_transactions workspace_governance_events_draft workspace_archive_transactions workspace_inbox_projection workspace_transfer_freeze workspace_counselor_scope_draft workspace_principal_assertion_draft workspace_plan_items_draft workspace_operations_draft workspace_counselor_rls_draft; do
+            psql -X -v ON_ERROR_STOP=1 -d "$DB" -f "$W/$f.sql"
+          done
+          psql -X -v ON_ERROR_STOP=1 -v workspace_key=$K -d "$DB" -f "$W/workspace_roles_setup_draft.sql"
+          psql -X -v ON_ERROR_STOP=1 -v workspace_key=$K -d "$DB" -f "$W/workspace_review_progress_draft.sql"
+          psql -X -v ON_ERROR_STOP=1 -v workspace_key=$K -d "$DB" -f "$W/workspace_review_templates_draft.sql"
+          psql -X -v ON_ERROR_STOP=1 -v workspace_key=$K -d "$DB" -f "$W/workspace_review_series_occurrences_draft.sql"
+          psql -X -v ON_ERROR_STOP=1 -v workspace_key=$K -d "$DB" -f "$W/tests/workspace_review_series_occurrences_tests.sql"
+        env:
+          PGHOST: localhost
+          PGUSER: postgres
+          PGPASSWORD: postgres
+
       - name: Apply Workspace draft and run schema regression suite
         run: |
           createdb workspace_test
