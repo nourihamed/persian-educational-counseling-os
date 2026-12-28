@@ -59,6 +59,8 @@ Candidate fields:
 - `template_id`, `workspace_id` — composite FK to the owning template.
 - `version_number` — unique and monotonically increasing within a template.
 - `cadence_offsets` — non-empty, unique, positive calendar-day integers, stored in canonical sorted order.
+- `scheduled_local_time` — required local time-of-day used by every Review occurrence generated from this exact Published Version; immutable after publication.
+- `temporal_rules` — strictly versioned, canonical scheduling rules; no arbitrary executable expressions.
 - `created_at`, `created_by` — trusted actor attribution.
 - `published_at` — NULL until publication; publication is a one-way transition.
 - Optional human-readable label/description may be versioned content, not mutable global metadata.
@@ -78,7 +80,8 @@ Add to Review Series:
 - `template_id`
 - `template_version_id`
 - Keep `cadence_offsets` as a copied immutable snapshot, not as caller-authoritative input.
-- Keep existing UTC start instant, IANA timezone and Workspace-local start-date snapshot.
+- Snapshot the validated Workspace IANA timezone and Workspace-local start date at Series creation. The exact Template Version supplies the local time-of-day; the timezone is not Template-Version content.
+- Persist each occurrence's original local date/time, IANA timezone, concrete UTC offset and resolved UTC instant in an immutable normalized occurrence row. A Template or Workspace setting change never recalculates existing occurrences.
 
 At Series creation, the database command must resolve the selected template/version, verify current tenant and actor authorization, verify that the version is published and visible to that actor, then copy its cadence offsets and persist both identifiers. The template-version FK and copied cadence must remain consistent. Later template edits/new versions must never change existing Series or generated Review dates.
 
@@ -106,9 +109,9 @@ Required order (subject to the project's Student-first lock-order contract):
 1. Bind verified principal to the current actor.
 2. Resolve and authorize the actor, Workspace, student and original Activity.
 3. Resolve template + version within the same Workspace and verify visibility/ownership and publication.
-4. Bind the idempotency key to the complete immutable intent, including template/version identity.
+4. Bind the idempotency key to the complete immutable intent, including exact Template Version identity, its versioned local time-of-day, captured Workspace timezone and temporal-rule version.
 5. Serialize concurrent creation and transfer/ownership changes under the approved lock protocol.
-6. Persist Series with template/version references and copied offsets/timezone/local-date snapshot.
+6. Persist Series with template/version references, copied offsets, Template-Version local-time snapshot, captured Workspace timezone and local-date snapshot.
 7. Record business actor and technical executor separately in the approved audit model.
 
 Replay must re-check current authorization before returning a prior result. A reused key with different intent must fail. The exact lock ordering and replay protocol must be aligned with LIFECYCLE-ACTOR-01 and RF-01 rather than independently invented here.
