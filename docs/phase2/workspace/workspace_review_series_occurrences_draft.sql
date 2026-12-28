@@ -31,42 +31,6 @@ ALTER TABLE review_series
       AND length(btrim(temporal_policy_version))>0)
   );
 
-CREATE FUNCTION guard_review_series_template_snapshot() RETURNS trigger
-LANGUAGE plpgsql AS $body$
-DECLARE v_version review_template_versions%ROWTYPE;
-        v_lifecycle text;
-BEGIN
-  IF NEW.scheduling_model='legacy_date_only' THEN
-    RETURN NEW;
-  END IF;
-  SELECT * INTO v_version
-    FROM review_template_versions
-   WHERE template_id=NEW.template_id
-     AND template_version_id=NEW.template_version_id
-   FOR SHARE;
-  IF NOT FOUND THEN
-    RAISE EXCEPTION 'Selected Template Version does not exist'
-      USING ERRCODE='check_violation';
-  END IF;
-  SELECT lifecycle_state INTO v_lifecycle
-    FROM review_templates WHERE template_id=NEW.template_id FOR SHARE;
-  IF NOT FOUND OR v_version.version_state<>'published' OR v_lifecycle<>'active' THEN
-    RAISE EXCEPTION 'A new Series requires an active Template and its exact Published Version'
-      USING ERRCODE='check_violation';
-  END IF;
-  IF NEW.cadence_offsets IS DISTINCT FROM v_version.cadence_offsets
-     OR NEW.scheduled_local_time IS DISTINCT FROM v_version.scheduled_local_time
-     OR NEW.temporal_rules_snapshot IS DISTINCT FROM v_version.temporal_rules THEN
-    RAISE EXCEPTION 'Series temporal snapshot must exactly match the selected Published Template Version'
-      USING ERRCODE='check_violation';
-  END IF;
-  RETURN NEW;
-END $body$;
-
-CREATE TRIGGER review_series_template_snapshot_guard
-  BEFORE INSERT ON review_series
-  FOR EACH ROW EXECUTE FUNCTION guard_review_series_template_snapshot();
-
 CREATE TABLE review_series_occurrences (
   occurrence_id uuid PRIMARY KEY,
   review_series_id uuid NOT NULL,
@@ -197,19 +161,19 @@ DECLARE k text := current_setting('app.workspace_key');
         f text := 'ws_'||current_setting('app.workspace_key')||'_function_owner';
 BEGIN
   EXECUTE format('ALTER TABLE review_series_occurrences OWNER TO %I',t);
-  EXECUTE format('ALTER FUNCTION guard_review_series_template_snapshot() OWNER TO %I',f);
   EXECUTE format('ALTER FUNCTION guard_review_series_occurrence() OWNER TO %I',f);
   EXECUTE format('ALTER FUNCTION guard_review_occurrence_link() OWNER TO %I',f);
   EXECUTE format('REVOKE ALL ON TABLE review_series_occurrences FROM PUBLIC,%I,%I,%I,%I',
     'ws_'||k||'_runtime','ws_'||k||'_worker','ws_'||k||'_exporter',f);
-  EXECUTE format('REVOKE ALL ON FUNCTION guard_review_series_template_snapshot(),guard_review_series_occurrence(),guard_review_occurrence_link() FROM PUBLIC,%I,%I,%I,%I',
+  EXECUTE format('REVOKE ALL ON FUNCTION guard_review_series_occurrence(),guard_review_occurrence_link() FROM PUBLIC,%I,%I,%I,%I',
     'ws_'||k||'_runtime','ws_'||k||'_worker','ws_'||k||'_exporter',f);
 END $ownership$;
 
 COMMIT;
 
 -- LIMITATIONS:
--- 1. No Series-creation command populates these columns/occurrences yet.
+-- 1. No Series-creation command populates these columns/occurrences yet; exact Published-version,
+--    active-Template, and actor eligibility revalidation must be enforced by that future atomic command.
 -- 2. Application-level timezone resolver must prove DST fold ambiguity and bind the chosen offset/instant;
 --    the DB trigger verifies the persisted local/UTC/offset mapping, not the resolver's truthfulness.
 -- 3. No canonical full-intent idempotency, actor authorization, Template eligibility revalidation,
