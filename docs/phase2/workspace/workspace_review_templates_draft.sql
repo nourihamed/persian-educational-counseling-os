@@ -103,6 +103,12 @@ BEGIN
       USING ERRCODE='check_violation';
   END IF;
   IF TG_OP='INSERT' THEN
+    IF NEW.lifecycle_state<>'active' OR NEW.archived_at IS NOT NULL OR NEW.row_revision<>1
+       OR NEW.ownership_revalidated_at IS NOT NULL
+       OR NEW.ownership_revalidated_by_membership_id IS NOT NULL THEN
+      RAISE EXCEPTION 'Template must be created active at revision 1 without restore evidence'
+        USING ERRCODE='check_violation';
+    END IF;
     SELECT status INTO v_status FROM workspace_memberships
      WHERE membership_id=NEW.created_by_membership_id;
     IF v_status IS DISTINCT FROM 'active' THEN
@@ -168,7 +174,7 @@ CREATE TRIGGER review_template_identity_guard
 
 CREATE FUNCTION guard_review_template_version() RETURNS trigger
 LANGUAGE plpgsql AS $body$
-DECLARE n integer; nd integer; positive boolean; sorted integer[];
+DECLARE n integer; nd integer; positive boolean; sorted integer[]; v_status text;
 BEGIN
   IF TG_OP='DELETE' THEN
     RAISE EXCEPTION 'Template Version rows are never deleted; discard Drafts instead'
@@ -183,8 +189,15 @@ BEGIN
       USING ERRCODE='check_violation';
   END IF;
   IF TG_OP='INSERT' THEN
-    IF NEW.version_state<>'draft' OR NEW.published_at IS NOT NULL OR NEW.discarded_at IS NOT NULL THEN
-      RAISE EXCEPTION 'Template Versions must be created as Draft'
+    IF NEW.version_state<>'draft' OR NEW.published_at IS NOT NULL OR NEW.discarded_at IS NOT NULL
+       OR NEW.revision<>1 THEN
+      RAISE EXCEPTION 'Template Versions must be created as Draft at revision 1'
+        USING ERRCODE='check_violation';
+    END IF;
+    SELECT status INTO v_status FROM workspace_memberships
+     WHERE membership_id=NEW.created_by_membership_id;
+    IF v_status IS DISTINCT FROM 'active' THEN
+      RAISE EXCEPTION 'Template Version creator must be an active Workspace membership'
         USING ERRCODE='check_violation';
     END IF;
     RETURN NEW;
