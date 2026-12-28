@@ -33,7 +33,8 @@ VALUES(true,'a1500000-0000-0000-0000-000000000001','organization','Asia/Tehran')
 INSERT INTO workspace_memberships(membership_id,platform_user_id,status) VALUES
  ('b1500000-0000-0000-0000-000000000001','c1500000-0000-0000-0000-000000000001','active'),
  ('b1500000-0000-0000-0000-000000000002','c1500000-0000-0000-0000-000000000002','active'),
- ('b1500000-0000-0000-0000-000000000003','c1500000-0000-0000-0000-000000000003','active');
+ ('b1500000-0000-0000-0000-000000000003','c1500000-0000-0000-0000-000000000003','active'),
+ ('b1500000-0000-0000-0000-000000000004','c1500000-0000-0000-0000-000000000004','suspended');
 
 INSERT INTO review_templates(
  template_id,workspace_id,scope_key,owner_membership_id,display_name,created_by_membership_id
@@ -83,6 +84,31 @@ SELECT pg_temp.g15_expect_error('private template requires an owner',
      VALUES(gen_random_uuid(),'a1500000-0000-0000-0000-000000000001','counselor_private',
             NULL,'invalid','b1500000-0000-0000-0000-000000000001')$q$,
   '23514');
+
+SELECT pg_temp.g15_expect_error('private Template owner must be active at creation',
+  $q$INSERT INTO review_templates(template_id,workspace_id,scope_key,owner_membership_id,display_name,created_by_membership_id)
+     VALUES(gen_random_uuid(),'a1500000-0000-0000-0000-000000000001','counselor_private',
+            'b1500000-0000-0000-0000-000000000004','inactive owner','b1500000-0000-0000-0000-000000000001')$q$,
+  '23514');
+
+UPDATE review_templates SET lifecycle_state='owner_locked',row_revision=2
+ WHERE template_id='d1500000-0000-0000-0000-000000000002';
+
+SELECT pg_temp.g15_expect_error('owner-locked private Template cannot be restored without explicit revalidation',
+  $q$UPDATE review_templates SET lifecycle_state='active',row_revision=3
+     WHERE template_id='d1500000-0000-0000-0000-000000000002'$q$,
+  '23514');
+
+UPDATE review_templates
+   SET lifecycle_state='active',row_revision=3,
+       ownership_revalidated_at=clock_timestamp(),
+       ownership_revalidated_by_membership_id='b1500000-0000-0000-0000-000000000002'
+ WHERE template_id='d1500000-0000-0000-0000-000000000002';
+
+SELECT pg_temp.g15_assert('private Template restore requires and stores explicit active revalidation',
+  (SELECT lifecycle_state='active' AND ownership_revalidated_at IS NOT NULL
+          AND ownership_revalidated_by_membership_id='b1500000-0000-0000-0000-000000000002'
+   FROM review_templates WHERE template_id='d1500000-0000-0000-0000-000000000002'));
 
 SELECT pg_temp.g15_expect_error('cross-Workspace template identity is rejected',
   $q$INSERT INTO review_templates(template_id,workspace_id,scope_key,display_name,created_by_membership_id)
