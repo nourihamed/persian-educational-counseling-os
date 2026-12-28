@@ -19,8 +19,8 @@ The Product Owner selected Option A: the exact Published Review Template Version
 ## Reconciliation and evidence boundary
 
 - The older date-only interpretation in `G15_TIMEZONE_DST_SEMANTICS_DECISION_2026-12-12.md` is explicitly superseded for the current G15 contract and retained only as historical evidence.
-- The Template/Series schema and design proposals were aligned with this decision; no executable Template/Series schema, command, migration or production write path was added by this documentation pass.
-- Existing SQL still has no Template/Template-Version relation and still generates Reviews separately with `scheduled_at IS NULL`. This remains a HIGH implementation gap, not accepted functionality.
+- The Template/Series design proposals were aligned with this decision. A first executable Workspace-local structural draft for `review_templates`, `review_template_versions` and `review_template_events` is now present in `workspace_review_templates_draft.sql` and wired to a dedicated synthetic PostgreSQL CI step. It enforces core scope/version/lifecycle invariants, but deliberately exposes no commands/API, actor binding or application grants; FORCE RLS has no policies.
+- The existing `review_series` table is still not linked to the new Template/Version tables. The current Series command still accepts caller-supplied cadence offsets and creates Series separately from per-offset Reviews; generated Reviews still use `scheduled_at IS NULL`. Series linkage, normalized timed occurrences, atomic creation, full-intent idempotency, lifecycle commands and Outbox remain HIGH implementation gaps.
 - Exact-head CI success only verifies the suites actually wired in that workflow; G15 Template lifecycle, normalized timed occurrences, DST gap/fold, full-intent idempotency and Outbox/Relay acceptance suites remain required.
 
 Phase 2 remains **NOT READY**. Phase 3 remains **NOT AUTHORIZED**. D-014 remains **SYNTHETIC-ONLY**. RF-01, LIFECYCLE-ACTOR-01 and WS-ISO-01 remain CRITICAL / OPEN / BLOCKING. No merge, migration, production grant, deployment, notification delivery or real student/customer data is authorized.
