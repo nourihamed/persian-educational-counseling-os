@@ -1,9 +1,11 @@
-# G-15 Timezone and DST Semantics — Phase 2 Decision Closure
+# G-15 Timezone and DST Semantics — Historical Decision Record
+
+> **SUPERSEDED FOR THE CURRENT G15 SCHEDULING CONTRACT (2026-12-28).** This document is retained as historical evidence of the earlier date-only interpretation. Its statements that G15 is calendar-date-only, that DST gap/fold is not applicable, and that local wall-clock scheduling requires a future separate decision are no longer normative. The Product Owner subsequently approved Template-Version local time-of-day plus a captured Workspace IANA timezone and per-occurrence UTC/DST snapshots. See `G15_TIME_OF_DAY_SOURCE_DECISION_2026-12-28.md` and the current Template/Series design. Do not implement or test against the superseded date-only policy.
 
 **Date:** 2026-12-12  
 **Branch:** implementation/phase2-supervisor-remediation-2026-12-04  
 **PR:** #15 (Open / Draft / Unmerged)  
-**Status:** Technical interpretation of the Product Owner-approved G15-PO-04 Option A  
+**Status:** SUPERSEDED HISTORICAL INTERPRETATION — NOT NORMATIVE AFTER 2026-12-28  
 **Data boundary:** D-014 synthetic-only
 
 ## 1. Decision boundary
@@ -50,3 +52,8 @@ The new G15-DST-01..03 cases are wired into the existing PostgreSQL 16 G-15/G-17
 ## 6. Non-authorization
 
 This document does not authorize local-time-of-day scheduling, Runtime lifecycle writes, production keys, migrations, deployment, real student/customer data or Phase 3. D-014 remains synthetic-only. RF-01, trusted principal binding and Platform Security blockers remain open.
+
+
+## 7. Supersession notice — 2026-12-28
+
+The Product Owner selected Option A for time-of-day source: the exact Published Template Version stores the local time-of-day. The Workspace's validated IANA timezone is captured separately at Series creation. Every occurrence must preserve local date/time, timezone, concrete offset and UTC instant; nonexistent DST local times are rejected and ambiguous ones require explicit offset/instant disambiguation. Existing UTC instants are not recalculated after timezone-rule changes. The prior date-only implementation is now a known implementation gap, not the approved policy.
