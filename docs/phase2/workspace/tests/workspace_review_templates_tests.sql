@@ -1,7 +1,7 @@
 \set ON_ERROR_STOP on
 SET app.workspace_key = :'workspace_key';
 
-CREATE OR REPLACE FUNCTION pg_temp.g15_assert(label text, ok boolean) RETURNS void
+CREATE OR REPLACE FUNCTION g15_template_assert(label text, ok boolean) RETURNS void
 LANGUAGE plpgsql AS $$
 BEGIN
   IF ok IS DISTINCT FROM true THEN
@@ -10,7 +10,7 @@ BEGIN
   RAISE NOTICE 'PASS: %',label;
 END $$;
 
-CREATE OR REPLACE FUNCTION pg_temp.g15_expect_error(label text, statement text, expected_state text) RETURNS void
+CREATE OR REPLACE FUNCTION g15_template_expect_error(label text, statement text, expected_state text) RETURNS void
 LANGUAGE plpgsql AS $$
 DECLARE actual_state text;
 BEGIN
@@ -44,48 +44,48 @@ INSERT INTO review_templates(
  ('d1500000-0000-0000-0000-000000000002','a1500000-0000-0000-0000-000000000001',
   'counselor_private','b1500000-0000-0000-0000-000000000002','Counselor Private','b1500000-0000-0000-0000-000000000002');
 
-SELECT pg_temp.g15_assert('shared/private scope and owner constraints persist',
+SELECT g15_template_assert('shared/private scope and owner constraints persist',
   (SELECT count(*)=2 FROM review_templates));
 
 UPDATE review_templates SET display_name='Workspace Shared v2',row_revision=2
  WHERE template_id='d1500000-0000-0000-0000-000000000001';
 
-SELECT pg_temp.g15_expect_error('Template scope and owner identity cannot be rewritten',
+SELECT g15_template_expect_error('Template scope and owner identity cannot be rewritten',
   $q$UPDATE review_templates SET owner_membership_id='b1500000-0000-0000-0000-000000000002',row_revision=3
      WHERE template_id='d1500000-0000-0000-0000-000000000001'$q$,
   '23514');
 
-SELECT pg_temp.g15_expect_error('Template cannot be physically deleted',
+SELECT g15_template_expect_error('Template cannot be physically deleted',
   $q$DELETE FROM review_templates WHERE template_id='d1500000-0000-0000-0000-000000000001'$q$,
   '23514');
 
 UPDATE review_templates SET lifecycle_state='archived',row_revision=3
  WHERE template_id='d1500000-0000-0000-0000-000000000001';
 
-SELECT pg_temp.g15_assert('Archive transition stamps time and preserves Template identity',
+SELECT g15_template_assert('Archive transition stamps time and preserves Template identity',
   (SELECT lifecycle_state='archived' AND archived_at IS NOT NULL AND row_revision=3
    FROM review_templates WHERE template_id='d1500000-0000-0000-0000-000000000001'));
 
 UPDATE review_templates SET lifecycle_state='active',row_revision=4
  WHERE template_id='d1500000-0000-0000-0000-000000000001';
 
-SELECT pg_temp.g15_assert('Restore is explicit and clears only archive timestamp',
+SELECT g15_template_assert('Restore is explicit and clears only archive timestamp',
   (SELECT lifecycle_state='active' AND archived_at IS NULL AND row_revision=4
    FROM review_templates WHERE template_id='d1500000-0000-0000-0000-000000000001'));
 
-SELECT pg_temp.g15_expect_error('shared template cannot have an owner',
+SELECT g15_template_expect_error('shared template cannot have an owner',
   $q$INSERT INTO review_templates(template_id,workspace_id,scope_key,owner_membership_id,display_name,created_by_membership_id)
      VALUES(gen_random_uuid(),'a1500000-0000-0000-0000-000000000001','workspace_shared',
             'b1500000-0000-0000-0000-000000000002','invalid','b1500000-0000-0000-0000-000000000001')$q$,
   '23514');
 
-SELECT pg_temp.g15_expect_error('private template requires an owner',
+SELECT g15_template_expect_error('private template requires an owner',
   $q$INSERT INTO review_templates(template_id,workspace_id,scope_key,owner_membership_id,display_name,created_by_membership_id)
      VALUES(gen_random_uuid(),'a1500000-0000-0000-0000-000000000001','counselor_private',
             NULL,'invalid','b1500000-0000-0000-0000-000000000001')$q$,
   '23514');
 
-SELECT pg_temp.g15_expect_error('private Template owner must be active at creation',
+SELECT g15_template_expect_error('private Template owner must be active at creation',
   $q$INSERT INTO review_templates(template_id,workspace_id,scope_key,owner_membership_id,display_name,created_by_membership_id)
      VALUES(gen_random_uuid(),'a1500000-0000-0000-0000-000000000001','counselor_private',
             'b1500000-0000-0000-0000-000000000004','inactive owner','b1500000-0000-0000-0000-000000000001')$q$,
@@ -94,7 +94,7 @@ SELECT pg_temp.g15_expect_error('private Template owner must be active at creati
 UPDATE review_templates SET lifecycle_state='owner_locked',row_revision=2
  WHERE template_id='d1500000-0000-0000-0000-000000000002';
 
-SELECT pg_temp.g15_expect_error('owner-locked private Template cannot be restored without explicit revalidation',
+SELECT g15_template_expect_error('owner-locked private Template cannot be restored without explicit revalidation',
   $q$UPDATE review_templates SET lifecycle_state='active',row_revision=3
      WHERE template_id='d1500000-0000-0000-0000-000000000002'$q$,
   '23514');
@@ -105,12 +105,12 @@ UPDATE review_templates
        ownership_revalidated_by_membership_id='b1500000-0000-0000-0000-000000000002'
  WHERE template_id='d1500000-0000-0000-0000-000000000002';
 
-SELECT pg_temp.g15_assert('private Template restore requires and stores explicit active revalidation',
+SELECT g15_template_assert('private Template restore requires and stores explicit active revalidation',
   (SELECT lifecycle_state='active' AND ownership_revalidated_at IS NOT NULL
           AND ownership_revalidated_by_membership_id='b1500000-0000-0000-0000-000000000002'
    FROM review_templates WHERE template_id='d1500000-0000-0000-0000-000000000002'));
 
-SELECT pg_temp.g15_expect_error('cross-Workspace template identity is rejected',
+SELECT g15_template_expect_error('cross-Workspace template identity is rejected',
   $q$INSERT INTO review_templates(template_id,workspace_id,scope_key,display_name,created_by_membership_id)
      VALUES(gen_random_uuid(),'a1500000-0000-0000-0000-000000000099','workspace_shared',
             'wrong workspace','b1500000-0000-0000-0000-000000000001')$q$,
@@ -125,7 +125,7 @@ INSERT INTO review_template_versions(
  '16:30','{"schema_version":1}'::jsonb,'b1500000-0000-0000-0000-000000000001'
 );
 
-SELECT pg_temp.g15_expect_error('only one active Draft per Template',
+SELECT g15_template_expect_error('only one active Draft per Template',
   $q$INSERT INTO review_template_versions(
        template_version_id,template_id,workspace_id,version_number,display_title,cadence_offsets,
        scheduled_local_time,temporal_rules,created_by_membership_id)
@@ -134,7 +134,7 @@ SELECT pg_temp.g15_expect_error('only one active Draft per Template',
        '17:00','{"schema_version":1}'::jsonb,'b1500000-0000-0000-0000-000000000001')$q$,
   '23505');
 
-SELECT pg_temp.g15_expect_error('cadence offsets must be canonically sorted',
+SELECT g15_template_expect_error('cadence offsets must be canonically sorted',
   $q$INSERT INTO review_template_versions(
        template_version_id,template_id,workspace_id,version_number,display_title,cadence_offsets,
        scheduled_local_time,temporal_rules,created_by_membership_id)
@@ -143,7 +143,7 @@ SELECT pg_temp.g15_expect_error('cadence offsets must be canonically sorted',
        '17:00','{"schema_version":1}'::jsonb,'b1500000-0000-0000-0000-000000000002')$q$,
   '23514');
 
-SELECT pg_temp.g15_expect_error('cadence offsets cannot contain duplicates',
+SELECT g15_template_expect_error('cadence offsets cannot contain duplicates',
   $q$INSERT INTO review_template_versions(
        template_version_id,template_id,workspace_id,version_number,display_title,cadence_offsets,
        scheduled_local_time,temporal_rules,created_by_membership_id)
@@ -160,18 +160,18 @@ UPDATE review_template_versions
    SET version_state='published',revision=3
  WHERE template_version_id='e1500000-0000-0000-0000-000000000001';
 
-SELECT pg_temp.g15_assert('Publish stamps immutable publication time',
+SELECT g15_template_assert('Publish stamps immutable publication time',
   (SELECT version_state='published' AND published_at IS NOT NULL AND discarded_at IS NULL
      AND scheduled_local_time='17:00'
    FROM review_template_versions
    WHERE template_version_id='e1500000-0000-0000-0000-000000000001'));
 
-SELECT pg_temp.g15_expect_error('Published Version content cannot be edited',
+SELECT g15_template_expect_error('Published Version content cannot be edited',
   $q$UPDATE review_template_versions SET display_title='Tampered',revision=4
      WHERE template_version_id='e1500000-0000-0000-0000-000000000001'$q$,
   '23514');
 
-SELECT pg_temp.g15_expect_error('Published Version cannot be deleted',
+SELECT g15_template_expect_error('Published Version cannot be deleted',
   $q$DELETE FROM review_template_versions
      WHERE template_version_id='e1500000-0000-0000-0000-000000000001'$q$,
   '23514');
@@ -189,7 +189,7 @@ INSERT INTO review_template_versions(
 UPDATE review_template_versions SET version_state='discarded',revision=2
  WHERE template_version_id='e1500000-0000-0000-0000-000000000002';
 
-SELECT pg_temp.g15_expect_error('Discarded Version is terminal',
+SELECT g15_template_expect_error('Discarded Version is terminal',
   $q$UPDATE review_template_versions SET version_state='draft',revision=3
      WHERE template_version_id='e1500000-0000-0000-0000-000000000002'$q$,
   '23514');
@@ -204,12 +204,12 @@ INSERT INTO review_template_events(
  'test-auth-event-ref','g15-template-v0-test'
 );
 
-SELECT pg_temp.g15_expect_error('Template event ledger is append-only',
+SELECT g15_template_expect_error('Template event ledger is append-only',
   $q$UPDATE review_template_events SET reason_code='tampered'
      WHERE template_event_id='f1500000-0000-0000-0000-000000000001'$q$,
   '23514');
 
-SELECT pg_temp.g15_assert('Template tables have ENABLE and FORCE RLS with no permissive policy',
+SELECT g15_template_assert('Template tables have ENABLE and FORCE RLS with no permissive policy',
   (SELECT bool_and(c.relrowsecurity AND c.relforcerowsecurity)
      FROM pg_class c
      WHERE c.oid IN ('public.review_templates'::regclass,
@@ -221,14 +221,14 @@ SELECT pg_temp.g15_assert('Template tables have ENABLE and FORCE RLS with no per
                          'public.review_template_versions'::regclass,
                          'public.review_template_events'::regclass)));
 
-SELECT pg_temp.g15_assert('Runtime, Worker, Exporter and Function Owner have no direct Template table privileges',
+SELECT g15_template_assert('Runtime, Worker, Exporter and Function Owner have no direct Template table privileges',
   NOT has_table_privilege('ws_'||current_setting('app.workspace_key')||'_runtime','public.review_templates','SELECT')
   AND NOT has_table_privilege('ws_'||current_setting('app.workspace_key')||'_worker','public.review_templates','SELECT')
   AND NOT has_table_privilege('ws_'||current_setting('app.workspace_key')||'_exporter','public.review_templates','SELECT')
   AND NOT has_table_privilege('ws_'||current_setting('app.workspace_key')||'_function_owner','public.review_templates','SELECT')
   AND NOT has_table_privilege('ws_'||current_setting('app.workspace_key')||'_runtime_login','public.review_template_versions','SELECT'));
 
-SELECT pg_temp.g15_assert('Published Template Version local time is persisted independently of Workspace timezone',
+SELECT g15_template_assert('Published Template Version local time is persisted independently of Workspace timezone',
   (SELECT scheduled_local_time='17:00' AND version_state='published'
    FROM review_template_versions
    WHERE template_version_id='e1500000-0000-0000-0000-000000000001')
