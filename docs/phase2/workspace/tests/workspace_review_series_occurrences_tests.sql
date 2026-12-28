@@ -50,7 +50,7 @@ INSERT INTO review_template_versions(
 ) VALUES (
  'e2500000-0000-0000-0000-000000000001','d2500000-0000-0000-0000-000000000001',
  (SELECT workspace_id FROM workspace_profile WHERE singleton=true),
- 1,'DST gap fixture',ARRAY[1],'02:30','{"schema_version":1}'::jsonb,
+ 1,'DST gap fixture',ARRAY[DATE '2027-03-14' - (clock_timestamp() AT TIME ZONE 'America/New_York')::date],'02:30','{"schema_version":1}'::jsonb,
  'b4000000-0000-0000-0000-000000000010'
 );
 UPDATE review_template_versions SET version_state='published',revision=2
@@ -62,7 +62,7 @@ INSERT INTO review_template_versions(
 ) VALUES (
  'e2500000-0000-0000-0000-000000000002','d2500000-0000-0000-0000-000000000001',
  (SELECT workspace_id FROM workspace_profile WHERE singleton=true),
- 2,'DST fold fixture',ARRAY[1],'01:30','{"schema_version":1}'::jsonb,
+ 2,'DST fold fixture',ARRAY[DATE '2027-11-07' - (clock_timestamp() AT TIME ZONE 'America/New_York')::date],'01:30','{"schema_version":1}'::jsonb,
  'b4000000-0000-0000-0000-000000000010'
 );
 UPDATE review_template_versions SET version_state='published',revision=2
