@@ -200,6 +200,6 @@ SELECT g15_occ_assert('occurrence table is FORCE RLS and has no permissive polic
 
 SELECT g15_occ_assert('legacy Series rows retain legacy scheduling model',
   (SELECT scheduling_model='legacy_date_only'
-     FROM review_series WHERE review_series_id='d9100000-0000-0000-0000-000000000001'));
+     FROM review_series WHERE review_series_id='f2500000-0000-0000-0000-000000000099'));
 
 -- Structural suite intentionally does not claim that a production command resolves DST or creates all Reviews.
