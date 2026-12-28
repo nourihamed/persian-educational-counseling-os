@@ -183,6 +183,10 @@ SELECT g15_occ_expect_error('occurrence rows cannot be deleted',
      WHERE occurrence_id='f2600000-0000-0000-0000-000000000002'$q$,
   '23514');
 
+SELECT g15_occ_expect_error('occurrence table cannot be truncated',
+  $q$TRUNCATE review_series_occurrences$q$,
+  '23514');
+
 SELECT g15_occ_assert('occurrence table is FORCE RLS and has no permissive policy',
   (SELECT relrowsecurity AND relforcerowsecurity
      FROM pg_class WHERE oid='review_series_occurrences'::regclass)
