@@ -39,13 +39,17 @@ BEGIN
   IF NEW.scheduling_model='legacy_date_only' THEN
     RETURN NEW;
   END IF;
-  SELECT v.*,t.lifecycle_state
-    INTO v_version,v_lifecycle
-    FROM review_template_versions v
-    JOIN review_templates t ON t.template_id=v.template_id
-   WHERE v.template_id=NEW.template_id
-     AND v.template_version_id=NEW.template_version_id
-   FOR SHARE OF v,t;
+  SELECT * INTO v_version
+    FROM review_template_versions
+   WHERE template_id=NEW.template_id
+     AND template_version_id=NEW.template_version_id
+   FOR SHARE;
+  IF NOT FOUND THEN
+    RAISE EXCEPTION 'Selected Template Version does not exist'
+      USING ERRCODE='check_violation';
+  END IF;
+  SELECT lifecycle_state INTO v_lifecycle
+    FROM review_templates WHERE template_id=NEW.template_id FOR SHARE;
   IF NOT FOUND OR v_version.version_state<>'published' OR v_lifecycle<>'active' THEN
     RAISE EXCEPTION 'A new Series requires an active Template and its exact Published Version'
       USING ERRCODE='check_violation';
