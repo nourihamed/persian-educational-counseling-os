@@ -3,13 +3,13 @@
 Date: 2026-12-27  
 Repository: `nourihamed/persian-educational-counseling-os`  
 Target: PR #15 synthetic Phase 2 draft only  
-Status: **PROPOSAL — NOT IMPLEMENTED, NOT MIGRATED, NOT PRODUCTION-APPROVED**
+Status: **DESIGN PROPOSAL; PARTIAL STRUCTURAL DRAFT IMPLEMENTED — NOT MIGRATED, NOT PRODUCTION-APPROVED**
 
 ## 1. Why this proposal exists
 
 The inspected Workspace schema has `review_series` with caller-supplied `cadence_offsets`, `idempotency_key`, a 32-byte `payload_fingerprint`, and `created_by_db_role`. It has no Review Template or Review Template Version relation. The current G15 SQL creates a Series separately from per-offset Review generation. This does not satisfy the approved Product Owner policy.
 
-This proposal defines a normalized Workspace-local model for the next synthetic implementation increment. It does not claim that any SQL has been applied or tested.
+This proposal defines the normalized Workspace-local target model. A first structural SQL increment now exists in `docs/phase2/workspace/workspace_review_templates_draft.sql` with synthetic tests in `docs/phase2/workspace/tests/workspace_review_templates_tests.sql`. That increment is intentionally fail-closed and does not implement command/API authorization, Series linkage, occurrence scheduling, or production access.
 
 ## 2. Data ownership and trust boundary
 
@@ -223,7 +223,7 @@ Revalidate actor, current responsible-counselor assignment, Student eligibility,
 
 ## 9. Gate
 
-This proposal is **not implementation**, does not resolve WS-REV-01 or G15-OUTBOX-01, and does not authorize migration or runtime writes. G15 remains **NOT ACCEPTED**; Phase 2 remains **NOT READY**; Phase 3 remains **NOT AUTHORIZED**; D-014 remains synthetic-only. RF-01, LIFECYCLE-ACTOR-01 and WS-ISO-01 remain separate critical gates.
+This proposal remains a design specification and is only partially implemented. The separate structural SQL file implements Template/Version/Event tables and selected database invariants, but does not implement Template commands, verified actor authorization, visibility policies, Series linkage, normalized timed occurrences, atomic Series creation or the Outbox/Relay. It does not resolve WS-REV-01 or G15-OUTBOX-01, and does not authorize migration or runtime writes. G15 remains **NOT ACCEPTED**; Phase 2 remains **NOT READY**; Phase 3 remains **NOT AUTHORIZED**; D-014 remains synthetic-only. RF-01, LIFECYCLE-ACTOR-01 and WS-ISO-01 remain separate critical gates.
 
 
 ## 10. Product Owner time-of-day source decision — 2026-12-28
@@ -231,3 +231,25 @@ This proposal is **not implementation**, does not resolve WS-REV-01 or G15-OUTBO
 The Product Owner selected Option A: the exact Published Review Template Version supplies the local time-of-day for every occurrence in a Series. The Workspace timezone is a separate creation-time snapshot, not mutable Template-Version content. Every occurrence preserves local date/time, IANA timezone, concrete UTC offset and UTC instant; DST gaps are rejected and DST folds require explicit evidence resolving to the intended offset/instant. Existing occurrences are never recalculated after Template publication, Workspace timezone changes or timezone-database updates. The complete decision is recorded in `G15_TIME_OF_DAY_SOURCE_DECISION_2026-12-28.md`.
 
 This resolves the product-source question only. Schema, command, idempotency, tests and security acceptance remain OPEN. No migration or production authority is granted.
+
+
+## 11. Structural implementation status — 2026-12-28
+
+Implemented as a synthetic-only draft:
+
+- Workspace-local `review_templates`, `review_template_versions` and `review_template_events` tables.
+- Workspace FK and scope/owner consistency; active creator and private owner checks at insertion.
+- Immutable Template identity/scope/owner, explicit lifecycle transitions, no physical DELETE, archive timestamp control and explicit owner revalidation evidence for private-template restore.
+- One active Draft per Template; unique version numbers; Draft-only creation/editing with exact revision increments; Published immutability; Discarded terminality; canonical sorted positive cadence offsets; versioned local time-of-day.
+- Append-only Template event table.
+- FORCE RLS with no policies and no application grants, intentionally denying all non-superuser access until reviewed command/RLS policies exist.
+- Dedicated CI step and synthetic tests for structural constraints and application-role privilege denial.
+
+Not implemented by this increment:
+
+- Trusted actor binding, Organization Manager identity resolution, manager/counselor command authorization, Template list/select/read policies, or event emission atomically coupled to every state transition.
+- Automatic owner-loss and Workspace-deactivation integration.
+- `review_series` Template/Version linkage or immutable snapshot fields.
+- One normalized occurrence per Review, UTC/DST resolution, full-intent idempotency, atomic Series + Reviews creation, cancellation/replacement/completion commands, or local Outbox/Relay.
+
+The first CI run that included the new structural suite completed SUCCESS on its then-current head `8cca5a86c618338e3b86dcbab1defcd2f8944565`. Subsequent hardening refinements and the current branch head require their own exact-head CI evidence. Passing this structural suite is not G15 acceptance or security approval.
