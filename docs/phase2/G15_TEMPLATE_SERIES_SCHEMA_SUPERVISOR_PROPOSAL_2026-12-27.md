@@ -64,9 +64,9 @@ Suggested columns:
 - `version_state text NOT NULL CHECK (version_state IN ('draft','published','discarded'))`
 - `display_title text NOT NULL`
 - `cadence_offsets integer[] NOT NULL`
-- `scheduled_local_time time NOT NULL`
-- `timezone_name text NOT NULL`
-- `temporal_rules jsonb NOT NULL` (strictly versioned, canonical schema; no arbitrary executable expressions)
+- `scheduled_local_time time NOT NULL` — immutable local time-of-day supplied by this exact Template Version.
+- `temporal_rules jsonb NOT NULL` (strictly versioned, canonical schema; no arbitrary executable expressions).
+- The Workspace IANA timezone is deliberately **not** stored as Template-Version content: it is captured from the validated Workspace setting when a Series is created and is immutable for that Series.
 - `revision bigint NOT NULL DEFAULT 1 CHECK (revision > 0)`
 - `created_by_membership_id uuid NOT NULL`
 - `created_at timestamptz NOT NULL DEFAULT clock_timestamp()`
@@ -106,10 +106,9 @@ Add to `review_series`:
 - `snapshot_display_title text NOT NULL`
 - `snapshot_cadence_offsets integer[] NOT NULL`
 - `snapshot_local_start_date date NOT NULL`
-- `snapshot_local_time time NOT NULL`
-- `snapshot_timezone_name text NOT NULL`
-- `snapshot_utc_instants timestamptz[] NOT NULL` (one element per generated Review, in cadence order)
-- `snapshot_utc_offsets_seconds integer[] NOT NULL` (one element per generated Review)
+- `snapshot_local_time time NOT NULL` — copied from the exact Published Template Version.
+- `snapshot_timezone_name text NOT NULL` — captured from the validated Workspace timezone at Series creation.
+- Prefer per-occurrence UTC/offset/DST evidence in the normalized child table below; avoid parallel arrays.
 - `snapshot_temporal_rules jsonb NOT NULL`
 - `status text NOT NULL CHECK (status IN ('scheduled','completed','cancelled'))`
 - `cancel_reason_code text NULL`
@@ -143,11 +142,11 @@ Prefer a child table such as `review_series_occurrences` over parallel arrays:
 - `sequence_number integer NOT NULL CHECK (sequence_number > 0)`
 - `cadence_offset_days integer NOT NULL CHECK (cadence_offset_days > 0)`
 - `scheduled_local_date date NOT NULL`
-- `scheduled_local_time time NOT NULL`
-- `timezone_name text NOT NULL`
-- `utc_offset_seconds integer NOT NULL`
-- `scheduled_at timestamptz NOT NULL`
-- `dst_disambiguation text NULL CHECK (dst_disambiguation IN ('earlier','later'))`
+- `scheduled_local_time time NOT NULL` — copied from the selected Published Template Version.
+- `timezone_name text NOT NULL` — captured Workspace IANA timezone, identical to the Series snapshot.
+- `utc_offset_seconds integer NOT NULL` — concrete offset actually used to resolve this occurrence.
+- `scheduled_at timestamptz NOT NULL` — authoritative immutable UTC instant.
+- `dst_disambiguation text NULL CHECK (dst_disambiguation IN ('earlier','later'))` — retain only when it maps to the validated concrete offset/instant; the flag alone is not authoritative.
 - `created_at timestamptz NOT NULL DEFAULT clock_timestamp()`
 
 Constraints: unique `(review_series_id, sequence_number)`, unique `(review_series_id, cadence_offset_days)`, and unique `(review_series_id, scheduled_local_date, scheduled_local_time)`. The command validates all dates and instants before inserts. DST gaps are rejected. DST folds are rejected unless explicit offset/instant evidence identifies the intended occurrence; a generic `earlier/later` flag alone is insufficient unless it resolves to a validated concrete offset. The stored UTC instant is authoritative for execution; original local/timezone context remains immutable.
@@ -160,7 +159,7 @@ Do not reuse the existing partial `(original_activity_id, idempotency_key)` cont
 
 - Workspace, Student, original Activity;
 - exact Template and Published Version;
-- start local date/time, IANA timezone, captured temporal/calendar rule version;
+- start local date, local time copied from the exact Published Template Version, IANA timezone captured from Workspace, captured temporal/calendar rule version;
 - all cadence/scheduling inputs;
 - replacement linkage and reason;
 - all fields affecting authorization/eligibility or resulting persisted schedule.
@@ -214,9 +213,9 @@ Revalidate actor, current responsible-counselor assignment, Student eligibility,
 1. Confirm exact existing `reviews` columns, indexes, triggers, RLS policies and function dependencies.
 2. Confirm whether each Review currently represents a single Series occurrence and how `review_id` is linked to `activities`.
 3. Define canonical role/permission vocabulary and trusted Organization Manager identity without relying on free-text `role_key`.
-4. Define exact time-of-day source: version-level fixed local time vs per-Series caller selection. The approved snapshot contract requires a deterministic value, but the current product decision set has not explicitly chosen who sets the time of day.
+4. **Resolved by Product Owner on 2026-12-28:** the exact Published Template Version supplies the immutable local time-of-day (Option A). The validated Workspace timezone is captured separately at Series creation; see `G15_TIME_OF_DAY_SOURCE_DECISION_2026-12-28.md`.
 5. Define typed reason-code registry and Platform-configured cadence limits without inventing numeric values.
-6. Define immutable schedule occurrence rows and their exact FK relationship to Review.
+6. Define immutable schedule occurrence rows and their exact FK relationship to Review. The preferred model is one occurrence row per generated Review, with concrete UTC instant and offset evidence.
 7. Define how owner-lock/archive/workspace-inactive events are triggered and serialized with membership/workspace lifecycle changes.
 8. Define the command-level lock order consistent with Student-first lifecycle/transfer lock order; do not introduce a Template-first vs Student-first deadlock cycle.
 9. Define how transaction-local verified principal context is bound without caller-controlled GUC spoofing.
@@ -225,3 +224,10 @@ Revalidate actor, current responsible-counselor assignment, Student eligibility,
 ## 9. Gate
 
 This proposal is **not implementation**, does not resolve WS-REV-01 or G15-OUTBOX-01, and does not authorize migration or runtime writes. G15 remains **NOT ACCEPTED**; Phase 2 remains **NOT READY**; Phase 3 remains **NOT AUTHORIZED**; D-014 remains synthetic-only. RF-01, LIFECYCLE-ACTOR-01 and WS-ISO-01 remain separate critical gates.
+
+
+## 10. Product Owner time-of-day source decision — 2026-12-28
+
+The Product Owner selected Option A: the exact Published Review Template Version supplies the local time-of-day for every occurrence in a Series. The Workspace timezone is a separate creation-time snapshot, not mutable Template-Version content. Every occurrence preserves local date/time, IANA timezone, concrete UTC offset and UTC instant; DST gaps are rejected and DST folds require explicit evidence resolving to the intended offset/instant. Existing occurrences are never recalculated after Template publication, Workspace timezone changes or timezone-database updates. The complete decision is recorded in `G15_TIME_OF_DAY_SOURCE_DECISION_2026-12-28.md`.
+
+This resolves the product-source question only. Schema, command, idempotency, tests and security acceptance remain OPEN. No migration or production authority is granted.
