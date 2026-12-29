@@ -285,3 +285,26 @@ Before G-15 can be accepted, implementation must:
 10. Keep the command synthetic-only and fail-closed until verified actor binding, current responsible-counselor authorization, Platform Security gates and independent acceptance criteria are satisfied.
 
 No executable SQL or migration was added by this decision record. G15 remains unaccepted until implementation and exact-head test evidence are independently reviewed.
+
+
+---
+
+## Supervisor implementation-status reconciliation — 2026-12-29
+
+This section supersedes the earlier "Current implementation gap" description where it states that no Template/Template-Version tables exist. That description was accurate only at its explicitly named historical review head `11fd4d4697d00e9c591cd0f03c7f1862774429ed`.
+
+At PR #15 head `b0bcae78ab9ce68c7c645d9a504d4ae79b1ec8eb`, the repository now contains a **structural SQL foundation** in:
+- `docs/phase2/workspace/workspace_review_templates_draft.sql`
+- `docs/phase2/workspace/tests/workspace_review_templates_tests.sql`
+- `docs/phase2/workspace/workspace_review_series_occurrences_draft.sql`
+- `docs/phase2/workspace/tests/workspace_review_series_occurrences_tests.sql`
+
+The Template structure includes Workspace-shared/counselor-private scope, Template and Version identities, Draft/Published/Discarded states, one active Draft per Template, lifecycle/version guards, an append-only event table, and a statement-level TRUNCATE guard. The occurrence structure stores local date/time, IANA timezone, UTC offset/instant, DST fold choice and resolver metadata, with immutability and consistency checks.
+
+GitHub Actions run #1627 succeeded on prior code head `480da57e5c38352e8f6924b7c3b1c6a62821cf03`; run #1628 (ID `52544367791`) succeeded on exact head `b0bcae78ab9ce68c7c645d9a504d4ae79b1ec8eb`. The latter completed all workflow steps, including the dedicated G15 Template and normalized Occurrence/DST structural tests.
+
+**These are structural tests only.** No trusted Template management commands, verified actor/role binding, private-template object-level read/list policy, Template-backed atomic Series+all-Reviews command, full-intent idempotency, lifecycle commands, or G15 Outbox/Relay/Dispatcher have been implemented. Existing legacy Series/Review commands remain separate and must not be treated as satisfying the approved G15 flow. The database UTC/local consistency trigger does not replace a trusted versioned timezone resolver that validates DST ambiguity and evidence.
+
+The design proposal remains **NOT IMPLEMENTED / NOT ACCEPTED AS SECURITY APPROVAL** for command/security/end-to-end purposes. Product Owner policies remain approved policy, not implementation acceptance. See `G15_CURRENT_HEAD_SUPERVISOR_REVIEW_2026-12-27.md` for current findings and required implementation order.
+
+Gate remains: G15 NOT ACCEPTED; Phase 2 NOT READY; Phase 3 NOT AUTHORIZED; D-014 synthetic-only. No migration, deployment, production write enablement, notification delivery, merge or real student/customer data is authorized.
