@@ -113,3 +113,41 @@ The database occurrence trigger is a useful consistency check, but must not be m
 - No merge, production migration, deployment, production Runtime/Worker write enablement, production verifier/key, notification delivery or real student/customer data is authorized.
 
 Actions run #1627 passed on the exact reviewed head `480da57e5c38352e8f6924b7c3b1c6a62821cf03`. This is evidence for the wired synthetic draft suites only and does not close any of the findings above.
+
+---
+
+## Exact-head reconciliation — 2026-12-29 (PR #15 head e8a3038)
+
+This addendum supersedes the earlier head/CI metadata and corrects the role-mapping wording in this review.
+
+### Exact repository and CI state
+
+- PR #15 is Open / Draft / Unmerged; base remains `supervisor/phase2-independent-review-2026-12-03`, not `main`.
+- Reviewed PR head: `e8a3038cc3934e7e93b4b44ff88f72f95b9ea193`.
+- GitHub Actions run #1629 (ID `52545792548`) completed SUCCESS on commit `e1bbbbb172068575b1fe8aa8534cb833790ddac9`.
+- GitHub Actions run #1630 (ID `52545801835`) completed SUCCESS on the exact current head `e8a3038cc3934e7e93b4b44ff88f72f95b9ea193`.
+- Both runs report all 33 principal workflow steps successful, including G15 Versioned Review Template structural tests and normalized Review Occurrence UTC/DST structural tests.
+- Run #1630 is the exact-head evidence for the current documentation head. Neither run proves trusted command implementation, production authorization, or G15 end-to-end acceptance.
+
+### Correction — Organization Manager policy mapping
+
+The Product Owner's 2026-12-23 decision in the G15 design addendum selected the existing **Organization Manager** role for Workspace-shared Template management, scoped only to that manager's own Workspace. Therefore the earlier statement in §3 that the *Product Owner mapping decision* remains unresolved is superseded.
+
+The remaining implementation/security gap is narrower and still blocking for G15 commands:
+
+- `membership_roles.role_key` is free text in the inspected Workspace schema; no canonical in-schema role catalog or CHECK constraint establishes the exact Organization Manager key.
+- The inspected role bootstrap grants Runtime read access to membership/role/permission tables but does not itself establish a trusted Organization Manager identity or a dedicated Template-management permission.
+- The implementation must bind the PO-approved Organization Manager concept to the existing authoritative role/permission vocabulary and verified active Workspace membership through the approved governance/principal path. A caller-supplied role string, membership UUID, database role, or unverified assertion is not proof.
+- No new role, broad governance permission, general Workspace write access, unrestricted student-record access, or Platform Admin Template authority is approved.
+- Counselor-private Template operations remain owner-only and require object-level isolation.
+
+Accordingly, G15-IMPL-01 remains HIGH / OPEN because trusted commands, verified principal binding, canonical role binding, object-level authorization, private-template isolation and executable tests are still absent—not because the Product Owner has failed to choose the conceptual role.
+
+### Gate remains unchanged
+
+- G15: NOT ACCEPTED — structural foundation only; commands/security/end-to-end QA open.
+- Phase 2: NOT READY.
+- Phase 3: NOT AUTHORIZED.
+- D-014: synthetic-only.
+- RF-01, LIFECYCLE-ACTOR-01 and WS-ISO-01 Production principal/verifier trust remain CRITICAL / OPEN / BLOCKING.
+- No merge, main-branch change, migration, deployment, production DML, production key/verifier, notification delivery or real student/customer data is authorized.
