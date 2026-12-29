@@ -1282,3 +1282,17 @@ Updated docs/phase2/G15_VERSIONED_REVIEW_TEMPLATE_DESIGN_2026-12-23.md with this
 ## 2026-12-23 — G-15 Draft then Published lifecycle decision
 
 The Product Owner selected **Option A — Draft then Published**. Template versions are created as Draft, may be edited by their authorized owner/manager before publication, and require a separate explicit publish action. Published versions are immutable; later changes require a new Draft version and separate publication. Only Published versions may be selected for a new Review Series. This closes the G-15 product-workflow decision only. Database transition guards, authorization, version allocation, Review Series linkage/snapshot, and executable acceptance tests remain OPEN. No SQL/runtime/API/grant/migration/deployment change or production write authority was authorized. D-014 remains synthetic-only; RF-01, LIFECYCLE-ACTOR-01 and WS-ISO-01 remain CRITICAL/OPEN/BLOCKING; Phase 2 NOT READY; Phase 3 NOT AUTHORIZED.
+
+
+---
+
+<!-- supervisor exact-head reconciliation 2026-12-29 -->
+## Supervisor exact-head reconciliation — 2026-12-29 (G15 Template/Occurrence)
+
+- PR #15 remains OPEN / DRAFT / UNMERGED; current head at this reconciliation is `b0bcae78ab9ce68c7c645d9a504d4ae79b1ec8eb`; base remains `supervisor/phase2-independent-review-2026-12-03`, not `main`.
+- GitHub Actions run #1628 (ID `52544367791`) completed SUCCESS on that exact head. All workflow steps succeeded, including G15 Versioned Review Template structural tests and normalized Review Occurrence UTC/DST structural tests.
+- G15 Template structural SQL now exists: Template/Version/Event tables, scope and lifecycle/version constraints, one-active-Draft index, immutable Published/Discarded version protections, append-only event protection against UPDATE/DELETE/TRUNCATE, and fail-closed RLS/no application grants.
+- G15 occurrence structural SQL now exists: normalized occurrence rows with local date/time, IANA timezone, offset, UTC instant, fold choice/evidence and resolver metadata; Series/Student linkage; immutability and UTC/local/offset consistency checks.
+- This is structural implementation only. No trusted Template CRUD/publish/archive/restore commands or canonical manager/private-owner authorization mapping; no Template-backed atomic Series + all Reviews command; no full-intent idempotency; no cancellation/replacement/completion commands; no trusted DST resolver; no G15 Workspace-local transactional Outbox/central Inbox/Relay/Dispatcher or delivery-time authorization path.
+- WS-REV-01 remains OPEN / BLOCKING. G15-OUTBOX-01 remains OPEN / BLOCKING. RF-01, LIFECYCLE-ACTOR-01 and WS-ISO-01 Production principal/verifier trust remain CRITICAL / OPEN / BLOCKING.
+- G15 NOT ACCEPTED; Phase 2 NOT READY; Phase 3 NOT AUTHORIZED; D-014 synthetic-only. No production migration/deployment/write enablement/notification delivery, merge, main change or real student/customer data is authorized.
