@@ -1,102 +1,115 @@
 # G15 Current-Head Independent Supervisor Review
 
-Date: 2026-12-27  
+Date: 2026-12-29  
 Reviewed PR: #15  
-Reviewed head: `1979b838112146fa40522c606a1b6d5309879c1e`  
+Reviewed head: `480da57e5c38352e8f6924b7c3b1c6a62821cf03`  
 Base: `supervisor/phase2-independent-review-2026-12-03`  
 Branch: `implementation/phase2-supervisor-remediation-2026-12-04`  
-Status: **SUPERVISOR REVIEW — G15 NOT ACCEPTED; SYNTHETIC-ONLY**
+Status: **G15 NOT ACCEPTED — STRUCTURAL FOUNDATION PRESENT; COMMANDS / SECURITY / END-TO-END QA OPEN**
 
 ## 1. Scope and evidence
 
-Inspected the live PR metadata, changed-file inventory, exact-head workflow run, G15 notification policy record, Workspace-local Outbox Relay proposal, versioned Review Template design, current Review Series SQL, Review generation tests/race harness, architecture and unresolved-item register.
+Inspected the live PR metadata, current G15 Template SQL and tests, normalized occurrence SQL, the existing G15 design proposal, Workspace role/schema definitions and exact-head GitHub Actions results.
 
-GitHub Actions run **#1571** (ID `52148925406`) completed **SUCCESS** on the exact reviewed head `1979b838112146fa40522c606a1b6d5309879c1e`, event `push`, job `postgres-draft-tests`. All reported test/documentation steps completed successfully. The workflow currently runs the existing PostgreSQL draft suites, including the Review progress and generation-race coverage, and a documentation consistency check.
+PR #15 remains Open / Draft / Unmerged. Its base is `supervisor/phase2-independent-review-2026-12-03`, not `main`. Current head is `480da57e5c38352e8f6924b7c3b1c6a62821cf03`.
 
-**Evidence limit:** run #1571 does not contain a dedicated G15 Template lifecycle suite, local Outbox/Relay/central Inbox suite, notification delivery-time authorization suite, or transfer-vs-notification-delivery race suite. A successful general draft workflow is not evidence that these new G15 designs are implemented.
+Actions runs #1626 and #1627 completed SUCCESS. Run #1627 is on the exact current head above; its PostgreSQL draft-test job and all reported workflow steps completed successfully, including the G15 Template structural and normalized Occurrence/DST structural test steps. The latest commit adds a statement-level BEFORE TRUNCATE guard for `review_template_events` and a regression assertion expecting SQLSTATE `23514`.
 
-PR #15 remains Open / Draft / Unmerged; `mergeable=false`. No merge, main-branch change, migration, production grant, deployment, production key/verifier, or real-data operation was performed or authorized.
+**Evidence limit:** these are synthetic structural tests. They do not prove verified human actor binding, manager/counselor object authorization, production RLS policies, a trusted command boundary, end-to-end Series generation, or notification delivery safety. The CI result does not approve Production or close shared Phase 2 blockers.
 
 ## 2. Summary
 
-The Product Owner's G15 policy decisions and the physical Workspace-local Outbox topology are documented on the PR branch. The topology is architecturally preferable to a central cross-database transactional Outbox under the current database-per-Workspace model: Series mutation and local Outbox insert can share one Workspace transaction, while forwarding to a central Inbox is asynchronous and idempotent.
+Compared with the 2026-12-27 review, the current branch now contains a real G15 structural SQL foundation:
 
-However, the inspected repository still contains **design documents rather than an implemented G15 Template + Series lifecycle + notification pipeline**. The current SQL remains a synthetic per-offset Review generator. It does not satisfy the approved end-to-end G15 contract.
+- `review_templates`, `review_template_versions`, and `review_template_events`.
+- Workspace-shared and counselor-private scope fields, with local Workspace membership references.
+- One active Draft per Template, monotonically allocated version identity at the schema level, Draft/Published/Discarded states, and immutable Published/Discarded versions.
+- Template lifecycle states and structural transition guards.
+- Append-only Template event ledger, now protected from UPDATE, DELETE and TRUNCATE.
+- Normalized `review_series_occurrences` with local date/time, IANA timezone, offset, UTC instant, DST disambiguation, resolver evidence, resolver version and tzdb release.
+- Composite Series/Student/Occurrence linkage and immutable occurrence rows.
+- FORCE RLS with no policies and explicit application-role privilege revocation.
+
+This is meaningful structural progress, but the code still does not implement the approved end-to-end G15 workflow. No trusted Template management commands, Template-backed atomic Series creation, cancellation/replacement/completion commands, full-intent idempotency, or G15 transactional Outbox/Relay/Dispatcher path are present in the inspected SQL. The structural tables remain inaccessible to ordinary application roles, which is the correct fail-closed posture while command authority is unresolved.
 
 ## 3. Findings
 
 ### CRITICAL
 
-1. **Existing platform blockers remain unchanged:** RF-01 authoritative read/ownership fencing, LIFECYCLE-ACTOR-01 verified actor binding/replay authorization, and WS-ISO-01 Production principal/verifier trust remain CRITICAL / OPEN / BLOCKING. G15 cannot bypass or independently solve these shared trust boundaries.
+1. **Shared Phase 2 security blockers remain open.**
+   - RF-01 authoritative read revocation / ownership-generation fencing.
+   - LIFECYCLE-ACTOR-01 verified actor binding, current authorization and replay safety.
+   - WS-ISO-01 Production principal/verifier trust.
+   
+   G15 cannot bypass these boundaries. In particular, delivery-time notification authorization and transfer-vs-delivery serialization require an approved RF-01 mechanism.
 
 ### HIGH
 
-1. **G15-IMPL-01 — Versioned Template linkage is absent.**  
-   The current `start_review_series` accepts caller-supplied `p_cadence_offsets integer[]`. It does not accept/resolve a selected `template_version_id`, validate Template ownership/visibility and Published status, or persist `template_id` / `template_version_id` with the immutable Series snapshot. The existing Template design itself states that the current schema has no Review Template/Version tables. This conflicts with the approved policy that Series must preserve the exact selected Published version. Keep caller-supplied cadence synthetic-only; it must not become the production command contract.
+1. **G15-IMPL-01 — Template commands and actor authorization are absent.**  
+   The new tables and triggers enforce structural invariants, not who may create, edit, publish, discard, archive, restore, or inspect a Template. Workspace-manager mapping remains unresolved against the canonical authorization vocabulary. Counselor-private visibility requires object-level isolation against guessed IDs, joins, search, exports and error side channels. The event ledger's actor/reference fields must be populated only by a trusted command from verified principal context; caller-supplied membership IDs or assertion references are not proof.
 
-2. **G15-IMPL-02 — Series plus all Reviews are not created atomically.**  
-   `start_review_series` inserts the Series and returns. `generate_review_for_offset` is a separate command that creates one Review for one offset. The current model therefore permits a committed Series with zero or partially generated Reviews and does not implement the Product Owner's requirement that the Series and every generated Review be inserted in one transaction. A new command must resolve the exact Published Template version, validate all cadence constraints, insert the Series and all Reviews in one transaction, and roll everything back if any row fails. Do not paper over empty Series by fabricating a Review.
+2. **G15-IMPL-02 — Template-backed Series creation and all-Review atomicity are absent.**  
+   Existing `start_review_series` still accepts caller-supplied cadence offsets and is not linked to a selected Published Template Version. `generate_review_for_offset` remains a separate per-offset operation. A new synthetic-only command must resolve the exact selected Published Version, validate current actor/tenant/student/template eligibility and Platform scheduling policy, then insert the Series, every normalized occurrence and every Review in one transaction. Any failure must roll back the entire operation. Caller-supplied cadence must not become production-authoritative.
 
-3. **G15-IMPL-03 — Approved Series lifecycle commands are absent from the inspected G15 SQL.**  
-   The inspected draft provides Series start and per-offset generation but no complete authorized command path for cancellation, replacement linkage/reason, linear replacement-chain enforcement, completion eligibility, zero-Review cancellation, or cancellation behavior for completed/in-progress Reviews. These are Product Owner decisions and require DB constraints/transactional commands plus regression tests.
+3. **G15-IMPL-03 — Series lifecycle commands are absent.**  
+   The inspected G15 SQL does not implement authorized cancellation, replacement, required reason/audit, one-successor linear chain, completion eligibility, zero-Review cancellation, or the approved handling of completed/in-progress Reviews during cancellation. These rules need transactional commands, database constraints and regression/race tests.
 
-4. **G15-IMPL-04 — Approved notification Outbox/Relay pipeline is not implemented.**  
-   The new Outbox and Relay documents are proposals/policy records. The inspected Workspace G15 SQL does not create a transactional notification Outbox, relay state, central Inbox contract, deduplication acceptance path, or a controlled relay claim/acknowledgement command. The current CI workflow has no dedicated tests for these components. Keep notification writes disabled; the existing notification write freeze is correct until the typed command and principal model exist.
+4. **G15-IMPL-04 — Full-intent idempotency is absent.**  
+   The existing legacy fingerprint cannot cover selected Template Version, start date/time, timezone/temporal snapshot, replacement relation and reason, or the approved canonical intent. A versioned canonical request hash and authorization-before-replay/current-authorization-at-serialization contract are required. Do not incrementally extend the legacy fingerprint as a substitute.
 
-5. **G15-IMPL-05 — Date-only SQL model conflicts with the later approved temporal contract.**  
-   Current generated Reviews store `scheduled_local_date` and IANA timezone; `scheduled_at` is explicitly NULL. The current tests state that no local wall-clock timestamp is accepted and treat DST gap/fold conversion as not applicable. The Product Owner later approved preserving local date/time, IANA timezone, offset and UTC instant, rejecting nonexistent/ambiguous local times unless explicit disambiguation is supplied, and never rewriting existing instants after timezone-rule changes. The implementation contract must reconcile these approved decisions before scheduling code is extended. Do not silently downgrade the approved time-of-day/DST policy to date-only behavior.
+5. **G15-IMPL-05 — Temporal resolver trust is incomplete.**  
+   The occurrence trigger verifies that the stored UTC instant maps to the supplied local date/time and that the stored offset is mathematically consistent. It does not prove that the local time was ambiguous, that the selected earlier/later fold was valid, or that the resolver evidence is genuine. A trusted, versioned timezone resolver must validate gap/fold semantics and persist evidence. The current schema is a storage/consistency boundary, not a complete DST decision engine.
 
-6. **G15-IMPL-06 — Idempotency fingerprint is not yet the approved full-intent contract.**  
-   The current start fingerprint covers Activity, Student, timezone, reason and caller-supplied offsets. It cannot cover the missing Template version, start date/time, captured temporal rules, replacement relation/reason, or every other intent field approved by the Product Owner. Replay also occurs under the synthetic writer boundary without the future verified human actor/current-authorization-before-replay contract. A new canonical request contract must be versioned and checked at the transaction serialization point; do not extend the existing partial fingerprint by ad hoc field additions.
+6. **G15-IMPL-06 — Platform cadence bounds are not enforced by a trusted creation command.**  
+   Maximum Review count and minimum interval remain Platform-controlled with numeric values intentionally unset. The eventual command must read validated Platform configuration and reject violations before persistence; it must not truncate, split or silently adjust cadence.
 
-7. **G15-IMPL-07 — Platform scheduling bounds are not enforced.**  
-   The inspected function validates non-empty, positive, unique offsets, but does not enforce the approved Platform-configurable maximum Review count or minimum interval. The numeric values remain intentionally unset; implementation must read validated Platform configuration and reject max+1 / interval violations before persistence. Do not invent constants or silently truncate/adjust cadence.
+7. **G15-IMPL-07 — G15 notification Outbox/Relay/Dispatcher is absent.**  
+   The approved Workspace-local transactional Outbox topology remains a design/policy decision, not implemented G15 SQL. No local Outbox append in the Series transaction, central Inbox deduplication, Relay claim/ack/replay, delivery-time authorization/preferences/content validation, suppression terminality, DLQ access or provider uncertainty reconciliation has been implemented and wired into dedicated G15 CI. Keep notification writes disabled.
 
 ### MEDIUM
 
-1. **G15-DOC-01 — Template design contains stale unresolved questions.**  
-   Its earlier follow-up section asks whether lifecycle is Draft→Published and whether archived Templates are selectable, while later Product Owner decisions have resolved Draft→Published, immutable Published versions, archive blocking new Series, restore by authorized owner, one active Draft, discard terminality, optimistic concurrency, and archive/restore ownership-loss behavior. Reconcile the design document so historical questions are marked superseded/resolved and the full approved policy is represented once, without implying implementation.
+1. **G15-QA-01 — Structural tests do not constitute G15 acceptance.**  
+   Current Template tests cover schema shape, lifecycle/version guards, append-only event behavior and fail-closed RLS/privileges. Occurrence tests cover local/UTC/offset consistency, DST gap rejection, both fall-back instants, immutability and fail-closed access. Missing are command-level authorization/visibility tests, stale-revision publish races, atomic Series+all-Review rollback, idempotency concurrency/recovery, cancellation/replacement races, Outbox atomicity, Relay crash/replay and transfer-vs-delivery tests.
 
-2. **G15-QA-01 — Exact-head CI is green but G15-specific acceptance coverage is absent.**  
-   Add dedicated synthetic PostgreSQL suites and deterministic race harnesses for Template lifecycle/visibility, atomic Series+Reviews creation, cancellation/replacement, idempotency, temporal/DST rules, Outbox atomicity, Relay crash/replay, tenant isolation, delivery-time authorization/preferences/content, suppression terminality, DLQ access and provider uncertainty. Each run must be tied to the exact PR head.
+2. **G15-DOC-01 — Design document and review status need reconciliation.**  
+   The 2026-12-23 design proposal still describes the earlier schema as having no Template tables. That statement is historically accurate for its inspected head, but must be clearly labelled as historical and superseded by the current structural implementation. The design must continue to distinguish PO-approved policy, structural SQL, trusted command implementation and security approval.
+
+3. **G15-DATA-01 — Event semantics are not yet command-enforced.**  
+   The event table is append-only and references the Template/Version, but no trusted command currently guarantees that every lifecycle/version transition emits exactly the matching event in the same transaction with authenticated actor attribution. The future command boundary must make state transition and audit append atomic; table immutability alone is insufficient.
 
 ## 4. Architecture assessment
 
-The approved topology is sound at the transaction boundary:
-- Workspace DB: Series state + local transactional Outbox in one commit.
-- Relay: tenant-scoped, least-privilege, at-least-once forwarding.
-- Central Inbox: durable deduplicated acceptance keyed by Workspace/database identity + event ID.
-- Dispatcher: delivery-time authorization, current responsibility, preferences, content validity and provider reconciliation.
-- Provider delivery: no universal Exactly-once claim.
+The current fail-closed posture is appropriate:
+- Template and occurrence tables use ENABLE/FORCE RLS with no policies.
+- Runtime, Worker, Exporter and Function Owner do not receive direct Template table privileges.
+- No production write path or notification delivery path was enabled.
+- Template versions and occurrence snapshots are immutable at the structural database boundary.
+- Workspace-local Outbox remains the preferred transaction topology under the per-Workspace database model, but still requires implementation and security review.
 
-Important design constraints before implementation:
-- Separate local relay state from central notification state and Series state.
-- Central Inbox acceptance must be durable before local Outbox acknowledgement.
-- Relay crash after central acceptance/before local acknowledgement must be safe to replay.
-- No global cross-tenant database credential, database-owner, superuser or BYPASSRLS routine identity.
-- Do not let possession of an Outbox event act as authorization to notify.
-- Transfer-vs-delivery serialization remains governed by RF-01 / Platform Security; request-start authorization or stale Workspace projection is insufficient.
-- Provider-specific idempotency/status reconciliation must be explicit; uncertain provider outcomes must not trigger blind resend.
+The membership references in the Template tables are local to each Workspace database. The base `workspace_memberships` table has no `workspace_id` column because the database itself is the Workspace boundary; therefore a missing composite membership/workspace FK is not recorded as a cross-tenant defect. Template/version rows separately bind to the local `workspace_profile.workspace_id` through their own foreign keys.
 
-## 5. Required implementation order
+The database occurrence trigger is a useful consistency check, but must not be mistaken for a trusted timezone resolver. Similarly, a state-transition trigger is not an authorization mechanism: the future command must bind a verified actor and enforce current object-level authority before mutation.
 
-1. Reconcile the G15 Template design document against all approved Product Owner decisions; keep implementation status explicitly OPEN.
-2. Define Template/Version schema, composite tenant FKs, ownership constraints, one-active-Draft uniqueness, immutable Published-version enforcement, archive/restore and audited command contracts.
-3. Define the complete temporal/canonical request model, including date/time, IANA zone, offset/UTC instant, DST disambiguation, Template version, replacement data and canonical hash version.
-4. Implement one synthetic-only `create_review_series_from_template` command that authorizes/revalidates, validates Platform cadence bounds, and inserts Series + every Review atomically.
-5. Implement synthetic-only cancellation/replacement/completion commands and DB-level invariants, preserving completed/in-progress Reviews and the linear replacement chain.
-6. Implement Workspace-local Outbox schema and atomic append in the same cancellation/replacement transaction; do not grant Runtime/Worker writes until trusted actor and command-specific security approvals exist.
-7. Implement central Inbox deduplication and Relay claim/ack/replay using per-Workspace credentials only after Platform Security approval.
-8. Implement Dispatcher recipient resolution and delivery-time authorization/preferences/content checks only after RF-01 provides an approved serialization mechanism.
-9. Add the G15-specific PostgreSQL suites and deterministic concurrency/crash tests; verify exact-head CI.
-10. Independently review all code, effective privileges, RLS, tenant isolation, audit, retention and failure behavior before any phase gate change.
+## 5. Required next implementation order
+
+1. Reconcile G15 design documentation and status against the now-present structural SQL without describing structural work as command implementation.
+2. Resolve and document the canonical Workspace Manager permission mapping; do not invent a new role or platform-admin authority.
+3. Define trusted Template commands for create/edit/copy/publish/discard/archive/restore, with optimistic concurrency, atomic event append, verified actor binding and visibility tests.
+4. Define the complete versioned canonical Series-creation request and trusted temporal resolver contract.
+5. Implement a synthetic-only Template-backed command that creates Series + all occurrences + all Reviews atomically and enforces Platform cadence bounds.
+6. Implement cancellation/replacement/completion commands and database-level lifecycle/linear-chain invariants.
+7. Implement Workspace-local Outbox append in the same Series transaction, while preserving the existing application write freeze.
+8. Implement central Inbox and Relay crash/replay semantics only after Platform Security approves the least-privilege service identities and cross-database access.
+9. Implement delivery-time authorization/preferences/content checks only after RF-01 provides an approved serialization mechanism.
+10. Add dedicated G15 authorization, concurrency, rollback, idempotency, DST, Outbox, Relay and transfer/delivery tests; require exact-head CI for every subsequent change.
 
 ## 6. Gate and authorization
 
-- G15: **NOT ACCEPTED — POLICY APPROVED; IMPLEMENTATION AND SECURITY VERIFICATION OPEN**.
+- G15: **NOT ACCEPTED — STRUCTURAL FOUNDATION PARTIALLY IMPLEMENTED; COMMANDS / SECURITY / END-TO-END QA OPEN**.
 - Phase 2: **NOT READY**.
 - Phase 3: **NOT AUTHORIZED**.
 - D-014: **SYNTHETIC-ONLY**.
-- No Production notification delivery, Runtime/Worker write enablement, migration, deployment, production principal/verifier, or real student/customer data is authorized.
+- PR #15: **OPEN / DRAFT / UNMERGED**, base is not `main`.
+- No merge, production migration, deployment, production Runtime/Worker write enablement, production verifier/key, notification delivery or real student/customer data is authorized.
 
-This review records evidence and required work. It does not close RF-01, LIFECYCLE-ACTOR-01, WS-ISO-01, RUNTIME-WRITE-01 or any Product Owner/Platform Security approval boundary.
+Actions run #1627 passed on the exact reviewed head `480da57e5c38352e8f6924b7c3b1c6a62821cf03`. This is evidence for the wired synthetic draft suites only and does not close any of the findings above.
