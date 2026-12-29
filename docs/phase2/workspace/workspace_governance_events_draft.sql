@@ -265,8 +265,19 @@ REVOKE ALL ON FUNCTION append_workspace_governance_event(uuid,text,uuid,text,uui
 COMMIT;
 
 -- Explicit limitations:
--- 1. This ledger does not update membership_roles, membership_permissions or guardian projections.
--- 2. No runtime/service role is granted EXECUTE yet; a separately reviewed trusted authorization
---    adapter must validate signed/opaque authority assertions and then call this function.
--- 3. A non-empty authority_ref/authn_event_ref is a reference, not cryptographic proof.
--- 4. Guardian legal eligibility remains blocked by unresolved Q-007.
+-- 1. This function materializes membership_roles and membership_permissions projections in the same
+--    transaction as the append-only event. It does NOT itself establish whether the requested role or
+--    permission is in the approved vocabulary, whether the actor may grant it, or whether the supplied
+--    actor/authority references are genuine. The earlier comment saying projections were not updated
+--    is obsolete; the implementation above does update them.
+-- 2. No Runtime, Worker or Exporter role is granted EXECUTE. The function is owned by a dedicated
+--    NOLOGIN governance owner. A separately reviewed trusted authorization adapter must verify the
+--    human principal, active membership, grant/delegation authority, exact target and scope, and
+--    signed/opaque authority evidence before invoking it. That adapter is not implemented here.
+-- 3. actor_membership_id, authn_event_ref and authority_ref are caller-supplied parameters. Non-empty
+--    references are audit references, not cryptographic proof or authorization.
+-- 4. role_key and permission_key currently have no canonical allowlist/catalog enforced here.
+--    In particular, accepting the string 'organization_manager' is not proof of an approved
+--    Organization Manager appointment. The PO-approved role mapping must be bound to the authoritative
+--    governance/identity source by the trusted adapter.
+-- 5. Guardian legal eligibility remains blocked by unresolved Q-007.
