@@ -151,3 +151,38 @@ Accordingly, G15-IMPL-01 remains HIGH / OPEN because trusted commands, verified 
 - D-014: synthetic-only.
 - RF-01, LIFECYCLE-ACTOR-01 and WS-ISO-01 Production principal/verifier trust remain CRITICAL / OPEN / BLOCKING.
 - No merge, main-branch change, migration, deployment, production DML, production key/verifier, notification delivery or real student/customer data is authorized.
+
+---
+
+## Governance authority follow-up — 2026-12-29
+
+Reviewed at the exact prior PR head `a8485eadaf9635f56e3d7ab4c6518b83d4bade8e`; this follow-up records findings from `workspace_governance_events_draft.sql`, `workspace_roles_setup_draft.sql`, `workspace_schema_draft.sql`, and the corresponding role/schema tests.
+
+### Confirmed existing controls
+
+- `membership_roles` is the canonical Workspace role-assignment projection; role is not duplicated on `workspace_memberships`.
+- Runtime has SELECT access to membership/role/permission data but no direct INSERT/UPDATE/DELETE on the role or permission projections.
+- A dedicated `NOLOGIN` `governance_owner` owns the `SECURITY DEFINER` event materializer. The inspected role tests verify that Runtime/Worker/Exporter cannot execute it and cannot assume owner roles.
+- The materializer appends an immutable governance event and updates the supported membership-role/permission projection in the same transaction. The function is not a complete authorization command service.
+
+### HIGH — GOV-AUTH-01: governance materializer trusts caller-supplied identity/evidence fields
+
+The function accepts `p_actor_membership_id`, `p_authn_event_ref` and `p_authority_ref` as caller parameters. It checks active membership and non-empty references, but does not independently verify the authenticated principal, cryptographic assertion, grant authority, delegation chain, target/scope authority or policy entitlement. The source comments correctly require a separately reviewed trusted authorization adapter; no such adapter is implemented in this SQL path.
+
+**Current exposure:** Runtime/Worker/Exporter are not granted EXECUTE and the owner is NOLOGIN, so this finding is not evidence of an exposed Runtime exploit in the inspected draft. It is a blocking prerequisite before any service is allowed to invoke governance mutations or before G15 relies on role assignment as trusted authorization.
+
+**Required:** implement and independently review a trusted adapter that binds the authenticated Platform principal to the active Workspace membership, verifies current grant/delegation authority and exact target/scope, validates signed/opaque evidence, serializes revocation/role changes, and only then invokes the narrow materializer. Never treat a supplied UUID or non-empty reference as proof.
+
+### HIGH — GOV-CATALOG-01: role and permission vocabulary is not constrained
+
+`membership_roles.role_key` and `membership_permissions.permission_key` are free text. The materializer accepts any non-empty `role_key`; it does not enforce a canonical role catalog or the approved Organization Manager assignment lifecycle. The synthetic fixture containing `organization_manager` proves only that a string can be stored.
+
+**Required:** identify the authoritative approved role/permission catalog and Organization Manager appointment source; enforce allowed keys and assignment/delegation policy in the trusted governance command. Preserve the Product Owner decision: Organization Manager may manage Workspace-shared Review Templates only within their own Workspace; no general Workspace/student access or private-template access follows from that role. Do not invent a new role or broad permission.
+
+### MEDIUM — GOV-DOC-01: stale limitation comment in governance SQL
+
+The final comment in `workspace_governance_events_draft.sql` said the ledger did not update `membership_roles` or `membership_permissions`, but the function body does materialize those projections transactionally. This was a documentation defect, not a missing projection implementation. The comment has been corrected to distinguish projection materialization from trusted authorization and role-catalog enforcement.
+
+### Gate impact
+
+These findings do not change the existing phase gate. G15 remains NOT ACCEPTED; Phase 2 NOT READY; Phase 3 NOT AUTHORIZED; D-014 synthetic-only. No application role is granted governance execution, no production authority is enabled, and no PR merge/main/production action is authorized.
