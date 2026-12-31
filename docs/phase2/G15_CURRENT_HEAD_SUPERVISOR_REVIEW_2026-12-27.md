@@ -186,3 +186,36 @@ The final comment in `workspace_governance_events_draft.sql` said the ledger did
 ### Gate impact
 
 These findings do not change the existing phase gate. G15 remains NOT ACCEPTED; Phase 2 NOT READY; Phase 3 NOT AUTHORIZED; D-014 synthetic-only. No application role is granted governance execution, no production authority is enabled, and no PR merge/main/production action is authorized.
+
+
+---
+
+## Exact-head reconciliation — 2026-12-31 (PR #15 head af1d998)
+
+### Repository and CI evidence
+
+- PR #15 remains Open / Draft / Unmerged. Base: `supervisor/phase2-independent-review-2026-12-03`; head branch: `implementation/phase2-supervisor-remediation-2026-12-04`.
+- Exact head reviewed: `af1d998f649ba1b5290d6a843f7c84993a96cd42`.
+- GitHub Actions run #1633 (ID `52578750691`) completed SUCCESS on this exact head. The `postgres-draft-tests` job completed successfully; all 33 principal workflow steps passed, including G15 Template and normalized Occurrence/DST structural tests, Workspace governance ledger tests, principal assertion/verifier-boundary test doubles, and role/privilege tests.
+- This is synthetic draft-suite evidence only. It does not establish Production verifier trust, trusted human actor binding, full G15 command implementation, or end-to-end acceptance.
+
+### Current branch inventory and architecture boundary
+
+- The repository tree at this head still has placeholder-only `backend/`, `frontend/`, `deployment/`, `scripts/` and root `tests/` directories. The substantial Phase 2 material remains SQL/document/test drafts under `docs/phase2/`. Do not describe this as an implemented application/backend or production-ready service.
+- Workspace role bootstrap grants Runtime read access to membership/role/permission projections but does not grant Runtime/Worker/Exporter execution of the governance materializer. The dedicated governance owner is NOLOGIN. This is a fail-closed boundary, not a usable trusted governance command path.
+- Governance materializer inputs `actor_membership_id`, `authn_event_ref` and `authority_ref` remain caller-supplied references; non-empty references do not authenticate the caller or prove grant/delegation authority.
+- `membership_roles.role_key` and `membership_permissions.permission_key` remain free-text fields in the inspected schema path; no canonical allowlist or approved Organization Manager appointment lifecycle was established.
+
+### Findings carried forward
+
+- **CRITICAL / OPEN / BLOCKING:** RF-01 authoritative read revocation and ownership-generation fencing; LIFECYCLE-ACTOR-01 verified actor binding/current authorization/replay safety; WS-ISO-01 Production principal/verifier trust.
+- **HIGH / OPEN:** GOV-AUTH-01 trusted governance adapter; GOV-CATALOG-01 canonical role/permission vocabulary and appointment enforcement; G15 trusted Template commands and private-template isolation; Template-backed atomic Series+Review generation; lifecycle commands; full-intent idempotency; trusted temporal resolver; Workspace-local Outbox/Relay/Dispatcher and delivery-time authorization; command-level/race/rollback end-to-end tests.
+- The Organization Manager concept for Workspace-shared Template management is already PO-approved. The remaining issue is verified binding to an authoritative role/permission catalog and trusted active Workspace membership, not a missing product decision.
+
+### Gate
+
+- G15: NOT ACCEPTED — structural foundation only; trusted commands, security and end-to-end QA remain open.
+- Phase 2: NOT READY.
+- Phase 3: NOT AUTHORIZED.
+- D-014: SYNTHETIC-ONLY.
+- No merge, main-branch change, production migration/deployment, production key/verifier, broad Runtime authority, notification delivery or real student/customer data is authorized.
