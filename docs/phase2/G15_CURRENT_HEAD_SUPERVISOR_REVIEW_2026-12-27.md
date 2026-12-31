@@ -219,3 +219,31 @@ These findings do not change the existing phase gate. G15 remains NOT ACCEPTED; 
 - Phase 3: NOT AUTHORIZED.
 - D-014: SYNTHETIC-ONLY.
 - No merge, main-branch change, production migration/deployment, production key/verifier, broad Runtime authority, notification delivery or real student/customer data is authorized.
+
+
+---
+
+## G15 occurrence-to-Review integrity follow-up — 2026-12-31
+
+Exact head inspected: `5cc72f3a367e2c08660b3f05f520fce64afb55e0`.
+
+### HIGH — G15-OCC-LINK-01: occurrence-to-Review cardinality and schedule snapshot are not enforced
+
+Evidence:
+- `review_series_occurrences` has unique sequence/date-time/offset keys, but `reviews.occurrence_id` is nullable and has no UNIQUE constraint. The composite FK therefore permits multiple Review rows to reference the same occurrence.
+- There is no deferred/transaction-end invariant proving that every occurrence has exactly one generated Review. A Series can therefore have orphan occurrence rows or duplicate Review links if a future command writes an incomplete/inconsistent set.
+- `guard_review_occurrence_link()` checks only Review local date and timezone against the occurrence. It does not compare the Series cadence offset, local time, UTC instant or UTC offset with a corresponding Review-side field; the current legacy Review row shape keeps `scheduled_at IS NULL` for Series rows and has no local-time/offset column.
+- The current structural tests exercise occurrence UTC/DST consistency and occurrence immutability, but do not attempt duplicate Review-to-occurrence linkage, orphan occurrence sets, or mismatch of all schedule snapshot fields at the Review link boundary.
+
+Impact:
+- The occurrence is described as the normalized authoritative schedule record, but the relational model does not yet enforce a one-to-one generated Review mapping or completeness of the generated set. Downstream queries may encounter duplicate Reviews for one scheduled occurrence or a Review whose own stored date/timezone representation is incomplete relative to the authoritative occurrence.
+
+Required correction before G15 acceptance:
+1. Enforce at most one Review per occurrence with a UNIQUE constraint on `reviews.occurrence_id` (or an equivalent composite unique key), while preserving NULL for legacy rows.
+2. Add a transactionally enforceable completeness invariant for template-versioned Series: each expected occurrence has exactly one Review and no extra Series-generated Review exists. Use a deferred constraint trigger or a single trusted atomic command with independently tested postconditions; a plain FK is insufficient.
+3. Define the authoritative schedule read contract explicitly. Either make the occurrence the sole source and ensure all Review schedule reads join it, or persist the full Review-side snapshot and compare local date/time/timezone/offset/UTC instant against the occurrence. Do not retain ambiguous duplicated fields.
+4. Add negative and concurrency tests for duplicate occurrence linkage, missing Review, extra Review, mismatched schedule fields and rollback of the complete Series+occurrence+Review set.
+
+This finding is HIGH / OPEN. It is an additional G15 structural integrity gap, not evidence of an exploitable production path: the new tables remain FORCE RLS with no policies and no application grants, and no trusted G15 creation command is present. Exact-head CI #1634 passed the existing suite but does not cover these missing assertions.
+
+Gate unchanged: G15 NOT ACCEPTED; Phase 2 NOT READY; Phase 3 NOT AUTHORIZED; D-014 SYNTHETIC-ONLY.
