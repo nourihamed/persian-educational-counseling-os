@@ -411,3 +411,53 @@ At the time of this review, GitHub Actions push run #1638 (ID `53184554954`) had
 - Phase 3: NOT AUTHORIZED.
 - D-014: SYNTHETIC-ONLY.
 - PR #15 remains Open / Draft / Unmerged; no merge, main-branch update, production migration/deployment, production grants, notification delivery or real student/customer data is authorized.
+
+
+## G15 idempotency concurrency and Series lock-order follow-up — 2027-01-01
+
+Exact PR head inspected: `e05d7d5a9705f5829cee40f7855651d02c208d62`.
+
+### MEDIUM — G15-SERIES-IDEMP-RACE-01: Same-key Series-start concurrency is not covered by a deterministic race test
+
+Evidence:
+- `start_review_series(...)` performs an initial lookup by `idempotency_key`; if absent, it attempts the insert and catches `unique_violation`, then re-reads the key and returns the winning Series when the immutable request inputs match.
+- The database's global-per-Workspace unique constraint on `review_series.idempotency_key` provides a useful serialization point for concurrent identical keys.
+- `workspace_review_progress_tests.sql` tests sequential same-key replay and changed-intent conflict, but does not run two concurrent `start_review_series` calls.
+- `workspace_review_generation_race.sh` tests concurrent `generate_review_for_offset` calls only. It does not exercise Series-start idempotency, transaction rollback recovery, or changed-payload collision under concurrent start.
+- The current start function's catch-and-reread behavior depends on transaction isolation/snapshot visibility. No explicit isolation-level contract or test establishes the required same-key wait-and-replay behavior for every supported caller transaction mode.
+
+Impact: the intended same-key concurrency contract is plausible under ordinary READ COMMITTED behavior, but it is not established by current executable evidence. A repeatable-read/serializable caller may have different visibility/retry behavior after a unique conflict. Do not claim the PO-approved concurrent start semantics are implemented until the supported isolation and retry contract is explicit and tested.
+
+Required correction:
+1. Define the supported transaction isolation level for the trusted Series command and its behavior after unique-key conflict; prefer an explicit command contract rather than relying on unspecified caller defaults.
+2. Add deterministic two-session start tests for same key/same canonical intent, same key/different intent, first transaction rollback, and concurrent starts where the Activity/Workspace scheduling snapshot changes.
+3. Assert both successful callers receive the same Series ID, exactly one Series row persists, the loser never returns a false success, and rollback permits the waiting caller to become the creator.
+4. Keep authorization-before-replay and current actor/object authority checks in the future trusted command; the existing synthetic-writer role check is not a substitute for verified human actor authorization.
+
+Status: MEDIUM / OPEN — evidence/test gap, not a demonstrated duplicate-row defect. The unique idempotency constraint remains a positive structural control.
+
+### MEDIUM — G15-SERIES-LOCK-ORDER-01: Cross-command lock order is not yet specified or testable
+
+Evidence:
+- `generate_review_for_offset(...)` locks the Series row with `SELECT ... FOR UPDATE` before reading/creating the Review and generation-command record.
+- No Template-backed create, cancellation, replacement, completion or Outbox command exists yet, so there is no shared lock-order contract across those future operations.
+- Existing race tests cover only the per-offset generator's Series-row lock. They do not cover generation racing with cancellation/replacement, Template archive/version publication, Student transfer/ownership cutover, or Outbox event append.
+
+Impact: future commands can deadlock or violate state invariants if they acquire Student, Template, Series, Review and Outbox locks in inconsistent order. More importantly, a generator that commits after cancellation or a transfer cutover could violate lifecycle or authorization policy unless the command serialization point is explicitly defined. RF-01 remains the authoritative blocker for transfer-vs-protected-read/delivery ordering; a local Series lock alone cannot solve it.
+
+Required correction:
+1. Publish one lock-order matrix for all G15 commands, including Template/Version, Student/ownership authority, Series, Occurrence, Review, idempotency record and Workspace-local Outbox rows.
+2. Require create/cancel/replace/complete/generate commands to use compatible ordering and revalidate lifecycle state after acquiring the serialization locks.
+3. Add deterministic two-session tests for generate-vs-cancel, concurrent replacement, archive-vs-create, and Outbox append rollback. Add deadlock detection/retry semantics without blind replay of uncertain commits.
+4. Explicitly separate local Workspace transaction serialization from Control Plane ownership fencing; do not claim Series locks close RF-01.
+
+Status: MEDIUM / OPEN — future-command architecture and testability gap. No unsupported claim is made that a currently enabled Runtime path can perform these operations.
+
+### Exact-head CI and repository status
+
+- PR #15 head at this review: `e05d7d5a9705f5829cee40f7855651d02c208d62`.
+- PR remains Open / Draft / Unmerged; base is `supervisor/phase2-independent-review-2026-12-03`, not `main`.
+- No push or pull_request workflow run was returned for exact head `e05d7d5a9705f5829cee40f7855651d02c208d62` when checked. No CI pass is claimed for this head.
+- The previous run #1638 belongs to the prior head and was still in progress when last checked; it is not evidence for this commit.
+
+Gate unchanged: G15 NOT ACCEPTED; Phase 2 NOT READY; Phase 3 NOT AUTHORIZED; D-014 SYNTHETIC-ONLY.
