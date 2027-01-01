@@ -247,3 +247,30 @@ Required correction before G15 acceptance:
 This finding is HIGH / OPEN. It is an additional G15 structural integrity gap, not evidence of an exploitable production path: the new tables remain FORCE RLS with no policies and no application grants, and no trusted G15 creation command is present. Exact-head CI #1634 passed the existing suite but does not cover these missing assertions.
 
 Gate unchanged: G15 NOT ACCEPTED; Phase 2 NOT READY; Phase 3 NOT AUTHORIZED; D-014 SYNTHETIC-ONLY.
+
+
+## Private Template restoration after Workspace reactivation — 2027-01-01
+
+Exact head inspected: `5b8cd5abe938e223a7c8b326578a4cea29fe5a16`.
+
+### HIGH — G15-TPL-RESTORE-01: Workspace reactivation bypasses private-owner revalidation
+
+Evidence in `workspace_review_templates_draft.sql`:
+- The lifecycle transition matrix explicitly permits `workspace_inactive` → `active`.
+- The trigger requires `ownership_revalidated_at`, an active owner membership and an active revalidating membership only for `owner_locked` → `active`.
+- The branch for all other transitions rejects changes to the revalidation fields but does not require revalidation for `workspace_inactive` → `active`.
+- The trigger does not check that the private Template owner is still active on that transition.
+
+The existing `workspace_review_templates_tests.sql` tests the `owner_locked` → `active` path, but does not exercise Workspace deactivation/reactivation for a private Template, an inactive owner at Workspace reactivation, or the required per-Template explicit restore evidence.
+
+Impact: a future lifecycle command could reactivate a private Template merely by changing its state from `workspace_inactive` to `active`, without proving that the original owner is currently active or recording the explicit per-Template revalidation required by the Product Owner's Workspace reactivation policy. This is inconsistent with the rule that Workspace reactivation must not automatically reactivate Templates and each Template requires an explicit restore. Current tables remain FORCE RLS with no policies and no application grants; this is a structural invariant gap, not evidence of an exposed production path.
+
+Required correction before G15 acceptance:
+1. For a private Template, prohibit `workspace_inactive` → `active` unless the original owner is currently active and explicit, current per-Template revalidation evidence is supplied by an authorized restore command.
+2. Ensure shared Template restoration also occurs through an explicit authorized per-Template command, not an automatic Workspace-wide state flip.
+3. Add regression tests for private/shared Template reactivation, inactive owner, missing/stale revalidation evidence, and attempted bulk Workspace reactivation; verify failed transitions leave state and audit events unchanged.
+4. Keep verified actor binding and current owner/manager authorization in the trusted command; the trigger's membership checks are not authentication or authorization.
+
+This finding is HIGH / OPEN. It is separate from the existing G15 Template command/actor-authority blocker and must be tracked independently.
+
+Gate unchanged: G15 NOT ACCEPTED; Phase 2 NOT READY; Phase 3 NOT AUTHORIZED; D-014 SYNTHETIC-ONLY.
