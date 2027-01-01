@@ -299,3 +299,43 @@ Required correction before G15 acceptance:
 This finding is HIGH / OPEN and distinct from the missing trusted command implementation. It is not evidence of a production exploit: Template/Occurrence access remains fail-closed and no trusted G15 Series command is present.
 
 Gate unchanged: G15 NOT ACCEPTED; Phase 2 NOT READY; Phase 3 NOT AUTHORIZED; D-014 SYNTHETIC-ONLY.
+
+
+## G15 atomic Series creation and normalized occurrence integration — 2027-01-01
+
+Exact head inspected: `a62ed5997fa1977415ee940d69b93d774be86961`.
+
+### HIGH — G15-SERIES-ATOMIC-01: No atomic Template-backed Series creation command
+
+Evidence:
+- `workspace_review_series_occurrences_draft.sql` explicitly states in its LIMITATIONS that no Series-creation command populates the Template/version columns and normalized occurrences, and that all-Reviews atomic creation is not implemented.
+- `workspace_review_progress_draft.sql` exposes `start_review_series(...)` for the legacy date-only model and `generate_review_for_offset(...)` which generates one Review per invocation. It does not create Template-backed occurrences and does not atomically generate the complete set of Reviews for a Series.
+- The generation race shell test exercises concurrent calls to the per-offset legacy generator; it does not establish atomic all-occurrence/all-Review creation for a Template-backed Series.
+
+Impact: the implementation does not meet the PO-approved transaction contract: create the Series and its entire Review set in one database transaction, with any failure rolling back the entire operation. A caller orchestrating one call per offset across transactions can leave a partial Series. The synthetic writer gate reduces current exposure but does not satisfy the required design or acceptance criteria.
+
+Required correction:
+1. Implement one trusted Template-backed command that accepts canonical intent and, in one transaction, locks/revalidates current actor authority, Student eligibility, Template ownership/scope/state, exact Published Version and Workspace timezone; persists Series snapshot, all normalized occurrences, all corresponding Review rows, idempotency result and Outbox events.
+2. Ensure any failure at any insert/validation point rolls back the complete set; no partially usable scheduled Series is externally visible.
+3. Preserve concurrency semantics for same-key/same-intent replay, same-key/different-intent conflict, and different-key duplicate active Series prevention at the database boundary.
+4. Add tests for injected failures at each stage, full-set rollback, same-key concurrent starts, changed-payload conflict, different-key concurrent duplicate starts, and transaction visibility.
+5. Keep this path disabled for Runtime until verified-principal and authority blockers are closed.
+
+### HIGH — G15-OCC-GEN-01: Normalized occurrences are not integrated with Review generation
+
+Evidence:
+- `workspace_review_series_occurrences_draft.sql` defines `review_series_occurrences` and requires a Template-versioned Review to reference an occurrence, but its own LIMITATIONS state that no Series-creation command populates occurrences.
+- The existing `generate_review_for_offset(...)` writes a Review using legacy Series offset/date/timezone columns and does not create or bind an occurrence_id.
+- The occurrence guard verifies local date/time/timezone/UTC mapping, but no current command composes it with Review generation into a complete, atomic Template-backed operation.
+
+Impact: the normalized schedule model is currently a disconnected schema draft rather than the authoritative executable scheduling path. The new PO-approved Template-local-time policy, DST evidence and occurrence linkage are therefore not end-to-end implemented or tested.
+
+Required correction:
+1. Replace/extend the legacy per-offset path with a Template-backed command that creates one occurrence and exactly one Review per cadence offset.
+2. Enforce one-to-one Review/occurrence linkage and complete-set invariants, including unique non-null `reviews.occurrence_id`, and ensure no orphan occurrence or missing Review can commit.
+3. Make all schedule reads use one documented authoritative source (prefer normalized occurrence for Template-backed Reviews); do not allow divergent duplicated schedule fields to be independently consumed.
+4. Add negative and concurrency tests for duplicate links, orphan/missing rows, mismatched local date/time/timezone/UTC offset, DST ambiguity evidence, and all-or-nothing rollback.
+
+These are HIGH / OPEN implementation blockers. They overlap with but are distinct from G15-OCC-LINK-01 and G15-TPL-VERSION-BIND-01: the prior findings concern constraints on persisted rows; these findings concern the missing trusted atomic command and disconnected normalized model.
+
+Gate unchanged: G15 NOT ACCEPTED; Phase 2 NOT READY; Phase 3 NOT AUTHORIZED; D-014 SYNTHETIC-ONLY.
