@@ -339,3 +339,75 @@ Required correction:
 These are HIGH / OPEN implementation blockers. They overlap with but are distinct from G15-OCC-LINK-01 and G15-TPL-VERSION-BIND-01: the prior findings concern constraints on persisted rows; these findings concern the missing trusted atomic command and disconnected normalized model.
 
 Gate unchanged: G15 NOT ACCEPTED; Phase 2 NOT READY; Phase 3 NOT AUTHORIZED; D-014 SYNTHETIC-ONLY.
+
+
+## G15 Series uniqueness, replacement lifecycle and Outbox transaction review — 2027-01-01
+
+Exact PR head inspected: `f3db68e460863f3587f262345ea2490f80aff0dc`.
+
+### HIGH — G15-ACTIVE-UNIQUE-01: At-most-one active Series per Student is not enforced at the database boundary
+
+Evidence:
+- The base `review_series` table contains identity, student, source Activity, start snapshot, cadence, idempotency key and fingerprint fields. It has no persisted Series lifecycle/status field.
+- The normalized occurrence migration adds scheduling-model and Template/version snapshot fields, but no Series lifecycle state or active-state representation.
+- The only Series uniqueness constraints in the inspected schema are `(review_series_id, student_id)` and global `idempotency_key`. Neither prevents two distinct idempotency keys from creating two active Series for the same Student.
+- `reviews_series_offset_key` and occurrence uniqueness constrain rows within a Series; they do not enforce uniqueness across Series for one Student.
+- No partial unique index, exclusion constraint, or serialized trusted command implementing the PO-approved active-Series invariant was found in the inspected G15 SQL.
+
+Impact: two concurrent requests using different valid idempotency keys can create two Series for the same Student if a future command relies only on the current schema. This violates the PO-approved maximum of one active `scheduled` Series per Workspace/Student. Since Series lifecycle state is not represented, the schema cannot distinguish active from completed/cancelled Series for this invariant.
+
+Required correction:
+1. Add an explicit, constrained persisted Series lifecycle state with only the approved values and transition semantics; do not infer active status from Review rows.
+2. Enforce one active `scheduled` Series per Student with a database-level partial unique index or an equivalently strong serialized database invariant. In the per-Workspace database, Student identity is already Workspace-local; document how the invariant maps to `(workspace_id, student_id)` globally.
+3. Ensure the trusted creation command serializes competing different-key requests and maps the losing request to a deterministic conflict without leaving partial rows.
+4. Add two-session race tests with different idempotency keys, plus tests proving completed/cancelled Series no longer block a new Series and a failed creation rolls back all state.
+
+Status: HIGH / OPEN. This is a database invariant gap, not evidence of a currently exposed production path; G15 writes remain fail-closed.
+
+### HIGH — G15-REPLACEMENT-01: Replacement relationship and linear successor invariant are absent from the Series schema
+
+Evidence:
+- The inspected `review_series` definition has no `replaces_series_id`, replacement reason or successor relation.
+- No unique constraint limits a cancelled Series to at most one successor, and no FK/check enforces same-Student replacement, same-Workspace scope, prior-cancelled-only replacement or no branching.
+- No cancellation/replacement command or Series lifecycle event path is present in the inspected SQL. The current per-offset Review generation function does not implement these operations.
+
+Impact: the approved replacement policy cannot be represented or enforced at the database boundary. A future application-only check would be vulnerable to concurrent replacement requests creating multiple successors or linking a Series to the wrong Student/Workspace or to a non-cancelled predecessor.
+
+Required correction:
+1. Add a self-referencing replacement relation with composite Student/Workspace scope integrity and a required normalized replacement reason captured immutably.
+2. Enforce prior Series is cancelled before successor creation, same Student and Workspace, and at most one successor per predecessor; prevent cycles and non-linear branching.
+3. Implement cancellation + replacement as one authorized transaction with audit/event append and the approved handling of completed and in-progress Reviews.
+4. Add concurrent two-successor race tests, wrong-Student/Workspace tests, active-predecessor rejection, cancelled-predecessor acceptance, cycle/branch rejection and rollback tests.
+
+Status: HIGH / OPEN. This is separate from the general missing lifecycle command finding: it identifies the absent relational representation and concurrency-safe linear-chain invariant.
+
+### HIGH — G15-OUTBOX-ATOMIC-01: Approved Workspace-local Outbox topology has no implementation in the inspected G15 SQL
+
+Evidence:
+- The Product Owner-approved Outbox decision requires the Outbox table to live in each Workspace database so the Series mutation and Outbox event commit in the same local transaction; central relay is asynchronous.
+- The inspected changed-file inventory contains the Outbox/Relay proposal and policy decision documents, but no G15 Workspace-local Outbox schema, append function, claim/ack contract or central Inbox implementation.
+- The normalized occurrence SQL explicitly lists Outbox as not implemented; the Series creation/generation functions contain no Outbox insert or transactional event append.
+- The inspected G15 tests do not exercise Series mutation + Outbox atomic commit/rollback, Relay crash/replay, central deduplication or tenant-scoped relay credentials.
+
+Impact: even after a Series cancellation/replacement command exists, the system could commit the domain state without a durable notification event, violating the approved atomic enqueue contract. Conversely, a separately committed enqueue could announce a state change that rolled back. The current design document is not executable evidence.
+
+Required correction:
+1. Add a Platform-governed Workspace-local Outbox schema with immutable event facts, stable event/idempotency key, schema version, validated Workspace identity and minimal encrypted payload/reference fields.
+2. Append required events inside the same transaction as Series cancellation/replacement; an Outbox insert failure must roll back the Series mutation.
+3. Define narrowly scoped Relay claim/ack access and a central Inbox uniqueness/deduplication contract; do not grant ordinary Runtime, Worker, counselor, student, parent or Workspace manager direct payload access.
+4. Add exact-head synthetic tests for atomic commit/rollback, relay lease expiry, crash after central acceptance before local acknowledgement, duplicate replay, wrong-Workspace routing and least-privilege access.
+5. Keep delivery disabled until RF-01 transfer-vs-delivery serialization and Platform Security principal/credential approvals are complete.
+
+Status: HIGH / OPEN. This is not an authorization to add production grants or enable notification delivery.
+
+### Exact-head CI observation
+
+At the time of this review, GitHub Actions push run #1638 (ID `53184554954`) had started on exact head `f3db68e460863f3587f262345ea2490f80aff0dc` and was still `in_progress`; no pull_request-triggered run was returned. No pass/fail conclusion is claimed. The current review addendum itself will create a new commit, which requires a separate exact-head CI result.
+
+### Gate
+
+- G15: NOT ACCEPTED.
+- Phase 2: NOT READY.
+- Phase 3: NOT AUTHORIZED.
+- D-014: SYNTHETIC-ONLY.
+- PR #15 remains Open / Draft / Unmerged; no merge, main-branch update, production migration/deployment, production grants, notification delivery or real student/customer data is authorized.
