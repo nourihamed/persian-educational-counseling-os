@@ -274,3 +274,28 @@ Required correction before G15 acceptance:
 This finding is HIGH / OPEN. It is separate from the existing G15 Template command/actor-authority blocker and must be tracked independently.
 
 Gate unchanged: G15 NOT ACCEPTED; Phase 2 NOT READY; Phase 3 NOT AUTHORIZED; D-014 SYNTHETIC-ONLY.
+
+
+## Template Version to Series binding integrity — 2027-01-01
+
+Exact head inspected: `0caff759d7ffea57a571a6c6065e47c01163f652`.
+
+### HIGH — G15-TPL-VERSION-BIND-01: Series snapshot is not constrained to the selected Published Template Version
+
+Evidence:
+- `workspace_review_series_occurrences_draft.sql` adds `review_series.template_id`, `template_version_id` and `scheduled_local_time`, with a composite FK proving only that the version belongs to the Template.
+- The `review_series_scheduling_model_shape_ck` constraint checks non-null shape for `template_versioned`, but does not require the referenced version to be `published`, nor compare the Series' `scheduled_local_time` with `review_template_versions.scheduled_local_time`.
+- `guard_review_series_occurrence()` compares each occurrence's time to the Series snapshot, not to the selected Template Version. Thus an internally consistent Series/Occurrence set can still diverge from the immutable Published Version it claims to instantiate.
+- The existing `guard_review_series()` in `workspace_review_progress_draft.sql` validates legacy date-only fields and synthetic writer identity, but does not validate Template/version state or time binding. The current `start_review_series()` signature does not accept Template/version identity and does not implement the approved Template-backed Series command.
+
+Impact: the relational constraints do not prove that a Template-versioned Series was created from an eligible Published Version or that it preserved that version's configured local time. A future faulty command could persist a Draft-version reference or an altered schedule snapshot while satisfying the present FK and occurrence checks.
+
+Required correction before G15 acceptance:
+1. Add a trusted Template-backed Series creation path that locks/revalidates the Template and exact selected Version at the serialization point, requires the Template to be active/unarchived and the Version Published, and never substitutes a newer version.
+2. Enforce equality between Series `scheduled_local_time` and the selected Version's immutable local time, either through a carefully designed database invariant/trigger or an atomic command with independently tested postconditions and a documented single source of truth.
+3. Add negative tests for Draft/Discarded/foreign Template Version references, archived/locked Template, mismatched local time, and concurrent archive/publish/create races.
+4. Keep current actor, owner/Organization Manager authority and Workspace scope checks in the trusted command; a valid FK is not authorization.
+
+This finding is HIGH / OPEN and distinct from the missing trusted command implementation. It is not evidence of a production exploit: Template/Occurrence access remains fail-closed and no trusted G15 Series command is present.
+
+Gate unchanged: G15 NOT ACCEPTED; Phase 2 NOT READY; Phase 3 NOT AUTHORIZED; D-014 SYNTHETIC-ONLY.
